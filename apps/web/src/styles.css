@@ -273,3 +273,14 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border-
 @media (max-width: 1180px) { .easy-layout { grid-template-columns: 210px minmax(0, 1fr); } }
 .easy-step .mono { flex: none; }
 .easy-t { word-break: keep-all; line-height: 1.3; }
+
+/* ── Learn / About / Architecture flow */
+.learn-card { display: block; padding: 14px 16px; color: inherit; transition: border-color .15s, transform .15s; }
+.learn-card:hover { border-color: var(--dac-primary); text-decoration: none; transform: translateY(-1px); }
+.about-hero { display: flex; align-items: center; gap: 24px; padding: 24px; }
+.about-logo { width: 96px; height: 96px; flex: none; }
+.about-brand { width: 120px; height: 120px; object-fit: cover; border-radius: 16px; margin-left: auto; flex: none; }
+ol.flow { list-style: none; padding: 0; margin: 14px 0; display: flex; flex-direction: column; gap: 6px; }
+ol.flow li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--border); cursor: pointer; opacity: .55; font-size: 13.5px; }
+ol.flow li.past { opacity: .8; } ol.flow li.on { opacity: 1; border-color: var(--dac-primary); background: color-mix(in srgb, var(--dac-primary) 8%, transparent); }
+@media (prefers-reduced-motion: reduce) { .learn-card { transition: none; } }
