@@ -28,7 +28,8 @@ const CHECK = () => {
     if (he.scrollWidth > he.clientWidth + 2 && cs.overflow === 'visible' && cs.textOverflow !== 'ellipsis' && cs.display !== 'inline' && !he.closest('.table-wrap,.cmd,.log,pre,.tabs,.status-chips,.cm-editor,svg')) issues.push('overflow: ' + desc(el));
     // one-or-two-character line wrap (Korean keep-all failure)
     if (cs.display !== 'inline' && el.children.length === 0) {
-      const lh = parseFloat(cs.lineHeight) || 20; const lines = Math.round((he.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / lh);
+      // count rendered line boxes of the text itself (element height lies for table cells and fixed-height buttons)
+      const r = document.createRange(); r.selectNodeContents(he); const lines = new Set(Array.from(r.getClientRects()).filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
       const len = (he.textContent ?? '').trim().length;
       if (lines >= 2 && len / lines < 3 && len > 2) issues.push('char-wrap: ' + desc(el));
     }

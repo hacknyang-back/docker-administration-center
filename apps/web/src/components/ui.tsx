@@ -90,7 +90,7 @@ export function Cmd({ cmd, api, prompt = true, wrap = true }: { cmd: string; api
     <div className="cmd">
       {api && <div><span className="lbl">[Engine API]</span>{api}</div>}
       {api && <div className="lbl" style={{ marginTop: 4 }}>[대응 CLI]</div>}
-      {text.split('\n').map((l, i) => <div key={i}>{prompt && !l.startsWith('  ') && !l.startsWith('#') ? <span className="p">$ </span> : null}{l}</div>)}
+      {(() => { let inDoc = false; return text.split('\n').map((l, i) => { const showP = prompt && !inDoc && !l.startsWith('  ') && !l.startsWith('#'); if (/<<\s*'?EOF/.test(l)) inDoc = true; else if (l.trim() === 'EOF') inDoc = false; return <div key={i}>{showP ? <span className="p">$ </span> : null}{l}</div>; }); })()}
       <CopyBtn text={cmd} />
     </div>
   );

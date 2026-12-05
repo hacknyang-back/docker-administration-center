@@ -1,2 +1,129 @@
-import { PageHead } from '../components/ui';
-export default function Networks() { return <div className="page"><PageHead title="Networks" desc="준비 중" /></div>; }
+import { useState } from 'react';
+import { Plus, Trash2, Link2, Unlink, Radio } from 'lucide-react';
+import { ACTIONS } from '../../../../packages/actions/registry';
+import { SCENES } from '../../../../packages/visual/scenes/index';
+import { useApi } from '../lib/api';
+import { PageHead, Card, NeedDocker, Cmd, Badge, Dialog, Field, Callout, RealBadge, KV, Tabs } from '../components/ui';
+import { runAction, LogBox } from '../components/actions';
+import { ScenePlayer } from '../components/ScenePlayer';
+
+const DRIVERS: Record<string, string> = { bridge: '단일 호스트 가상 스위치. 사용자 정의 bridge는 이름 기반 DNS 제공 (권장)', host: '호스트 네트워크를 그대로 사용. 포트 게시 불필요, 격리 없음', none: '네트워크 없음. 완전 격리 실습', macvlan: '컨테이너에 물리 네트워크의 MAC/IP 부여. VMware NIC의 promiscuous 모드 필요할 수 있음', ipvlan: 'MAC 하나를 공유하며 IP만 분리. macvlan이 막힌 환경에 대안', overlay: 'Swarm 다중 호스트용 — DAC 범위 제외(소개만)' };
+
+export default function Networks() {
+  const { data: nets, reload } = useApi<any[]>('/docker/networks', 6000);
+  const { data: cs } = useApi<any[]>('/docker/containers/json', 6000);
+  const [create, setCreate] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const [tab, setTab] = useState<'map' | 'list'>('map');
+  const detail = nets?.find((n) => n.Name === sel);
+  return (
+    <div className="page"><NeedDocker>
+      <PageHead title="네트워크" desc="컨테이너끼리, 그리고 호스트와 어떻게 통신하는지. 구성도는 실제 Engine 데이터로 그립니다." learn={['network-drivers', 'docker-dns', 'port-mapping', 'firewall']}
+        actions={<><button className="btn primary" onClick={() => setCreate(true)}><Plus />네트워크 생성</button><button className="btn" onClick={() => runAction('network.prune').then(reload).catch(() => {})}>정리</button></>} />
+      <Tabs tabs={[['map', '실제 구성도'], ['list', '목록']]} value={tab} onChange={setTab} />
+      {tab === 'map' && nets && cs && <Card title="호스트 · 브리지 · 컨테이너 · 게시된 포트" extra={<RealBadge />}><NetMap nets={nets} cs={cs} onPick={setSel} /></Card>}
+      {tab === 'list' && <Card pad={false}><div className="table-wrap" style={{ border: 0 }}><table className="t"><thead><tr><th>이름</th><th>드라이버</th><th>서브넷 · 게이트웨이</th><th>옵션</th><th /></tr></thead><tbody>
+        {nets?.map((n) => <tr key={n.Id} className={sel === n.Name ? 'sel' : ''} onClick={() => setSel(n.Name)}>
+          <td><b>{n.Name}</b>{['bridge', 'host', 'none'].includes(n.Name) && <> <Badge>기본</Badge></>}</td><td><Badge kind="info">{n.Driver}</Badge></td>
+          <td className="mono small">{n.IPAM?.Config?.map((c: any) => `${c.Subnet} · ${c.Gateway ?? ''}`).join(', ') || '—'}</td>
+          <td className="small">{n.Internal && <Badge kind="warn">internal</Badge>} {n.EnableIPv6 && <Badge>IPv6</Badge>}</td>
+          <td className="actions">{!['bridge', 'host', 'none'].includes(n.Name) && <button className="btn sm icon danger" aria-label="삭제" onClick={(e) => { e.stopPropagation(); runAction('network.remove', { name: n.Name }).then(reload).catch(() => {}); }}><Trash2 /></button>}</td></tr>)}
+      </tbody></table></div></Card>}
+      <div className="grid g2 mt">
+        {detail ? <NetDetail n={detail} cs={cs ?? []} reload={reload} /> : <Card title="네트워크를 선택하세요"><p className="small muted">구성도나 목록에서 네트워크를 누르면 연결된 컨테이너, IP, 통신 테스트를 볼 수 있습니다.</p>
+          <table className="t"><tbody>{Object.entries(DRIVERS).map(([d, t]) => <tr key={d}><td><code>{d}</code></td><td className="small">{t}</td></tr>)}</tbody></table></Card>}
+        <ScenePlayer scene={SCENES['scene-bridge-dns']} />
+      </div>
+      <div className="grid g2 mt"><ScenePlayer scene={SCENES['scene-port-publishing']} /><ScenePlayer scene={SCENES['scene-firewall']} /></div>
+      {create && <CreateNet onClose={() => { setCreate(false); reload(); }} />}
+    </NeedDocker></div>
+  );
+}
+
+/** Auto layout: host on top, one column per network, containers below, published ports above. */
+function NetMap({ nets, cs, onPick }: { nets: any[]; cs: any[]; onPick: (n: string) => void }) {
+  const shown = nets.filter((n) => n.Name !== 'none' || cs.some((c) => c.NetworkSettings.Networks?.none));
+  const colW = 210; const W = Math.max(760, shown.length * colW + 40);
+  const byNet = shown.map((n) => ({ n, cs: cs.filter((c) => c.NetworkSettings.Networks?.[n.Name]) }));
+  const H = 200 + Math.max(1, ...byNet.map((b) => b.cs.length)) * 64;
+  return (
+    <div style={{ overflowX: 'auto' }}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', minWidth: 640, maxWidth: W, display: 'block', margin: '0 auto' }} role="img" aria-label="네트워크 구성도">
+        <rect x={20} y={10} width={W - 40} height={46} rx={10} fill="var(--surface-2)" stroke="var(--border-strong)" />
+        <text x={36} y={39} style={{ fontSize: 13, fontWeight: 700, fill: 'var(--text)' }}>Docker Host (eth: 호스트 네트워크) — iptables NAT</text>
+        {byNet.map(({ n, cs: members }, i) => {
+          const x = 30 + i * colW; const cx = x + colW / 2 - 10;
+          const color = n.Driver === 'bridge' ? '#D97706' : n.Driver === 'host' ? '#64748B' : '#9333EA';
+          return (
+            <g key={n.Id} style={{ cursor: 'pointer' }} onClick={() => onPick(n.Name)}>
+              <line x1={cx} y1={56} x2={cx} y2={100} stroke="#94A3B8" />
+              <rect x={x} y={100} width={colW - 20} height={52} rx={10} fill="#FEF3C7" stroke={color} strokeWidth={2} />
+              <text x={cx} y={122} textAnchor="middle" style={{ fontSize: 13, fontWeight: 700, fill: '#0F1B2D' }}>{n.Name === 'bridge' ? 'docker0 (bridge)' : n.Name}</text>
+              <text x={cx} y={140} textAnchor="middle" style={{ fontSize: 10.5, fill: '#92400E', fontFamily: 'var(--mono)' }}>{n.Driver} {n.IPAM?.Config?.[0]?.Subnet ?? ''}</text>
+              {members.map((c, j) => {
+                const y = 180 + j * 64; const ip = c.NetworkSettings.Networks[n.Name]?.IPAddress;
+                const ports = (c.Ports ?? []).filter((p: any) => p.PublicPort && p.IP !== '::');
+                return <g key={c.Id}>
+                  <line x1={cx} y1={152} x2={cx} y2={y} stroke={color} strokeDasharray="3 3" />
+                  <rect x={x + 10} y={y} width={colW - 40} height={50} rx={8} fill="#DCFCE7" stroke="#16A34A" />
+                  <text x={cx} y={y + 21} textAnchor="middle" style={{ fontSize: 12, fontWeight: 650, fill: '#0F1B2D' }}>{c.Names[0].slice(1).slice(0, 22)}</text>
+                  <text x={cx} y={y + 38} textAnchor="middle" style={{ fontSize: 10.5, fill: '#166534', fontFamily: 'var(--mono)' }}>{ip || 'host ns'}{ports.length ? ` · :${ports.map((p: any) => p.PublicPort).join(',')}` : ''}</text>
+                </g>;
+              })}
+            </g>
+          );
+        })}
+      </svg>
+      <p className="small muted">veth 쌍이 각 컨테이너의 eth0과 브리지를 연결합니다. 서로 다른 사용자 정의 네트워크의 컨테이너는 직접 통신할 수 없습니다(격리).</p>
+    </div>
+  );
+}
+
+function NetDetail({ n, cs, reload }: { n: any; cs: any[]; reload: () => void }) {
+  const { data: full, reload: r2 } = useApi<any>(`/docker/networks/${n.Id}`);
+  const [cont, setCont] = useState('');
+  const [alias, setAlias] = useState('');
+  const [test, setTest] = useState({ kind: 'dns', target: '' });
+  const [out, setOut] = useState<any>(null);
+  const members = Object.entries(full?.Containers ?? {});
+  return (
+    <Card title={`네트워크: ${n.Name}`} extra={<Badge kind="info">{n.Driver}</Badge>}>
+      <KV rows={[['ID', <code>{n.Id.slice(0, 12)}</code>], ['Subnet', n.IPAM?.Config?.map((c: any) => c.Subnet).join(', ')], ['Gateway', n.IPAM?.Config?.map((c: any) => c.Gateway).join(', ')], ['Internal', String(n.Internal)], ['내장 DNS', n.Name === 'bridge' ? '없음 (기본 bridge)' : '127.0.0.11 (이름 해석 가능)']]} />
+      <table className="t mt"><thead><tr><th>컨테이너</th><th>IPv4</th><th>MAC</th><th /></tr></thead><tbody>
+        {members.map(([id, m]: any) => <tr key={id}><td>{m.Name}</td><td className="mono small">{m.IPv4Address}</td><td className="mono small">{m.MacAddress}</td>
+          <td className="actions"><button className="btn sm icon" aria-label="연결 해제" title="disconnect" onClick={() => runAction('network.disconnect', { network: n.Name, container: m.Name }).then(() => { r2(); reload(); }).catch(() => {})}><Unlink /></button></td></tr>)}
+      </tbody></table>
+      {!['host', 'none'].includes(n.Name) && <div className="row mt">
+        <select className="input" style={{ maxWidth: 180 }} value={cont} onChange={(e) => setCont(e.target.value)}><option value="">컨테이너 선택</option>{cs.map((c) => <option key={c.Id}>{c.Names[0].slice(1)}</option>)}</select>
+        <input className="input" style={{ maxWidth: 140 }} placeholder="별칭(선택)" value={alias} onChange={(e) => setAlias(e.target.value)} />
+        <button className="btn" disabled={!cont} onClick={() => runAction('network.connect', { network: n.Name, container: cont, aliases: alias ? [alias] : undefined }).then(() => { r2(); reload(); }).catch(() => {})}><Link2 />connect</button>
+      </div>}
+      <hr /><h3>통신 테스트 (busybox 임시 컨테이너)</h3>
+      <div className="row mt">
+        <select className="input" style={{ width: 120 }} value={test.kind} onChange={(e) => setTest({ ...test, kind: e.target.value })}><option value="dns">nslookup</option><option value="ping">ping</option><option value="http">HTTP</option></select>
+        <input className="input mono" style={{ maxWidth: 220 }} placeholder="컨테이너 이름 또는 IP" value={test.target} onChange={(e) => setTest({ ...test, target: e.target.value })} />
+        <button className="btn primary" disabled={!test.target} onClick={async () => { setOut({ running: true }); try { setOut(await runAction('network.test', { network: n.Name, ...test }, { quiet: true })); } catch (e) { setOut({ ok: false, out: (e as Error).message }); } }}><Radio />테스트</button>
+      </div>
+      {out && (out.running ? <div className="small muted mt">실행 중… (처음이면 busybox 이미지를 받습니다)</div> : <><Callout kind={out.ok ? 'ok' : 'err'}>{out.ok ? '성공' : '실패'}{!out.ok && n.Name === 'bridge' && test.kind === 'dns' ? ' — 기본 bridge에는 이름 기반 DNS가 없습니다! 사용자 정의 네트워크에서 다시 해 보세요.' : ''}</Callout><LogBox text={out.out ?? ''} max={160} /></>)}
+    </Card>
+  );
+}
+
+function CreateNet({ onClose }: { onClose: () => void }) {
+  const [a, setA] = useState({ name: 'dac-net', driver: 'bridge', subnet: '', gateway: '', internal: false, ipv6: false, parent: '' });
+  const set = (k: string, v: unknown) => setA({ ...a, [k]: v });
+  return (
+    <Dialog title="네트워크 생성" onClose={onClose} footer={<><button className="btn" onClick={onClose}>취소</button><button className="btn primary" disabled={!a.name} onClick={() => runAction('network.create', a).then(onClose).catch(() => {})}>생성</button></>}>
+      <div className="form-grid">
+        <Field label="이름"><input className="input mono" value={a.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="드라이버" hint={DRIVERS[a.driver]}><select className="input" value={a.driver} onChange={(e) => set('driver', e.target.value)}>{['bridge', 'macvlan', 'ipvlan'].map((d) => <option key={d}>{d}</option>)}</select></Field>
+        <Field label="Subnet (선택)" hint="예: 172.30.0.0/16"><input className="input mono" value={a.subnet} onChange={(e) => set('subnet', e.target.value)} /></Field>
+        <Field label="Gateway (선택)"><input className="input mono" value={a.gateway} onChange={(e) => set('gateway', e.target.value)} /></Field>
+        {a.driver !== 'bridge' && <Field label="parent 인터페이스" hint="예: ens33"><input className="input mono" value={a.parent} onChange={(e) => set('parent', e.target.value)} /></Field>}
+        <label className="check"><input type="checkbox" checked={a.internal} onChange={(e) => set('internal', e.target.checked)} />--internal (외부 통신 차단)</label>
+        <label className="check"><input type="checkbox" checked={a.ipv6} onChange={(e) => set('ipv6', e.target.checked)} />--ipv6</label>
+      </div>
+      <Cmd cmd={ACTIONS['network.create'].cli(a)} />
+    </Dialog>
+  );
+}

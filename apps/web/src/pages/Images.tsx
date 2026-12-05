@@ -1,2 +1,154 @@
-import { PageHead } from '../components/ui';
-export default function Images() { return <div className="page"><PageHead title="Images" desc="준비 중" /></div>; }
+import { useMemo, useState } from 'react';
+import { Download, Trash2, Tag, Upload, Play, ArrowLeft, Search, Layers } from 'lucide-react';
+import { SCENES } from '../../../../packages/visual/scenes/index';
+import { useApi, get, fmtBytes, fmtAgo, shortId } from '../lib/api';
+import { go } from '../lib/state';
+import { PageHead, Card, NeedDocker, Cmd, Badge, KV, Tabs, JsonView, Callout, Empty, RealBadge, Dialog } from '../components/ui';
+import { runAction } from '../components/actions';
+import { ScenePlayer } from '../components/ScenePlayer';
+import { RunDialog } from './Containers';
+
+export default function Images({ route }: { route: { parts: string[] } }) {
+  return <div className="page"><NeedDocker>{route.parts[1] ? <Detail ref_={decodeURIComponent(route.parts[1])} /> : <List />}</NeedDocker></div>;
+}
+
+function List() {
+  const { data, reload } = useApi<any[]>('/docker/images/json', 8000);
+  const { data: cs } = useApi<any[]>('/docker/containers/json?all=1');
+  const [pull, setPull] = useState('');
+  const [q, setQ] = useState('');
+  const [prune, setPrune] = useState(false);
+  const used = useMemo(() => new Set((cs ?? []).map((c) => c.ImageID)), [cs]);
+  const rows = (data ?? []).flatMap((i) => (i.RepoTags?.length ? i.RepoTags : ['<none>:<none>']).map((t: string) => ({ ...i, tag: t }))).filter((r) => r.tag.includes(q));
+  const total = (data ?? []).reduce((a, i) => a + i.Size, 0);
+  const doPull = () => pull && runAction('image.pull', { image: pull.trim() }).then(() => setTimeout(reload, 1500)).catch(() => {});
+  return (
+    <>
+      <PageHead title="이미지" desc="컨테이너의 설계도. 읽기 전용 레이어가 쌓인 묶음이며, 같은 레이어는 여러 이미지가 공유합니다." learn={['image-layers', 'tag-digest']} />
+      <div className="grid g-side">
+        <Card pad={false}>
+          <div className="row" style={{ padding: 12 }}>
+            <div className="row" style={{ flex: 1, maxWidth: 420 }}><input className="input mono" placeholder="nginx:alpine · redis:7 · busybox" value={pull} onChange={(e) => setPull(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && doPull()} /><button className="btn primary" onClick={doPull} disabled={!pull}><Download />Pull</button></div>
+            <span className="spacer" />
+            <input className="input" style={{ maxWidth: 180 }} placeholder="필터" value={q} onChange={(e) => setQ(e.target.value)} />
+            <button className="btn sm" onClick={() => setPrune(true)}>정리(prune)</button>
+          </div>
+          <div className="table-wrap" style={{ border: 0, borderTop: '1px solid var(--border)', borderRadius: 0 }}>
+            <table className="t"><thead><tr><th>Repository:Tag</th><th>Image ID</th><th>크기</th><th>생성</th><th>사용</th><th /></tr></thead>
+              <tbody>{rows.map((r) => (
+                <tr key={r.Id + r.tag}>
+                  <td><a href={'#/images/' + encodeURIComponent(r.tag === '<none>:<none>' ? r.Id : r.tag)} className="mono"><b>{r.tag}</b></a>{r.tag === '<none>:<none>' && <> <Badge kind="warn">dangling</Badge></>}{r.Labels?.['com.hacknyang.dac.managed'] && <> <Badge>DAC</Badge></>}</td>
+                  <td className="mono small">{shortId(r.Id)}</td><td className="nowrap">{fmtBytes(r.Size)}</td><td className="small muted nowrap">{fmtAgo(r.Created * 1000)}</td>
+                  <td>{used.has(r.Id) ? <Badge kind="ok">사용 중</Badge> : <span className="small muted">—</span>}</td>
+                  <td className="actions"><button className="btn sm icon danger" aria-label="삭제" title="삭제" onClick={() => runAction('image.remove', { image: r.tag === '<none>:<none>' ? r.Id : r.tag }).then(reload).catch(() => {})}><Trash2 /></button></td>
+                </tr>))}</tbody></table>
+            {data && !rows.length && <Empty title="이미지가 없습니다"><p>위 입력창에 <code>nginx:alpine</code>을 넣고 Pull 해 보세요.</p></Empty>}
+          </div>
+          <div className="small muted" style={{ padding: 12 }}>합계 {fmtBytes(total)} (공유 레이어 포함 — 실제 디스크 사용은 대시보드의 system df 참고) · <RealBadge /></div>
+        </Card>
+        <div className="col" style={{ gap: 16 }}>
+          <HubSearch onPick={(n) => setPull(n)} />
+          <Card title="이미지 이름의 구조"><Cmd cmd={'[registry/][namespace/]repository[:tag][@digest]\nnginx  =  docker.io/library/nginx:latest'} prompt={false} wrap={false} /></Card>
+        </div>
+      </div>
+      <div className="grid g2 mt"><ScenePlayer scene={SCENES['scene-pull']} /><ScenePlayer scene={SCENES['scene-layers']} /></div>
+      {prune && <PruneDialog images={data ?? []} used={used} onClose={() => { setPrune(false); reload(); }} />}
+    </>
+  );
+}
+
+function PruneDialog({ images, used, onClose }: { images: any[]; used: Set<string>; onClose: () => void }) {
+  const [all, setAll] = useState(false);
+  const targets = images.filter((i) => !used.has(i.Id) && (all || !i.RepoTags?.length || i.RepoTags[0] === '<none>:<none>'));
+  return (
+    <Dialog title="이미지 정리 미리보기" onClose={onClose} footer={<><button className="btn" onClick={onClose}>닫기</button><button className="btn danger solid" disabled={!targets.length} onClick={() => runAction('image.prune', { all }).then(onClose).catch(() => {})}>{targets.length}개 정리</button></>}>
+      <label className="check"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />-a: 컨테이너가 사용하지 않는 모든 이미지 (태그 있는 것 포함)</label>
+      <div className="log" style={{ maxHeight: 240 }}>{targets.map((t) => `${shortId(t.Id)}  ${(t.RepoTags ?? ['<none>']).join(', ')}  ${fmtBytes(t.Size)}`).join('\n') || '정리할 이미지 없음'}</div>
+      <div className="small">회수 예상: <b>{fmtBytes(targets.reduce((a, t) => a + t.Size, 0))}</b> (공유 레이어는 실제로 덜 회수될 수 있음)</div>
+      <Cmd cmd={`docker image prune -f${all ? ' -a' : ''}`} />
+    </Dialog>
+  );
+}
+
+export function HubSearch({ onPick }: { onPick: (name: string) => void }) {
+  const [q, setQ] = useState('');
+  const [res, setRes] = useState<any>(null);
+  const [err, setErr] = useState('');
+  const search = async () => { setErr(''); try { setRes(await get('/hub/search?q=' + encodeURIComponent(q))); } catch (e) { setErr((e as Error).message); } };
+  return (
+    <Card title="Docker Hub 검색" icon={<Search size={16} />}>
+      <div className="row"><input className="input" placeholder="예: nginx, postgres" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && search()} /><button className="btn" onClick={search}>검색</button></div>
+      {err && <Callout kind="err">{err} — 네트워크가 없으면 Hub 검색은 쓸 수 없습니다.</Callout>}
+      <div className="col mt" style={{ gap: 6, maxHeight: 320, overflowY: 'auto' }}>
+        {res?.results?.map((r: any) => (
+          <button key={r.repo_name} className="btn ghost" style={{ height: 'auto', padding: 8, justifyContent: 'flex-start', textAlign: 'left', whiteSpace: 'normal' }} onClick={() => onPick(r.repo_name)}>
+            <div style={{ minWidth: 0 }}><div className="row"><b className="mono">{r.repo_name}</b>{r.is_official && <Badge kind="ok">Official</Badge>}<span className="small muted">★{r.star_count}</span></div><div className="small muted ellipsis" style={{ maxWidth: 300 }}>{r.short_description}</div></div>
+          </button>))}
+      </div>
+      {res && <div className="small muted">조회 시각 {new Date(res.at).toLocaleString()} · hub.docker.com</div>}
+    </Card>
+  );
+}
+
+function Detail({ ref_ }: { ref_: string }) {
+  const { data: img, error } = useApi<any>(`/docker/images/${encodeURIComponent(ref_)}/json`);
+  const { data: hist } = useApi<any[]>(`/docker/images/${encodeURIComponent(ref_)}/history`);
+  const { data: cs } = useApi<any[]>('/docker/containers/json?all=1');
+  const [tab, setTab] = useState<'layers' | 'meta' | 'inspect' | 'index'>('layers');
+  const [target, setTarget] = useState('');
+  const [run, setRun] = useState(false);
+  const { data: man } = useApi<any>(tab === 'index' ? `/images/${encodeURIComponent(ref_)}/manifest` : null);
+  if (error) return <Callout kind="err">{error.message}</Callout>;
+  if (!img) return <div className="muted">불러오는 중…</div>;
+  const users = (cs ?? []).filter((c) => c.ImageID === img.Id);
+  const maxL = Math.max(1, ...(hist ?? []).map((h) => h.Size));
+  return (
+    <>
+      <button className="btn ghost sm" onClick={() => go('images')}><ArrowLeft />이미지 목록</button>
+      <PageHead title={<span className="mono">{ref_}</span>} desc={<span className="mono small">{img.Id}</span>} learn={['image-layers', 'tag-digest', 'multi-platform']}
+        actions={<><button className="btn primary" onClick={() => setRun(true)}><Play />컨테이너 실행</button><button className="btn danger" onClick={() => runAction('image.remove', { image: ref_ }).then(() => go('images')).catch(() => {})}><Trash2 />삭제</button></>} />
+      <div className="grid g-side">
+        <div className="col" style={{ gap: 16 }}>
+          <Tabs tabs={[['layers', `레이어·History (${hist?.length ?? 0})`], ['meta', '메타데이터'], ['index', '이미지 인덱스'], ['inspect', 'Inspect']]} value={tab} onChange={setTab} />
+          {tab === 'layers' && <Card title="레이어를 만든 Dockerfile 명령 (docker image history --no-trunc)" extra={<RealBadge />}>
+            <div className="col" style={{ gap: 3 }}>
+              {(hist ?? []).map((h, i) => {
+                const by = h.CreatedBy.replace(/^\/bin\/sh -c #\(nop\)\s*/, '').replace(/^\|\d+ .*? \/bin\/sh -c /, 'RUN ').replace(/^\/bin\/sh -c /, 'RUN ');
+                return <div key={i} className="row" style={{ flexWrap: 'nowrap', alignItems: 'stretch', gap: 10 }}>
+                  <div style={{ width: 90, flex: 'none' }}><div style={{ height: 20, width: `${Math.max(4, (100 * h.Size) / maxL)}%`, background: h.Size ? 'var(--dac-primary)' : 'var(--surface-3)', borderRadius: 4 }} /></div>
+                  <span className="small nowrap" style={{ width: 72, textAlign: 'right' }}>{fmtBytes(h.Size)}</span>
+                  <code className="small ellipsis" title={h.CreatedBy} style={{ flex: 1 }}>{by}</code>
+                </div>;
+              })}
+            </div>
+            <p className="small muted mt">크기 0B 줄은 메타데이터만 바꾸는 명령(ENV, CMD, EXPOSE 등)입니다. 파일을 바꾸는 RUN/COPY/ADD만 레이어 크기를 가집니다.</p>
+          </Card>}
+          {tab === 'meta' && <Card title="이미지 설정"><KV rows={[
+            ['RepoTags', img.RepoTags?.join(', ')], ['RepoDigests', <code className="small">{img.RepoDigests?.join('\n') || '없음 (로컬 빌드/아직 push 안 함)'}</code>], ['크기', fmtBytes(img.Size)], ['생성', img.Created?.slice(0, 19)],
+            ['플랫폼', `${img.Os}/${img.Architecture}${img.Variant ? '/' + img.Variant : ''}`], ['Entrypoint', <code>{JSON.stringify(img.Config?.Entrypoint)}</code>], ['Cmd', <code>{JSON.stringify(img.Config?.Cmd)}</code>],
+            ['Env', <code className="small">{img.Config?.Env?.join('\n')}</code>], ['ExposedPorts', Object.keys(img.Config?.ExposedPorts ?? {}).join(', ') || '—'], ['User', img.Config?.User || 'root (기본)'], ['WorkingDir', img.Config?.WorkingDir || '/'],
+            ['Labels', <code className="small">{Object.entries(img.Config?.Labels ?? {}).map(([k, v]) => `${k}=${v}`).join('\n') || '—'}</code>], ['레이어 수', img.RootFS?.Layers?.length]]} /></Card>}
+          {tab === 'index' && <Card title="이미지 인덱스 · 플랫폼별 매니페스트" extra={<Badge>[권장]</Badge>}>
+            {!man ? <div className="muted">레지스트리에서 조회 중…</div> : man.code ? <Callout kind="info">{man.error || '로컬 전용 이미지이거나 레지스트리에 접근할 수 없습니다.'}</Callout> : <>
+              {man.raw?.manifests ? <table className="t"><thead><tr><th>플랫폼</th><th>digest</th><th>종류</th></tr></thead><tbody>{man.raw.manifests.map((m: any) => <tr key={m.digest}><td>{m.platform ? `${m.platform.os}/${m.platform.architecture}${m.platform.variant ? '/' + m.platform.variant : ''}` : '—'}</td><td className="mono small">{m.digest.slice(0, 23)}…</td><td className="small">{m.annotations?.['vnd.docker.reference.type'] === 'attestation-manifest' ? <Badge kind="info">attestation (SBOM/provenance)</Badge> : 'image'}</td></tr>)}</tbody></table> : <JsonView data={man.raw} max={300} />}
+              <Cmd cmd={man.cmd} /></>}
+          </Card>}
+          {tab === 'inspect' && <Card title="docker image inspect"><JsonView data={img} /></Card>}
+        </div>
+        <div className="col" style={{ gap: 16 }}>
+          <Card title="이 이미지를 쓰는 컨테이너">{users.length ? users.map((c) => <div key={c.Id}><a href={'#/containers/' + c.Names[0].slice(1)}>{c.Names[0].slice(1)}</a> <Badge>{c.State}</Badge></div>) : <span className="small muted">없음 — 삭제해도 컨테이너에 영향 없음</span>}</Card>
+          <Card title="태그 · Push" icon={<Tag size={16} />}>
+            <div className="row"><input className="input mono" placeholder="localhost:5000/myapp:1.0" value={target} onChange={(e) => setTarget(e.target.value)} /><button className="btn" disabled={!target} onClick={() => runAction('image.tag', { image: ref_, target }).catch(() => {})}>tag</button></div>
+            <button className="btn mt" disabled={!target} onClick={() => runAction('image.push', { image: target }).catch(() => {})}><Upload />Push {target || '(태그 먼저)'}</button>
+            <p className="small muted mt">태그는 같은 Image ID에 붙는 새 이름입니다. 이름 앞부분이 Push할 레지스트리 주소가 됩니다.</p>
+          </Card>
+          <Card title="레이어 스택" icon={<Layers size={16} />}>
+            <div className="col" style={{ gap: 3, flexDirection: 'column-reverse' }}>{(img.RootFS?.Layers ?? []).map((l: string, i: number) => <div key={l} style={{ background: `color-mix(in srgb, var(--dac-primary) ${30 + i * 8}%, transparent)`, borderRadius: 4, padding: '3px 8px' }} className="mono small ellipsis">{i + 1}. {l.slice(7, 19)}</div>)}</div>
+            <div className="small muted mt">↑ 컨테이너를 만들면 이 위에 쓰기 레이어가 생깁니다.</div>
+          </Card>
+        </div>
+      </div>
+      {run && <RunDialog init={{ image: ref_, ports: Object.keys(img.Config?.ExposedPorts ?? {}).slice(0, 1).map((p) => `127.0.0.1:8080:${p.split('/')[0]}`) }} onClose={() => setRun(false)} />}
+    </>
+  );
+}
