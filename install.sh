@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# DAC installer — sets up Node.js (user-local, no sudo), dependencies and the web build.
+# Docker itself is NOT installed here: do that inside DAC → Installation Center.
+set -euo pipefail
+cd "$(dirname "$0")"
+NODE_MIN=22
+say() { printf '\033[1;34m[DAC]\033[0m %s\n' "$*"; }
+die() { printf '\033[1;31m[DAC]\033[0m %s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" != 0 ] || die "root로 실행하지 마세요. 일반 사용자로 ./install.sh 를 실행합니다."
+. /etc/os-release
+say "운영체제: ${PRETTY_NAME} ($(dpkg --print-architecture 2>/dev/null || uname -m))"
+[ "${ID:-}" = ubuntu ] || say "경고: Ubuntu가 아닙니다. Installation Center 기능이 제한될 수 있습니다."
+command -v curl >/dev/null || die "curl이 필요합니다: sudo apt install -y curl"
+
+# Node.js: use existing if new enough, else install LTS with nvm into ~/.nvm (no sudo needed)
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+node_major() { node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0; }
+if [ "$(node_major)" -lt "$NODE_MIN" ]; then
+  say "Node.js ${NODE_MIN}+ 가 없어 nvm으로 LTS를 설치합니다 (~/.nvm)"
+  if [ ! -s "$NVM_DIR/nvm.sh" ]; then
+    curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+  fi
+  . "$NVM_DIR/nvm.sh"
+  nvm install --lts
+  nvm alias default 'lts/*'
+fi
+say "Node.js $(node -v), npm $(npm -v)"
+node -e 'require("node:sqlite")' 2>/dev/null || die "이 Node.js에는 node:sqlite가 없습니다. Node 22.13 이상(권장: LTS)으로 업데이트하세요."
+
+say "의존성 설치 (npm ci)"
+npm ci --no-audit --no-fund --loglevel=error
+say "웹 UI 빌드"
+npm run build --silent
+
+mkdir -p "$HOME/dac-workspace"
+# Desktop launcher
+APPS="$HOME/.local/share/applications"; mkdir -p "$APPS"
+cat > "$APPS/dac.desktop" <<DESK
+[Desktop Entry]
+Type=Application
+Name=Docker Administration Center
+Comment=HackNyang DAC — Docker 관리·교육
+Exec=$(pwd)/run.sh
+Icon=$(pwd)/assets/brand/dac-logo.svg
+Terminal=true
+Categories=Development;Education;
+DESK
+say "완료! 실행: ./run.sh  (또는 앱 목록의 'Docker Administration Center')"

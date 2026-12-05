@@ -6,7 +6,7 @@ import { ACTIONS, INSTALL_STEPS, type A } from '../../packages/actions/registry.
 import { api, streamJson, request, demux, DockerError, conn } from './adapters/docker.ts';
 import { run } from './lib/exec.ts';
 import { startJob, type JobCtx } from './lib/jobs.ts';
-import { runHelper } from './lib/privileged.ts';
+import { runHelper, helperMode, checkPassword } from './lib/privileged.ts';
 import { WORKSPACE } from './lib/store.ts';
 
 export const LABEL = 'com.hacknyang.dac';
@@ -288,6 +288,8 @@ export async function execute(id: string, args: A, password?: string) {
   const h = handlers[id];
   if (!def || !h) throw Object.assign(new Error(`unknown action: ${id}`), { statusCode: 404 });
   const cleanArgs = { ...args }; delete cleanArgs.password;
+  if (def.privilege === 'root' && (await helperMode()) === 'password' && !(await checkPassword(password ?? '')))
+    throw Object.assign(new Error('sudo 비밀번호가 올바르지 않습니다'), { statusCode: 401, code: 'bad_password' });
   const job = startJob({ action: id, title: def.title.ko, privilege: def.privilege, risk: def.risk, cli: def.cli(cleanArgs), api: def.api ? `${def.api(cleanArgs)}  (API v${conn().apiVersion ?? '?'})` : '', args: cleanArgs },
     (ctx) => h(args, ctx, password));
   if (def.job) return { jobId: job.id };

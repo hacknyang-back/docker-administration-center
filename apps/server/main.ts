@@ -49,7 +49,7 @@ export async function build() {
 
   const dist = join(ROOT, 'dist/web');
   if (existsSync(dist)) {
-    await app.register(fastifyStatic, { root: dist, wildcard: false });
+    await app.register(fastifyStatic, { root: dist });
     app.setNotFoundHandler((req, reply) => (req.url.startsWith('/api') ? reply.code(404).send({ error: 'not_found' }) : reply.sendFile('index.html')));
   }
   return app;
