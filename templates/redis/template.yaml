@@ -1,3 +1,4 @@
+order: 10
 title: Redis (데이터 지속성)
 level: beginner
 summary: --appendonly yes 와 볼륨으로 재시작 후에도 키가 남는지 확인합니다.

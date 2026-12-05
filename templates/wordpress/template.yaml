@@ -1,3 +1,4 @@
+order: 11
 title: WordPress
 level: intermediate
 summary: WordPress가 서비스 이름 db로 MariaDB에 접속합니다. 두 볼륨에 사이트와 DB가 저장됩니다.

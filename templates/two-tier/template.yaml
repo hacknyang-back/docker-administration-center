@@ -1,3 +1,4 @@
+order: 13
 title: Web + App 2-Tier
 level: intermediate
 summary: web(nginx)이 app(Node.js)에 요청을 넘깁니다. docker compose up --scale app=3 으로 늘려 hostname이 바뀌는지 보세요.

@@ -17,7 +17,7 @@ function Index({ list }: { list: any[] }) {
   return (
     <>
       <PageHead title="프로젝트 템플릿" desc="공식 이미지로 만든 실습 프로젝트 15종. 작업 폴더(~/dac-workspace)에 복사해 바로 실행하고 마음껏 고치세요. 원본은 바뀌지 않습니다." learn={['compose-model']} />
-      <div className="grid g3">{list.map((t) => (
+      <div className="grid g3">{[...list].sort((a, b) => (a.order ?? 99) - (b.order ?? 99)).map((t) => (
         <a key={t.dir} href={'#/templates/' + t.dir} className="card learn-card">
           <div className="row" style={{ flexWrap: 'nowrap' }}><Boxes size={18} style={{ color: 'var(--dac-primary)', flex: 'none' }} /><b style={{ flex: 1 }}>{t.title}</b><Badge kind={LEVEL[t.level]?.[1]}>{LEVEL[t.level]?.[0]}</Badge></div>
           <p className="small muted" style={{ margin: '6px 0' }}>{t.summary}</p>
@@ -43,6 +43,7 @@ function Detail({ t }: { t: any }) {
       <div className="grid g-side">
         <div className="col" style={{ gap: 16, minWidth: 0 }}>
           {t.flow && <Card title="요청 흐름" extra={<ConceptBadge />}><Flow nodes={t.flow} /></Card>}
+          <Card><Markdown text={readme} /></Card>
           <Card title="파일" icon={<FileText size={16} />}>
             <div className="row mb">{files?.filter((f) => f.path !== 'template.yaml').map((f) => <button key={f.path} className={'btn sm ' + (f.path === sel ? 'primary' : '')} onClick={() => setSel(f.path)}>{f.path}</button>)}</div>
             {shown && <pre className="log" style={{ maxHeight: 420 }}>{shown.content}</pre>}
@@ -54,7 +55,6 @@ function Detail({ t }: { t: any }) {
             {ver.results.map((c: any) => <div key={c.cond} className="row small" style={{ flexWrap: 'nowrap' }}>{c.ok ? <CheckCircle2 size={16} className="ok-c" /> : <Circle size={16} className="muted" />}<code className="ellipsis">{c.cond}</code></div>)}
             <Callout kind={ver.ok ? 'ok' : 'warn'}>{ver.ok ? '컨테이너가 실행될 뿐 아니라 실제로 응답합니다.' : '아직 통과하지 못했습니다. 복사 → Compose Studio에서 up 한 뒤 다시 검증하세요.'}</Callout>
           </Card>}
-          <Card><Markdown text={readme} /></Card>
         </div>
       </div>
       {copy && <CopyDialog t={t} onClose={() => setCopy(false)} />}

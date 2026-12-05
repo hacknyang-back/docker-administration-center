@@ -1,3 +1,4 @@
+order: 4
 title: Python 애플리케이션
 level: intermediate
 summary: Flask API를 이미지로 빌드합니다. requirements.txt를 먼저 복사해 의존성 레이어를 캐시합니다.

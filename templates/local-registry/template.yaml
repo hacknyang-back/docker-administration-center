@@ -1,3 +1,4 @@
+order: 15
 title: Local Docker Registry
 level: intermediate
 summary: localhost:5001 레지스트리에 이미지를 push/pull 합니다. 데이터는 볼륨에 남습니다.

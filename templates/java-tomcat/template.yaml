@@ -1,3 +1,4 @@
+order: 6
 title: Java / Tomcat 애플리케이션
 level: intermediate
 summary: JDK 단계에서 WAR를 만들고 JRE 기반 Tomcat 이미지에만 결과를 복사합니다.

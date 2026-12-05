@@ -1,6 +1,6 @@
 // App data (SQLite + token) under XDG data dir; workspace under ~/dac-workspace.
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, existsSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -13,7 +13,7 @@ mkdirSync(WORKSPACE, { recursive: true });
 
 // Token persists across restarts so the browser cookie survives a `sg docker` relaunch.
 const tokenFile = join(DATA_DIR, 'token');
-if (!existsSync(tokenFile)) { writeFileSync(tokenFile, randomBytes(24).toString('hex')); chmodSync(tokenFile, 0o600); }
+if (!existsSync(tokenFile)) { writeFileSync(tokenFile, randomBytes(24).toString('hex'), { mode: 0o600 }); }
 export const TOKEN = readFileSync(tokenFile, 'utf8').trim();
 
 export const db = new DatabaseSync(process.env.DAC_DB || join(DATA_DIR, 'dac.db'));

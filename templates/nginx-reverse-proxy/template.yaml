@@ -1,3 +1,4 @@
+order: 12
 title: Nginx Reverse Proxy
 level: intermediate
 summary: 하나의 포트(8112)로 들어온 요청을 경로에 따라 서비스 이름(a, b)으로 전달합니다. 백엔드는 호스트에 포트를 열지 않습니다.

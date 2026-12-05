@@ -1,3 +1,4 @@
+order: 7
 title: MariaDB
 level: intermediate
 summary: 비밀번호를 환경 변수가 아니라 secrets 파일(/run/secrets/…)로 전달하고, 데이터는 볼륨에 둡니다.

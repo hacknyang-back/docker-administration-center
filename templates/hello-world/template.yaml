@@ -1,3 +1,4 @@
+order: 1
 title: Hello World
 level: beginner
 summary: 컨테이너 하나가 메시지를 출력하고 종료합니다.

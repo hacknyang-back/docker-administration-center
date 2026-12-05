@@ -1,3 +1,4 @@
+order: 9
 title: PostgreSQL
 level: beginner
 summary: pg_isready healthcheck으로 "실행 중"과 "접속 가능"을 구분합니다.
