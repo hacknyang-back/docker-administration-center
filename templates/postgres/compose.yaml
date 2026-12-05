@@ -1,0 +1,17 @@
+name: tpl-postgres
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-dac}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+    labels:
+      com.hacknyang.dac.managed: "true"
+      com.hacknyang.dac.lab: "template"
+volumes:
+  db-data:

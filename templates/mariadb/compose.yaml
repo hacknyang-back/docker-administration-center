@@ -1,0 +1,23 @@
+name: tpl-mariadb
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      MARIADB_DATABASE: dac
+    secrets:
+      - db_root_password
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 10
+    labels:
+      com.hacknyang.dac.managed: "true"
+      com.hacknyang.dac.lab: "template"
+secrets:
+  db_root_password:
+    file: ./db_root_password.txt
+volumes:
+  db-data:

@@ -1,0 +1,22 @@
+title: Web + App 2-Tier
+level: intermediate
+summary: web(nginx)이 app(Node.js)에 요청을 넘깁니다. docker compose up --scale app=3 으로 늘려 hostname이 바뀌는지 보세요.
+images:
+- nginx:alpine
+- node:22-alpine
+ports:
+- 8113
+learn:
+- docker-dns
+- compose-model
+verify:
+- http.get:
+    url: http://127.0.0.1:8113
+    contains: 2-Tier
+refs:
+- compose-networking
+flow:
+- 브라우저
+- web
+- app
+project: tpl-2tier

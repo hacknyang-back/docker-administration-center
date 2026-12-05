@@ -1,0 +1,16 @@
+name: tpl-redis
+services:
+  cache:
+    image: redis:7-alpine
+    # AOF: 모든 쓰기를 파일에 기록 → 재시작 후에도 데이터 유지
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+    labels:
+      com.hacknyang.dac.managed: "true"
+      com.hacknyang.dac.lab: "template"
+volumes:
+  redis-data:

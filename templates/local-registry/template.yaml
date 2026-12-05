@@ -1,0 +1,22 @@
+title: Local Docker Registry
+level: intermediate
+summary: localhost:5001 레지스트리에 이미지를 push/pull 합니다. 데이터는 볼륨에 남습니다.
+images:
+- registry:2
+ports:
+- 5001
+learn:
+- registry
+- tag-digest
+verify:
+- registry.has:
+    port: 5001
+    repo: ''
+refs:
+- registry-image
+- cli-image-push
+flow:
+- docker CLI
+- registry
+- registry-data
+project: tpl-registry

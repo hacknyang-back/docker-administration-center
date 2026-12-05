@@ -33,7 +33,7 @@ const READ_OK = /^\/(version|info|system\/df|containers\/json|containers\/[\w.-]
 // Read-only CLI commands (things the Engine API does not expose).
 const CLI_READ: Record<string, string[]> = {
   'compose-ls': ['compose', 'ls', '--all', '--format', 'json'],
-  'buildx-ls': ['buildx', 'ls', '--format', 'json'],
+  'buildx-ls': ['buildx', 'ls'],
   'buildx-du': ['buildx', 'du'],
   'buildx-inspect': ['buildx', 'inspect'],
   'context-ls': ['context', 'ls', '--format', 'json'],
@@ -216,6 +216,11 @@ export async function apiRoutes(app: FastifyInstance) {
     const root = join(content.TEMPLATES, d);
     const walk = (p: string): { path: string; content: string }[] => readdirSync(p, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(p, e.name)) : [{ path: relative(root, join(p, e.name)), content: readFileSync(join(p, e.name), 'utf8') }]);
     return walk(root);
+  });
+  app.post('/templates/:dir/verify', async (req) => {
+    const t = content.templates().find((x: any) => x.dir === (req.params as any).dir);
+    if (!t) throw Object.assign(new Error('unknown template'), { statusCode: 404 });
+    return evalAll(t.verify ?? []);
   });
   app.post('/templates/:dir/copy', async (req, reply) => {
     const d = (req.params as any).dir;

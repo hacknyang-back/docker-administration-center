@@ -59,3 +59,6 @@ export const fmtAgo = (t: number) => {
 };
 export const shortId = (id = '') => id.replace(/^sha256:/, '').slice(0, 12);
 export const fmtDur = (s: number) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d ? `${d}일 ${h}시간` : h ? `${h}시간 ${m}분` : `${m}분`; };
+
+/** Text of a GET /cli/:name result (stdout lines, or stderr on failure). */
+export const cliText = (r: any): string => !r ? '' : r.code !== 0 ? (r.stderr || `exit ${r.code}`) : typeof r.data === 'string' ? r.data : (r.data ?? []).map((x: unknown) => (typeof x === 'string' ? x : JSON.stringify(x))).join('\n');

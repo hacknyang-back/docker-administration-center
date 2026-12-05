@@ -284,3 +284,8 @@ ol.flow { list-style: none; padding: 0; margin: 14px 0; display: flex; flex-dire
 ol.flow li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--border); cursor: pointer; opacity: .55; font-size: 13.5px; }
 ol.flow li.past { opacity: .8; } ol.flow li.on { opacity: 1; border-color: var(--dac-primary); background: color-mix(in srgb, var(--dac-primary) 8%, transparent); }
 @media (prefers-reduced-motion: reduce) { .learn-card { transition: none; } }
+:root { --hl-kw: #0B5CAD; --hl-str: #0F7B3E; --hl-cm: #6B7785; --hl-num: #9A4B00; --hl-prop: #7A2FB8; }
+[data-theme="dark"] { --hl-kw: #6CB8FF; --hl-str: #7EE2A8; --hl-cm: #8B98A8; --hl-num: #FBBF6B; --hl-prop: #D3A6FF; }
+.flow-dash { stroke-dasharray: 6 4; animation: dash 1.2s linear infinite; }
+@keyframes dash { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }

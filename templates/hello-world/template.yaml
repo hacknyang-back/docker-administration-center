@@ -1,0 +1,19 @@
+title: Hello World
+level: beginner
+summary: 컨테이너 하나가 메시지를 출력하고 종료합니다.
+images:
+- hello-world:latest
+ports: []
+learn:
+- container-lifecycle
+verify:
+- container.status:
+    name: tpl-hello-hello-1
+    status: exited
+refs:
+- cli-container-run
+flow:
+- CLI
+- dockerd
+- hello
+project: tpl-hello

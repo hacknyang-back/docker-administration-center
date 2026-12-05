@@ -220,7 +220,11 @@ export const handlers: Record<string, Handler> = {
   'compose.config': async (a) => {
     const { dir, args } = composeBase(a);
     const r = await dockerCli([...args, 'config', '--format', 'json'], undefined, { cwd: dir, allowFail: true });
-    return r.code === 0 ? { ok: true, model: JSON.parse(r.stdout), warnings: r.stderr } : { ok: false, error: r.stderr || r.stdout };
+    if (r.code !== 0) return { ok: false, error: r.stderr || r.stdout };
+    // `config --hash "*"` = the hash Compose compares with each container's com.docker.compose.config-hash label
+    const h = await dockerCli([...args, 'config', '--hash', '*'], undefined, { cwd: dir, allowFail: true });
+    const hashes = Object.fromEntries(h.stdout.split('\n').filter(Boolean).map((l) => l.trim().split(/\s+/)));
+    return { ok: true, model: JSON.parse(r.stdout), warnings: r.stderr, hashes };
   },
   ...Object.fromEntries((['up', 'down', 'stop', 'start', 'restart', 'pull', 'build'] as const).map((v) => [`compose.${v}`, (async (a, ctx) => {
     const { dir, args } = composeBase(a);

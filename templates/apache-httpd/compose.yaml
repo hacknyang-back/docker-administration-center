@@ -1,0 +1,13 @@
+name: tpl-httpd
+services:
+  web:
+    image: httpd:2.4-alpine
+    ports:
+      - "127.0.0.1:8102:80"
+    volumes:
+      - ./htdocs:/usr/local/apache2/htdocs:ro
+      # 설정 파일을 바꾸려면: README 참고 후 아래 줄의 주석을 푸세요
+      # - ./my-httpd.conf:/usr/local/apache2/conf/httpd.conf:ro
+    labels:
+      com.hacknyang.dac.managed: "true"
+      com.hacknyang.dac.lab: "template"

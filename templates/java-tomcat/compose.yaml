@@ -1,0 +1,10 @@
+name: tpl-tomcat
+services:
+  app:
+    build: .
+    image: tpl-tomcat-app:dev
+    ports:
+      - "127.0.0.1:8106:8080"
+    labels:
+      com.hacknyang.dac.managed: "true"
+      com.hacknyang.dac.lab: "template"

@@ -1,0 +1,7 @@
+name: tpl-hello
+services:
+  hello:
+    image: hello-world:latest
+    labels:
+      com.hacknyang.dac.managed: "true"
+      com.hacknyang.dac.lab: "template"

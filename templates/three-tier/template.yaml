@@ -1,0 +1,29 @@
+title: Web + App + DB 3-Tier
+level: advanced
+summary: 'front/back 네트워크 분리: web은 db에 닿을 수 없고, back은 internal이라 외부 통신도 막힙니다. 방문 수는 redis 볼륨에 저장됩니다.'
+images:
+- nginx:alpine
+- node:22-alpine
+- redis:7-alpine
+ports:
+- 8114
+learn:
+- compose-model
+- network-isolation
+- volumes
+verify:
+- compose.running:
+    project: tpl-3tier
+    services: 3
+- http.get:
+    url: http://127.0.0.1:8114
+    contains: redis
+refs:
+- compose-startup-order
+- compose-networking
+flow:
+- 브라우저
+- web
+- app
+- db
+project: tpl-3tier

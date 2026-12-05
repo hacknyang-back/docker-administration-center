@@ -1,0 +1,19 @@
+title: Redis (데이터 지속성)
+level: beginner
+summary: --appendonly yes 와 볼륨으로 재시작 후에도 키가 남는지 확인합니다.
+images:
+- redis:7-alpine
+ports: []
+learn:
+- volumes
+verify:
+- container.exec:
+    name: tpl-redis-cache-1
+    cmd: redis-cli ping
+    contains: PONG
+refs:
+- storage-volumes
+flow:
+- cache(Redis)
+- redis-data
+project: tpl-redis

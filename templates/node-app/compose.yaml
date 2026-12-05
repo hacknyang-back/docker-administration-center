@@ -1,0 +1,19 @@
+name: tpl-node
+services:
+  api:
+    build:
+      context: .
+      target: runtime
+    image: tpl-node-api:dev
+    ports:
+      - "127.0.0.1:8105:3000"
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+        - action: rebuild
+          path: package.json
+    labels:
+      com.hacknyang.dac.managed: "true"
+      com.hacknyang.dac.lab: "template"

@@ -1,0 +1,13 @@
+name: tpl-registry
+services:
+  registry:
+    image: registry:2
+    ports:
+      - "127.0.0.1:5001:5000"
+    volumes:
+      - registry-data:/var/lib/registry
+    labels:
+      com.hacknyang.dac.managed: "true"
+      com.hacknyang.dac.lab: "template"
+volumes:
+  registry-data:

@@ -1,2 +1,122 @@
-import { PageHead } from '../components/ui';
-export default function Build() { return <div className="page"><PageHead title="Build" desc="준비 중" /></div>; }
+import { useEffect, useMemo, useState } from 'react';
+import { Hammer, Trash2, FileCode2, Square } from 'lucide-react';
+import { SCENES } from '../../../../packages/visual/scenes/index';
+import { useApi, get, post, fmtBytes, cliText } from '../lib/api';
+import { go } from '../lib/state';
+import { PageHead, Card, NeedDocker, Badge, Field, Cmd, Tabs, RealBadge, KV, Empty } from '../components/ui';
+import { runAction, useJob, LogBox } from '../components/actions';
+import { ScenePlayer } from '../components/ScenePlayer';
+import { ProjectPicker } from './DockerfileStudio';
+import { parseBuildLog } from '../../../../packages/lint/buildlog';
+
+interface Rec { at: number; ms: number; tag: string; steps: number; cached: number; size?: number; ok: boolean }
+const recKey = (dir: string) => 'dac.builds.' + dir;
+
+export default function Build({ route }: { route: { parts: string[] } }) {
+  const dir = route.parts[1];
+  const [tab, setTab] = useState<'build' | 'cache' | 'builders'>('build');
+  return (
+    <div className="page"><NeedDocker>
+      <PageHead title="Build Center" desc="BuildKit이 Dockerfile을 단계별로 실행하는 과정을 보고, 캐시가 얼마나 재사용되는지 비교합니다." learn={['build-cache', 'multi-stage', 'multi-platform', 'dockerfile']} />
+      <Tabs tabs={[['build', '빌드'], ['cache', '빌드 캐시'], ['builders', 'Builder · 플랫폼']]} value={tab} onChange={setTab} />
+      {tab === 'build' && (dir ? <BuildRun key={dir} dir={dir} /> : <div className="grid g2"><ProjectPicker page="build" dir={dir} file="Dockerfile" starter={'FROM nginx:alpine\n'} /><ScenePlayer scene={SCENES['scene-build-cache']} /></div>)}
+      {tab === 'cache' && <CacheTab />}
+      {tab === 'builders' && <Builders />}
+    </NeedDocker></div>
+  );
+}
+
+function BuildRun({ dir }: { dir: string }) {
+  const [tag, setTag] = useState(`${dir.toLowerCase().replace(/[^a-z0-9._-]/g, '-')}:latest`);
+  const [noCache, setNoCache] = useState(false);
+  const [target, setTarget] = useState('');
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [t0, setT0] = useState(0);
+  const { log, end } = useJob(jobId);
+  const steps = useMemo(() => parseBuildLog(log), [log]);
+  const [recs, setRecs] = useState<Rec[]>(() => JSON.parse(localStorage.getItem(recKey(dir)) ?? '[]'));
+  const args = { dir, tag, noCache, target: target || undefined, lab: 'build' };
+  useEffect(() => {
+    if (!end || !jobId) return;
+    (async () => {
+      let size: number | undefined;
+      size = (await get(`/docker/images/${encodeURIComponent(tag)}/json`).catch(() => null))?.Size;
+      const r: Rec = { at: Date.now(), ms: Date.now() - t0, tag, steps: steps.length, cached: steps.filter((s) => s.cached).length, size, ok: end.status === 'success' };
+      const next = [r, ...recs].slice(0, 10); setRecs(next); localStorage.setItem(recKey(dir), JSON.stringify(next));
+    })();
+  }, [end]);
+  const start = async () => { setT0(Date.now()); const r = await runAction('build.run', args, { drawer: false }).catch(() => null); if (r?.jobId) setJobId(r.jobId); };
+  const running = jobId && !end;
+  const prev = recs[1]; const last = recs[0];
+  return (
+    <div className="grid g-side">
+      <div className="col" style={{ gap: 16, minWidth: 0 }}>
+        <Card title={<span className="row">빌드: <code>~/dac-workspace/{dir}</code></span>} extra={<button className="btn sm ghost" onClick={() => go('dockerfile/' + dir)}><FileCode2 />Dockerfile 편집</button>}>
+          <div className="form-grid">
+            <Field label="이미지 태그 (-t)"><input className="input mono" value={tag} onChange={(e) => setTag(e.target.value)} /></Field>
+            <Field label="--target (멀티 스테이지, 선택)"><input className="input mono" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="build" /></Field>
+            <label className="check"><input type="checkbox" checked={noCache} onChange={(e) => setNoCache(e.target.checked)} />--no-cache (캐시 무시)</label>
+          </div>
+          <Cmd cmd={`cd ~/dac-workspace/${dir}\ndocker buildx build --load -t ${tag}${target ? ' --target ' + target : ''}${noCache ? ' --no-cache' : ''} --progress=plain .`} />
+          <div className="row">{running ? <button className="btn danger" onClick={() => post(`/jobs/${jobId}/cancel`)}><Square />취소</button> : <button className="btn primary" disabled={!tag} onClick={start}><Hammer />빌드</button>}
+            {end && <Badge kind={end.status === 'success' ? 'ok' : 'err'}>{end.status === 'success' ? '성공' : '실패'}</Badge>}</div>
+        </Card>
+        {jobId && <Card title="빌드 단계" extra={<RealBadge />}>
+          {steps.length ? <div className="col" style={{ gap: 3 }}>{steps.map((s) => (
+            <div key={s.n} className="row small" style={{ flexWrap: 'nowrap' }}>
+              <span className="mono muted" style={{ width: 34 }}>#{s.n}</span>
+              {s.error ? <Badge kind="err">ERROR</Badge> : s.cached ? <Badge kind="ok">CACHED</Badge> : s.done ? <Badge kind="info">{s.sec?.toFixed(1)}s</Badge> : <Badge kind="warn">실행 중</Badge>}
+              <code className="ellipsis" title={s.name}>{s.name}</code></div>))}</div> : <p className="small muted">BuildKit 출력 대기 중…</p>}
+          <details className="mt"><summary className="small">전체 로그</summary><LogBox text={log} max={360} /></details>
+        </Card>}
+      </div>
+      <div className="col" style={{ gap: 16 }}>
+        <Card title="빌드 비교" extra={<span className="small muted">최근 2회</span>}>
+          {last && prev ? <table className="t"><thead><tr><th /><th>이전</th><th>이번</th></tr></thead><tbody>
+            <tr><td>시간</td><td>{(prev.ms / 1000).toFixed(1)}s</td><td><b>{(last.ms / 1000).toFixed(1)}s</b></td></tr>
+            <tr><td>CACHED</td><td>{prev.cached}/{prev.steps}</td><td><b>{last.cached}/{last.steps}</b></td></tr>
+            <tr><td>태그</td><td className="mono small">{prev.tag}</td><td className="mono small">{last.tag}</td></tr>
+            <tr><td>이미지 크기</td><td>{fmtBytes(prev.size)}</td><td><b>{fmtBytes(last.size)}</b></td></tr>
+            <tr><td>결과</td><td>{prev.ok ? '성공' : '실패'}</td><td>{last.ok ? '성공' : '실패'}</td></tr></tbody></table>
+            : <p className="small muted">두 번 빌드하면 시간과 캐시 재사용을 비교합니다. 아무것도 바꾸지 않고 다시 빌드해 보세요 — 거의 모든 단계가 CACHED가 됩니다.</p>}
+        </Card>
+        <ScenePlayer scene={SCENES['scene-build-cache']} />
+      </div>
+    </div>
+  );
+}
+
+function CacheTab() {
+  const { data, reload } = useApi<any>('/cli/buildx-du', 0);
+  const { data: df } = useApi<any>('/docker/system/df');
+  const bc = df?.BuildCache ?? [];
+  const total = bc.reduce((a: number, b: any) => a + (b.Size ?? 0), 0);
+  const reclaim = bc.filter((b: any) => !b.InUse).reduce((a: number, b: any) => a + (b.Size ?? 0), 0);
+  return (
+    <div className="grid g2">
+      <Card title="빌드 캐시 사용량" extra={<RealBadge />}>
+        <KV rows={[['항목', bc.length], ['합계', fmtBytes(total)], ['회수 가능', fmtBytes(reclaim)]]} />
+        <div className="row mt"><button className="btn danger" onClick={() => runAction('builder.prune', {}).then(reload).catch(() => {})}><Trash2 />사용 안 하는 캐시 정리</button><button className="btn danger ghost" onClick={() => runAction('builder.prune', { all: true }).then(reload).catch(() => {})}>모두 정리 (--all)</button></div>
+        <Cmd cmd="docker buildx du\ndocker buildx prune -f" />
+      </Card>
+      <Card title="docker buildx du">{data ? <LogBox text={cliText(data) || '(캐시 없음)'} max={360} /> : <span className="small muted">불러오는 중…</span>}</Card>
+    </div>
+  );
+}
+
+function Builders() {
+  const { data: ls } = useApi<any>('/cli/buildx-ls');
+  const { data: ins } = useApi<any>('/cli/buildx-inspect');
+  const { data: info } = useApi<any>('/docker/info');
+  return (
+    <div className="grid g2">
+      <Card title="Builder 목록 (docker buildx ls)" extra={<RealBadge />}>{ls ? (ls.code === 0 ? <LogBox text={cliText(ls)} max={300} /> : <Empty title="buildx 정보를 가져올 수 없습니다"><code className="small">{cliText(ls)}</code></Empty>) : null}<Cmd cmd="docker buildx ls" /></Card>
+      <Card title="멀티 플랫폼 빌드 진단">
+        <KV rows={[['호스트 아키텍처', info?.Architecture], ['이미지 저장소', info?.DriverStatus?.some((d: string[]) => d[1]?.includes('snapshotter')) ? 'containerd image store (멀티 플랫폼 이미지 로컬 저장 가능)' : info?.Driver]]} />
+        {ins && <LogBox text={cliText(ins)} max={200} />}
+        <p className="small">다른 아키텍처(arm64) 빌드는 QEMU 에뮬레이션(binfmt)이 필요합니다. 설치되어 있지 않으면 위 Platforms 목록에 linux/amd64 계열만 보입니다.</p>
+        <Cmd cmd={'docker buildx build --platform linux/amd64,linux/arm64 -t myapp:multi .'} />
+      </Card>
+    </div>
+  );
+}

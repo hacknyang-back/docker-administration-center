@@ -1,0 +1,22 @@
+title: PostgreSQL
+level: beginner
+summary: pg_isready healthcheck으로 "실행 중"과 "접속 가능"을 구분합니다.
+images:
+- postgres:17-alpine
+ports: []
+learn:
+- volumes
+- compose-model
+verify:
+- container.health:
+    name: tpl-postgres-db-1
+- container.exec:
+    name: tpl-postgres-db-1
+    cmd: psql -U postgres -tAc "select 42"
+    contains: '42'
+refs:
+- compose-startup-order
+flow:
+- db(PostgreSQL)
+- db-data
+project: tpl-postgres

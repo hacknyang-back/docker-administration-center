@@ -1,0 +1,46 @@
+name: tpl-3tier
+services:
+  web:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:8114:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [front]
+    depends_on:
+      app:
+        condition: service_healthy
+    labels:
+      com.hacknyang.dac.managed: "true"
+      com.hacknyang.dac.lab: "template"
+  app:
+    build: .
+    image: tpl-3tier-app:dev
+    environment:
+      MESSAGE: ${MESSAGE:-DAC 3-Tier template}
+      REDIS_HOST: db
+    networks: [front, back]
+    depends_on:
+      db:
+        condition: service_healthy
+    labels:
+      com.hacknyang.dac.managed: "true"
+      com.hacknyang.dac.lab: "template"
+  db:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - db-data:/data
+    networks: [back]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+    labels:
+      com.hacknyang.dac.managed: "true"
+      com.hacknyang.dac.lab: "template"
+networks:
+  front:
+  back:
+    internal: true
+volumes:
+  db-data:

@@ -1,0 +1,22 @@
+title: MySQL (초기화 스크립트)
+level: intermediate
+summary: /docker-entrypoint-initdb.d 의 SQL은 데이터 디렉터리가 비어 있을 때(처음 한 번)만 실행됩니다.
+images:
+- mysql:8.4
+ports: []
+learn:
+- volumes
+verify:
+- container.health:
+    name: tpl-mysql-db-1
+- container.exec:
+    name: tpl-mysql-db-1
+    cmd: mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -N -e "select count(*) from dac.notes"
+    contains: '2'
+refs:
+- storage-volumes
+flow:
+- db(MySQL)
+- init/*.sql
+- db-data
+project: tpl-mysql

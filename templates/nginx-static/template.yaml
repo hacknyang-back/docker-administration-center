@@ -1,0 +1,22 @@
+title: Nginx 정적 웹사이트
+level: beginner
+summary: 호스트의 site/ 폴더를 nginx 컨테이너에 읽기 전용(bind mount)으로 연결합니다.
+images:
+- nginx:alpine
+ports:
+- 8101
+learn:
+- port-mapping
+- volumes
+verify:
+- http.get:
+    url: http://127.0.0.1:8101
+    contains: DAC Static Site
+refs:
+- storage-bind-mounts
+- network-port-publishing
+flow:
+- 브라우저
+- web(nginx)
+- site/ (bind)
+project: tpl-nginx

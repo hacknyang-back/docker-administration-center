@@ -1,0 +1,23 @@
+title: Python 애플리케이션
+level: intermediate
+summary: Flask API를 이미지로 빌드합니다. requirements.txt를 먼저 복사해 의존성 레이어를 캐시합니다.
+images:
+- python:3.13-slim
+ports:
+- 8104
+learn:
+- dockerfile
+- build-cache
+- compose-model
+verify:
+- http.get:
+    url: http://127.0.0.1:8104/api/hello
+    contains: hello
+refs:
+- dockerfile-reference
+- compose-watch
+- build-cache
+flow:
+- 브라우저
+- api(Flask)
+project: tpl-python

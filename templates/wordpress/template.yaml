@@ -1,0 +1,27 @@
+title: WordPress
+level: intermediate
+summary: WordPress가 서비스 이름 db로 MariaDB에 접속합니다. 두 볼륨에 사이트와 DB가 저장됩니다.
+images:
+- wordpress:6
+- mariadb:11
+ports:
+- 8111
+learn:
+- compose-model
+- docker-dns
+- volumes
+verify:
+- compose.running:
+    project: tpl-wordpress
+    services: 2
+- http.get:
+    url: http://127.0.0.1:8111/wp-admin/install.php
+    contains: WordPress
+refs:
+- compose-networking
+- compose-startup-order
+flow:
+- 브라우저
+- wordpress
+- db
+project: tpl-wordpress

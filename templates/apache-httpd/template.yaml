@@ -1,0 +1,21 @@
+title: Apache 웹 서버 (httpd)
+level: beginner
+summary: httpd 공식 이미지에 웹 루트와(선택) 설정 파일을 마운트합니다.
+images:
+- httpd:2.4-alpine
+ports:
+- 8102
+learn:
+- volumes
+- port-mapping
+verify:
+- http.get:
+    url: http://127.0.0.1:8102
+    contains: Apache
+refs:
+- storage-bind-mounts
+flow:
+- 브라우저
+- web(httpd)
+- htdocs/
+project: tpl-httpd

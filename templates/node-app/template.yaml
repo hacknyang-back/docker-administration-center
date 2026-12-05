@@ -1,0 +1,22 @@
+title: Node.js 애플리케이션
+level: intermediate
+summary: deps → runtime 2단계 빌드. .dockerignore 로 node_modules를 컨텍스트에서 뺍니다.
+images:
+- node:22-alpine
+ports:
+- 8105
+learn:
+- multi-stage
+- dockerfile
+- compose-model
+verify:
+- http.get:
+    url: http://127.0.0.1:8105/api
+    contains: node
+refs:
+- build-multi-stage
+- compose-watch
+flow:
+- 브라우저
+- api(Node.js)
+project: tpl-node
