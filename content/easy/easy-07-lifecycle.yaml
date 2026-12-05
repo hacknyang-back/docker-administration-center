@@ -1,0 +1,50 @@
+id: easy-07-lifecycle
+chapter: 2
+title:
+  ko: 컨테이너 생애주기
+  en: Container lifecycle
+goal:
+  ko: stop, start, 재시작 정책을 바꿔 보며 상태 변화를 관찰합니다.
+  en: Observe state transitions.
+about: stop은 SIGTERM을 보내고 10초 뒤 SIGKILL, kill은 즉시 SIGKILL, pause는 cgroup freezer로 얼립니다. 재시작 정책은 데몬 재시작이나 프로세스 종료 시 동작을 정합니다.
+link: containers/dac-web
+visual: scene-lifecycle
+requires:
+- container.exists: dac-web
+actions:
+- id: container.stop
+  args:
+    id: dac-web
+  label: stop
+- id: container.start
+  args:
+    id: dac-web
+  label: start
+- id: container.update
+  args:
+    name: dac-web
+    restart: unless-stopped
+  label: 재시작 정책 unless-stopped
+verify:
+- container.running: dac-web
+- container.restartPolicy:
+    name: dac-web
+    policy: unless-stopped
+explain: stop 후 Exit Code 0(nginx가 SIGTERM을 정상 처리)을 확인했나요? 이제 dac-web은 VM이 재부팅되어도 다시 시작됩니다 (직접 stop한 경우는 제외).
+manual: |-
+  docker stop dac-web && docker start dac-web
+  docker update --restart unless-stopped dac-web
+learn:
+- container-lifecycle
+- pid1-signals
+refs:
+- cli-container-update
+- cli-container-stop
+quiz:
+- q: docker stop의 기본 동작은?
+  options:
+  - SIGTERM → 10초 후 SIGKILL
+  - 즉시 SIGKILL
+  - pause와 같음
+  answer: 0
+  why: 애플리케이션이 정리할 시간을 줍니다. -t 로 대기 시간을 바꿀 수 있습니다.

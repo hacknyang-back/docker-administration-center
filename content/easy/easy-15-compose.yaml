@@ -1,0 +1,65 @@
+id: easy-15-compose
+chapter: 5
+title:
+  ko: Compose YAML 작성
+  en: Write a compose.yaml
+goal:
+  ko: 지금까지 docker run 으로 입력하던 옵션을 compose.yaml 로 옮깁니다.
+  en: Turn docker run into compose.yaml.
+about: Compose는 여러 컨테이너, 네트워크, 볼륨을 하나의 YAML로 선언하고 docker compose up 한 번으로 맞춰 줍니다(선언형).
+link: compose/easy-compose
+visual: scene-compose-up
+requires:
+- image.exists: dac-app:1.0
+files:
+- path: easy-compose/compose.yaml
+  content: |
+    # 단계 11의 docker run 설정을 YAML로 옮긴 것
+    services:
+      app:
+        image: dac-app:1.0
+        ports:
+          - "127.0.0.1:8081:3000"
+        environment:
+          MESSAGE: "Hello from Compose!"
+        restart: unless-stopped
+        labels:
+          com.hacknyang.dac.managed: "true"
+          com.hacknyang.dac.lab: "easy"
+actions:
+- id: container.remove
+  args:
+    name: dac-app
+    force: true
+  label: 기존 dac-app 정리 (포트 8081 비우기)
+- id: compose.up
+  args:
+    dir: easy-compose
+  label: compose up
+open: http://127.0.0.1:8081
+verify:
+- compose.running:
+    project: easy-compose
+    services: 1
+- http.get:
+    url: http://127.0.0.1:8081
+    contains: Compose
+explain: Compose가 easy-compose_default 네트워크와 easy-compose-app-1 컨테이너를 만들었습니다. 프로젝트 이름은 폴더 이름, 컨테이너 이름은 <프로젝트>-<서비스>-<번호> 입니다.
+manual: cd ~/dac-workspace/easy-compose && docker compose up -d && docker compose ps
+learn:
+- compose-model
+refs:
+- compose-file
+- cli-compose-up
+reset:
+- id: compose.down
+  args:
+    dir: easy-compose
+quiz:
+- q: ports 값을 "8081:3000" 처럼 따옴표로 감싸는 이유는?
+  options:
+  - YAML이 xx:yy를 60진수 숫자로 해석할 수 있어서
+  - Compose 규칙이라서
+  - 보안 때문
+  answer: 0
+  why: YAML 1.1의 60진수(sexagesimal) 해석 문제를 피하기 위한 관례입니다.

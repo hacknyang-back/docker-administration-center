@@ -1,0 +1,28 @@
+# Compose Specification top-level & common service keys (https://docs.docker.com/reference/compose-file/)
+- { key: name, scope: top, ko: "프로젝트 이름 (자원 이름의 접두사)." }
+- { key: services, scope: top, ko: "실행할 컨테이너(서비스) 정의." }
+- { key: networks, scope: top, ko: "사용자 정의 네트워크." }
+- { key: volumes, scope: top, ko: "Named Volume 선언." }
+- { key: configs, scope: top, ko: "설정 파일을 서비스에 주입." }
+- { key: secrets, scope: top, ko: "비밀 값을 파일로 주입 (/run/secrets/<name>)." }
+- { key: include, scope: top, ko: "다른 Compose 파일을 가져와 합칩니다." }
+- { key: image, scope: service, ko: "사용할 이미지." }
+- { key: build, scope: service, ko: "Dockerfile로 이미지 빌드 (context, dockerfile, target, args)." }
+- { key: ports, scope: service, ko: "포트 게시 \"127.0.0.1:8080:80\" (따옴표 권장)." }
+- { key: expose, scope: service, ko: "다른 서비스에만 포트 공개 (문서화)." }
+- { key: environment, scope: service, ko: "환경 변수 (맵 또는 목록)." }
+- { key: env_file, scope: service, ko: "환경 변수 파일." }
+- { key: volumes, scope: service, ko: "볼륨/바인드 마운트 (named:/path, ./dir:/path:ro)." }
+- { key: networks, scope: service, ko: "연결할 네트워크와 별칭." }
+- { key: depends_on, scope: service, ko: "시작 순서. condition: service_healthy 로 준비 대기." }
+- { key: healthcheck, scope: service, ko: "상태 검사 (test, interval, retries, start_period)." }
+- { key: restart, scope: service, ko: "재시작 정책 (no, always, on-failure, unless-stopped)." }
+- { key: command, scope: service, ko: "CMD 덮어쓰기." }
+- { key: entrypoint, scope: service, ko: "ENTRYPOINT 덮어쓰기." }
+- { key: deploy, scope: service, ko: "자원 제한 등 (resources.limits.memory/cpus)." }
+- { key: profiles, scope: service, ko: "--profile 로 선택할 때만 실행되는 서비스." }
+- { key: develop, scope: service, ko: "Compose Watch 설정 (watch: sync/rebuild/restart)." }
+- { key: labels, scope: service, ko: "컨테이너 라벨." }
+- { key: user, scope: service, ko: "실행 사용자." }
+- { key: read_only, scope: service, ko: "루트 파일시스템 읽기 전용." }
+- { key: container_name, scope: service, ko: "고정 컨테이너 이름 (scale 불가)." }

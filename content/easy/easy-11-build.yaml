@@ -1,0 +1,65 @@
+id: easy-11-build
+chapter: 4
+title:
+  ko: 나만의 이미지 빌드 및 실행
+  en: Build and run your image
+goal:
+  ko: easy-app을 dac-app:1.0 이미지로 빌드하고 실행합니다.
+  en: Build dac-app:1.0 and run it.
+about: docker build는 빌드 컨텍스트(폴더)를 BuildKit에 보내고, Dockerfile을 단계별로 실행해 이미지를 만듭니다.
+link: build/easy-app
+visual: scene-build-cache
+requires:
+- docker.running
+- file.exists: easy-app/Dockerfile
+actions:
+- id: build.run
+  args:
+    dir: easy-app
+    tag: dac-app:1.0
+    lab: easy
+  label: dac-app:1.0 빌드
+- id: container.run
+  args:
+    image: dac-app:1.0
+    name: dac-app
+    ports:
+    - 127.0.0.1:8081:3000
+    env:
+      MESSAGE: 내가 만든 첫 이미지!
+    lab: easy
+    step: '11'
+  label: dac-app 실행
+open: http://127.0.0.1:8081
+verify:
+- image.exists: dac-app:1.0
+- http.get:
+    url: http://127.0.0.1:8081
+    contains: container hostname
+explain: '빌드 로그의 #번호 줄이 Dockerfile 각 단계입니다. 페이지의 hostname은 컨테이너 ID 앞 12자리 — 컨테이너마다 다른 UTS namespace를 가진다는 증거입니다.'
+manual: |-
+  cd ~/dac-workspace/easy-app
+  docker build -t dac-app:1.0 .
+  docker run -d --name dac-app -p 127.0.0.1:8081:3000 dac-app:1.0
+learn:
+- dockerfile
+- build-cache
+refs:
+- cli-buildx-build
+- build-overview
+reset:
+- id: container.remove
+  args:
+    name: dac-app
+    force: true
+- id: image.remove
+  args:
+    image: dac-app:1.0
+quiz:
+- q: docker build -t dac-app:1.0 . 의 마지막 점(.)은?
+  options:
+  - 빌드 컨텍스트 경로
+  - 현재 이미지
+  - 태그 구분자
+  answer: 0
+  why: 이 폴더의 파일이 BuildKit에 전달되고 COPY는 이 안의 파일만 쓸 수 있습니다.

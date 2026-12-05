@@ -1,0 +1,25 @@
+- { term: 이미지, en: Image, ko: "컨테이너 실행에 필요한 파일과 설정을 담은 읽기 전용 꾸러미.", learn: image-layers }
+- { term: 컨테이너, en: Container, ko: "이미지로부터 실행된, 격리된 프로세스와 그 쓰기 레이어.", learn: container-lifecycle }
+- { term: 레이어, en: Layer, ko: "이미지를 구성하는 파일시스템 변경분. 여러 이미지가 공유.", learn: image-layers }
+- { term: 쓰기 레이어, en: Writable layer, ko: "컨테이너별 최상단 레이어. 컨테이너 삭제 시 함께 삭제.", learn: writable-layer }
+- { term: 태그, en: Tag, ko: "이미지에 붙인 움직일 수 있는 이름 (예: 1.0, latest).", learn: tag-digest }
+- { term: 다이제스트, en: Digest, ko: "이미지 매니페스트 내용의 sha256 해시. 불변 식별자.", learn: tag-digest }
+- { term: 레지스트리, en: Registry, ko: "이미지를 저장·배포하는 서버.", learn: registry }
+- { term: 데몬, en: Daemon (dockerd), ko: "Docker API를 제공하는 백그라운드 서버 프로세스.", learn: docker-daemon }
+- { term: 볼륨, en: Volume, ko: "Docker가 관리하는, 컨테이너와 독립된 영속 저장소.", learn: volumes }
+- { term: 바인드 마운트, en: Bind mount, ko: "호스트 경로를 컨테이너에 그대로 연결.", learn: volumes }
+- { term: 포트 게시, en: Port publishing, ko: "호스트 포트를 컨테이너 포트로 연결 (-p).", learn: port-mapping }
+- { term: 브리지 네트워크, en: Bridge network, ko: "호스트 내부의 가상 스위치 네트워크.", learn: network-drivers }
+- { term: 네임스페이스, en: Namespace, ko: "프로세스가 볼 수 있는 자원(PID, 네트워크 등)을 분리하는 커널 기능.", learn: namespaces }
+- { term: 컨트롤 그룹, en: cgroups, ko: "프로세스 그룹의 자원 사용량을 제한하는 커널 기능.", learn: resource-limits }
+- { term: 빌드 컨텍스트, en: Build context, ko: "docker build 에 전달되는 파일 묶음 (보통 현재 폴더).", learn: dockerfile }
+- { term: 빌드 캐시, en: Build cache, ko: "이전 빌드 단계 결과의 재사용.", learn: build-cache }
+- { term: 멀티 스테이지 빌드, en: Multi-stage build, ko: "여러 FROM 단계로 빌드와 실행 이미지를 분리.", learn: multi-stage }
+- { term: 서비스, en: Service (Compose), ko: "Compose에서 같은 설정으로 실행되는 컨테이너 묶음.", learn: compose-model }
+- { term: 헬스체크, en: Healthcheck, ko: "컨테이너가 정상 응답하는지 주기적으로 검사.", learn: compose-model }
+- { term: 재시작 정책, en: Restart policy, ko: "컨테이너가 종료됐을 때 다시 시작할지 정하는 규칙.", learn: container-lifecycle }
+- { term: 컨텍스트, en: Context (Docker), ko: "CLI가 연결할 Engine 엔드포인트 설정.", learn: context }
+- { term: 라벨, en: Label, ko: "Docker 객체에 붙이는 key=value 메타데이터.", learn: labels }
+- { term: 정리, en: Prune, ko: "쓰지 않는 Docker 객체 일괄 삭제.", learn: prune }
+- { term: Rootless 모드, en: Rootless mode, ko: "데몬과 컨테이너를 일반 사용자 권한으로 실행.", learn: rootless }
+- { term: OCI, en: Open Container Initiative, ko: "이미지·런타임·배포 표준을 정하는 개방형 프로젝트.", learn: oci }

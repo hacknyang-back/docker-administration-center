@@ -1,0 +1,62 @@
+id: easy-13-multistage
+chapter: 4
+title:
+  ko: Multi-stage Build와 최적화
+  en: Multi-stage build
+goal:
+  ko: 빌드 도구는 버리고 결과물만 담은 dac-app:1.1을 만들어 크기를 비교합니다.
+  en: Build a smaller dac-app:1.1.
+about: Stage 1에서 Node.js로 정적 페이지를 만들고, Stage 2(nginx:alpine)에 결과물만 복사합니다. 최종 이미지에는 Node.js가 없습니다.
+link: build/easy-app-ms
+visual: scene-multistage
+requires:
+- docker.running
+files:
+- path: easy-app-ms/build.js
+  content: |
+    // build step: generates a static page into dist/
+    const fs = require('fs');
+    fs.mkdirSync('dist', { recursive: true });
+    fs.writeFileSync('dist/index.html', `<h1>${process.env.MESSAGE || 'Hello from DAC (static)!'}</h1><p>built at ${new Date().toISOString()}</p>`);
+    console.log('built dist/index.html');
+- path: easy-app-ms/Dockerfile
+  content: |
+    # ── Stage 1: build (Node.js 도구가 필요한 단계)
+    FROM node:22-alpine AS build
+    WORKDIR /src
+    COPY build.js .
+    RUN node build.js
+
+    # ── Stage 2: runtime (결과물만 복사 — Node.js는 최종 이미지에 없음)
+    FROM nginx:alpine
+    COPY --from=build /src/dist/ /usr/share/nginx/html/
+    EXPOSE 80
+actions:
+- id: build.run
+  args:
+    dir: easy-app-ms
+    tag: dac-app:1.1
+    lab: easy
+  label: dac-app:1.1 빌드
+verify:
+- image.exists: dac-app:1.1
+explain: 이미지 화면에서 dac-app:1.0 과 1.1 의 크기를 비교해 보세요. 실행에 필요 없는 도구를 빼면 크기와 공격 표면이 모두 줄어듭니다.
+manual: |-
+  cd ~/dac-workspace/easy-app-ms && docker build -t dac-app:1.1 .
+  docker images dac-app
+learn:
+- multi-stage
+refs:
+- build-multi-stage
+reset:
+- id: image.remove
+  args:
+    image: dac-app:1.1
+quiz:
+- q: COPY --from=build 는 무엇을 복사하나요?
+  options:
+  - 이전 stage의 파일시스템에서
+  - 호스트에서
+  - 레지스트리에서
+  answer: 0
+  why: 이름 붙인 stage(AS build)의 결과에서 필요한 파일만 가져옵니다.

@@ -1,0 +1,44 @@
+id: easy-06-terminal-logs
+chapter: 2
+title:
+  ko: 컨테이너 터미널과 로그
+  en: Terminal and logs
+goal:
+  ko: 컨테이너 안에 들어가 웹 페이지를 고치고, 로그로 접속 기록을 봅니다.
+  en: Edit the page inside the container and watch the logs.
+about: docker exec는 실행 중인 컨테이너 안에서 새 프로세스(셸)를 띄웁니다. 고친 파일은 컨테이너의 쓰기 레이어에 저장됩니다.
+link: containers/dac-web/terminal
+visual: scene-namespaces
+requires:
+- container.running: dac-web
+actions:
+- id: container.exec
+  args:
+    name: dac-web
+    cmd: echo "<h1>Hello DAC!</h1>" > /usr/share/nginx/html/index.html
+  label: index.html 바꾸기
+open: http://127.0.0.1:8080
+verify:
+- container.exec:
+    name: dac-web
+    cmd: cat /usr/share/nginx/html/index.html
+    contains: DAC
+explain: 컨테이너 안의 파일을 바꿨습니다. 브라우저를 새로고침해 보세요. 그리고 "파일·변경" 탭에서 이 변경이 쓰기 레이어에 기록된 것을 확인하세요. 컨테이너를 지우면 이 변경도 사라집니다.
+manual: |-
+  docker exec -it dac-web sh
+  # 안에서: echo '<h1>Hello DAC!</h1>' > /usr/share/nginx/html/index.html
+  docker logs -f dac-web
+learn:
+- writable-layer
+- container-lifecycle
+refs:
+- cli-container-exec
+- cli-container-logs
+quiz:
+- q: exec로 연 셸에서 exit 하면 컨테이너는?
+  options:
+  - 계속 실행된다
+  - 종료된다
+  - 삭제된다
+  answer: 0
+  why: exec는 별도 프로세스입니다. 메인 프로세스(PID 1, nginx)가 끝나야 컨테이너가 종료됩니다.

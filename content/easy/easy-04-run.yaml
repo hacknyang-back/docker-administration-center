@@ -1,0 +1,49 @@
+id: easy-04-run
+chapter: 2
+title:
+  ko: 첫 번째 컨테이너 실행
+  en: Run your first container
+goal:
+  ko: nginx 이미지로 dac-web 컨테이너를 실행합니다.
+  en: Run a container named dac-web.
+about: 컨테이너 = 이미지 + 쓰기 레이어 + 격리된 프로세스. docker run은 create와 start를 한 번에 합니다.
+link: containers
+visual: scene-lifecycle
+requires:
+- docker.running
+- image.exists: nginx:alpine
+prepare:
+- id: image.pull
+  args:
+    image: nginx:alpine
+actions:
+- id: container.run
+  args:
+    image: nginx:alpine
+    name: dac-web
+    ports:
+    - 127.0.0.1:8080:80
+    lab: easy
+    step: '04'
+  label: dac-web 실행
+verify:
+- container.running: dac-web
+explain: Engine이 컨테이너를 만들고(created) 시작(running)했습니다. 컨테이너 화면에서 상태, 호스트 PID, IP를 보세요. 포트도 함께 열었으니 다음 단계에서 접속합니다.
+manual: docker run -d --name dac-web -p 127.0.0.1:8080:80 nginx:alpine
+learn:
+- container-lifecycle
+refs:
+- cli-container-run
+reset:
+- id: container.remove
+  args:
+    name: dac-web
+    force: true
+quiz:
+- q: -d 옵션의 의미는?
+  options:
+  - 백그라운드(detached)로 실행
+  - 디버그 모드
+  - 삭제 예약
+  answer: 0
+  why: -d 없이 실행하면 터미널이 컨테이너 출력에 붙습니다.

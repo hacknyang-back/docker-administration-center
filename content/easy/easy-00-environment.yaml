@@ -1,0 +1,28 @@
+id: easy-00-environment
+chapter: 1
+title:
+  ko: 내 환경 살펴보기
+  en: Look at your environment
+goal:
+  ko: 이 VM의 OS, CPU, 메모리, 디스크와 Docker 설치 여부를 확인합니다.
+  en: Check OS, CPU, memory, disk and whether Docker is installed.
+about: Docker는 리눅스 커널 기능(namespaces, cgroups)으로 컨테이너를 만듭니다. 그래서 먼저 커널과 자원이 충분한지 봅니다. 이 단계는 아무것도 바꾸지 않습니다.
+link: install/check
+visual: scene-vm-container
+requires: []
+verify:
+- system.checked
+explain: DAC가 /etc/os-release, uname, /proc/meminfo, df 를 읽어 환경 리포트를 만들었습니다. 설치 센터의 "설치 전 점검"에서 13개 항목을 자세히 볼 수 있어요.
+manual: uname -r && df -h / && free -h
+learn:
+- docker-overview
+refs:
+- engine-install-ubuntu
+quiz:
+- q: 컨테이너는 무엇을 공유하나요?
+  options:
+  - 호스트의 커널
+  - 각자의 커널
+  - 하이퍼바이저
+  answer: 0
+  why: VM은 각자 커널을 갖지만 컨테이너는 호스트 커널을 공유하고 namespaces로 격리됩니다.

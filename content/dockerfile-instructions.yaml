@@ -1,0 +1,19 @@
+# Dockerfile reference instructions (https://docs.docker.com/reference/dockerfile/)
+- { id: FROM, layer: false, ko: "베이스 이미지를 정하고 새 빌드 스테이지를 시작합니다. AS 이름으로 멀티 스테이지.", example: "FROM node:22-alpine AS build" }
+- { id: RUN, layer: true, ko: "빌드 중 명령을 실행하고 결과를 새 레이어로 저장합니다. --mount=type=cache|secret 지원.", example: "RUN apk add --no-cache curl" }
+- { id: CMD, layer: false, ko: "컨테이너 시작 시 기본 명령 (docker run 인자로 덮어씀). exec 형식 권장.", example: "CMD [\"node\", \"server.js\"]" }
+- { id: LABEL, layer: false, ko: "이미지 메타데이터 key=value.", example: "LABEL org.opencontainers.image.authors=\"me@example.com\"" }
+- { id: EXPOSE, layer: false, ko: "앱이 쓰는 포트를 문서화합니다. 실제 게시는 docker run -p.", example: "EXPOSE 3000" }
+- { id: ENV, layer: false, ko: "환경 변수 (빌드 중과 실행 시 모두 적용).", example: "ENV NODE_ENV=production" }
+- { id: ADD, layer: true, ko: "파일 복사 + 원격 URL·Git·tar 자동 해제. 단순 복사는 COPY 권장.", example: "ADD https://example.com/a.tar.gz /opt/" }
+- { id: COPY, layer: true, ko: "빌드 컨텍스트(또는 --from 스테이지)의 파일을 이미지로 복사.", example: "COPY --chown=node:node . ." }
+- { id: ENTRYPOINT, layer: false, ko: "컨테이너의 고정 실행 파일. CMD는 그 인자가 됩니다.", example: "ENTRYPOINT [\"/docker-entrypoint.sh\"]" }
+- { id: VOLUME, layer: false, ko: "익명 볼륨 마운트 지점을 선언합니다.", example: "VOLUME /data" }
+- { id: USER, layer: false, ko: "이후 명령과 컨테이너 실행 사용자 (비 root 권장).", example: "USER node" }
+- { id: WORKDIR, layer: false, ko: "작업 디렉터리 (없으면 생성). 절대 경로 권장.", example: "WORKDIR /app" }
+- { id: ARG, layer: false, ko: "빌드 인자 (--build-arg). 실행 시에는 없음. 비밀 값 금지.", example: "ARG VERSION=1.0" }
+- { id: ONBUILD, layer: false, ko: "이 이미지를 베이스로 쓰는 다음 빌드에서 실행될 지시사항.", example: "ONBUILD COPY . /app" }
+- { id: STOPSIGNAL, layer: false, ko: "docker stop 이 보낼 신호 (기본 SIGTERM).", example: "STOPSIGNAL SIGQUIT" }
+- { id: HEALTHCHECK, layer: false, ko: "컨테이너 상태 검사 명령 → healthy/unhealthy.", example: "HEALTHCHECK --interval=10s CMD wget -qO- localhost:3000/health || exit 1" }
+- { id: SHELL, layer: false, ko: "shell 형식 명령에 쓸 기본 셸 변경.", example: "SHELL [\"/bin/bash\", \"-o\", \"pipefail\", \"-c\"]" }
+- { id: MAINTAINER, layer: false, deprecated: true, ko: "폐기됨 — LABEL 사용.", example: "LABEL org.opencontainers.image.authors=\"me\"" }

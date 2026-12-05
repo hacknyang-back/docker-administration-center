@@ -1,0 +1,44 @@
+id: easy-05-port-mapping
+chapter: 2
+title:
+  ko: 포트를 열고 접속하기
+  en: Publish a port and connect
+goal:
+  ko: 컨테이너 안의 웹 서버에 내 브라우저로 접속합니다.
+  en: Reach the web server from your browser.
+about: 컨테이너는 자기만의 네트워크(172.17.x.x)를 가집니다. -p 127.0.0.1:8080:80 은 "호스트의 127.0.0.1:8080으로 온 요청을 컨테이너 80번으로" 라는 뜻입니다.
+link: containers/dac-web
+visual: scene-port-publishing
+requires:
+- container.running: dac-web
+prepare:
+- id: container.run
+  args:
+    image: nginx:alpine
+    name: dac-web
+    ports:
+    - 127.0.0.1:8080:80
+    lab: easy
+    step: '04'
+open: http://127.0.0.1:8080
+verify:
+- container.running: dac-web
+- http.get:
+    url: http://127.0.0.1:8080
+    expectStatus: 200
+explain: DAC가 http://127.0.0.1:8080 에 실제로 요청해 200 응답을 받았습니다. 127.0.0.1에 바인딩했기 때문에 같은 네트워크의 다른 PC에서는 접속할 수 없습니다 — 안전한 기본값입니다.
+manual: curl -I http://127.0.0.1:8080
+learn:
+- port-mapping
+- firewall
+refs:
+- network-port-publishing
+- network-packet-filtering
+quiz:
+- q: -p 8080:80 (IP 생략)으로 게시하면?
+  options:
+  - 모든 인터페이스(0.0.0.0)에 열리고 ufw를 우회할 수 있다
+  - localhost에만 열린다
+  - 포트가 열리지 않는다
+  answer: 0
+  why: Docker는 iptables에 직접 규칙을 넣기 때문에 ufw의 INPUT 규칙보다 먼저 처리됩니다.

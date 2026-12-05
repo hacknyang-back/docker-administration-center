@@ -1,0 +1,606 @@
+# Single source of official reference URLs (REQUIREMENTS 3.3). Verify with: npm run check-references
+- id: docs-home
+  title: { ko: "Docker 공식 문서", en: "Docker Docs" }
+  url: https://docs.docker.com/
+  checkedAt: 2026-12-05
+  status: stable
+- id: learn-get-started
+  title: { ko: "Docker 학습 경로", en: "Docker Learn" }
+  url: https://docs.docker.com/learn/
+  checkedAt: 2026-12-05
+  status: stable
+- id: engine-overview
+  title: { ko: "Docker Engine 개요", en: "Docker Engine overview" }
+  url: https://docs.docker.com/engine/
+  checkedAt: 2026-12-05
+  status: stable
+- id: engine-install
+  title: { ko: "Docker Engine 설치", en: "Install Docker Engine" }
+  url: https://docs.docker.com/engine/install/
+  checkedAt: 2026-12-05
+  status: stable
+- id: engine-install-ubuntu
+  title: { ko: "Ubuntu에 Docker Engine 설치", en: "Install Docker Engine on Ubuntu" }
+  url: https://docs.docker.com/engine/install/ubuntu/
+  section: "Install using the apt repository"
+  checkedAt: 2026-12-05
+  status: stable
+- id: engine-install-ubuntu-uninstall
+  title: { ko: "Docker Engine 제거", en: "Uninstall Docker Engine" }
+  url: https://docs.docker.com/engine/install/ubuntu/
+  section: "Uninstall Docker Engine"
+  checkedAt: 2026-12-05
+  status: stable
+- id: engine-install-ubuntu-deb
+  title: { ko: "패키지로 직접 설치", en: "Install from a package" }
+  url: https://docs.docker.com/engine/install/ubuntu/
+  section: "Install from a package"
+  checkedAt: 2026-12-05
+  status: stable
+- id: engine-install-ubuntu-script
+  title: { ko: "편의 스크립트 설치", en: "Install using the convenience script" }
+  url: https://docs.docker.com/engine/install/ubuntu/
+  section: "Install using the convenience script"
+  checkedAt: 2026-12-05
+  status: stable
+- id: linux-postinstall
+  title: { ko: "Linux 설치 후 작업", en: "Linux post-installation steps" }
+  url: https://docs.docker.com/engine/install/linux-postinstall/
+  checkedAt: 2026-12-05
+  status: stable
+- id: desktop-linux
+  title: { ko: "Linux용 Docker Desktop", en: "Docker Desktop for Linux" }
+  url: https://docs.docker.com/desktop/setup/install/linux/
+  checkedAt: 2026-12-05
+  status: stable
+- id: engine-release-notes
+  title: { ko: "Engine 릴리스 노트", en: "Engine release notes" }
+  url: https://docs.docker.com/engine/release-notes/
+  checkedAt: 2026-12-05
+  status: stable
+- id: rootless
+  title: { ko: "Rootless 모드", en: "Rootless mode" }
+  url: https://docs.docker.com/engine/security/rootless/
+  checkedAt: 2026-12-05
+  status: stable
+- id: security-docker-daemon
+  title: { ko: "Docker 보안", en: "Docker security" }
+  url: https://docs.docker.com/engine/security/
+  checkedAt: 2026-12-05
+  status: stable
+- id: daemon-config
+  title: { ko: "데몬 설정", en: "Configure the daemon" }
+  url: https://docs.docker.com/engine/daemon/
+  checkedAt: 2026-12-05
+  status: stable
+- id: daemon-start
+  title: { ko: "데몬 시작", en: "Start the daemon" }
+  url: https://docs.docker.com/engine/daemon/start/
+  checkedAt: 2026-12-05
+  status: stable
+- id: daemon-troubleshoot
+  title: { ko: "데몬 문제 해결", en: "Troubleshooting the Docker daemon" }
+  url: https://docs.docker.com/engine/daemon/troubleshoot/
+  checkedAt: 2026-12-05
+  status: stable
+- id: dockerd
+  title: { ko: "dockerd 레퍼런스", en: "dockerd reference" }
+  url: https://docs.docker.com/reference/cli/dockerd/
+  checkedAt: 2026-12-05
+  status: stable
+- id: logging-configure
+  title: { ko: "로깅 드라이버 설정", en: "Configure logging drivers" }
+  url: https://docs.docker.com/engine/logging/configure/
+  checkedAt: 2026-12-05
+  status: stable
+- id: context
+  title: { ko: "Docker Context", en: "Docker contexts" }
+  url: https://docs.docker.com/engine/manage-resources/contexts/
+  checkedAt: 2026-12-05
+  status: stable
+- id: labels
+  title: { ko: "객체 라벨", en: "Docker object labels" }
+  url: https://docs.docker.com/engine/manage-resources/labels/
+  checkedAt: 2026-12-05
+  status: stable
+- id: prune
+  title: { ko: "사용하지 않는 객체 정리", en: "Prune unused Docker objects" }
+  url: https://docs.docker.com/engine/manage-resources/pruning/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-filter
+  title: { ko: "출력 필터링", en: "Filter commands" }
+  url: https://docs.docker.com/engine/cli/filter/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-format
+  title: { ko: "출력 서식", en: "Format command and log output" }
+  url: https://docs.docker.com/engine/cli/formatting/
+  checkedAt: 2026-12-05
+  status: stable
+- id: storage-overview
+  title: { ko: "스토리지 개요", en: "Storage" }
+  url: https://docs.docker.com/engine/storage/
+  checkedAt: 2026-12-05
+  status: stable
+- id: storage-volumes
+  title: { ko: "볼륨", en: "Volumes" }
+  url: https://docs.docker.com/engine/storage/volumes/
+  checkedAt: 2026-12-05
+  status: stable
+- id: storage-volumes-backup
+  title: { ko: "볼륨 백업·복원", en: "Back up, restore, or migrate data volumes" }
+  url: https://docs.docker.com/engine/storage/volumes/
+  section: "Back up, restore, or migrate data volumes"
+  checkedAt: 2026-12-05
+  status: stable
+- id: storage-bind-mounts
+  title: { ko: "바인드 마운트", en: "Bind mounts" }
+  url: https://docs.docker.com/engine/storage/bind-mounts/
+  checkedAt: 2026-12-05
+  status: stable
+- id: storage-tmpfs
+  title: { ko: "tmpfs 마운트", en: "tmpfs mounts" }
+  url: https://docs.docker.com/engine/storage/tmpfs/
+  checkedAt: 2026-12-05
+  status: stable
+- id: storage-drivers
+  title: { ko: "스토리지 드라이버", en: "Storage drivers" }
+  url: https://docs.docker.com/engine/storage/drivers/
+  checkedAt: 2026-12-05
+  status: stable
+- id: containerd-store
+  title: { ko: "containerd 이미지 저장소", en: "containerd image store" }
+  url: https://docs.docker.com/engine/storage/containerd/
+  checkedAt: 2026-12-05
+  status: stable
+- id: network-overview
+  title: { ko: "네트워킹 개요", en: "Networking overview" }
+  url: https://docs.docker.com/engine/network/
+  checkedAt: 2026-12-05
+  status: stable
+- id: network-drivers
+  title: { ko: "네트워크 드라이버", en: "Network drivers" }
+  url: https://docs.docker.com/engine/network/drivers/
+  checkedAt: 2026-12-05
+  status: stable
+- id: network-bridge
+  title: { ko: "bridge 드라이버", en: "Bridge network driver" }
+  url: https://docs.docker.com/engine/network/drivers/bridge/
+  checkedAt: 2026-12-05
+  status: stable
+- id: network-packet-filtering
+  title: { ko: "패킷 필터링과 방화벽", en: "Packet filtering and firewalls" }
+  url: https://docs.docker.com/engine/network/packet-filtering-firewalls/
+  checkedAt: 2026-12-05
+  status: stable
+- id: network-port-publishing
+  title: { ko: "포트 게시", en: "Port publishing and mapping" }
+  url: https://docs.docker.com/engine/network/port-publishing/
+  checkedAt: 2026-12-05
+  status: stable
+- id: build-overview
+  title: { ko: "Docker Build 개요", en: "Docker Build overview" }
+  url: https://docs.docker.com/build/
+  checkedAt: 2026-12-05
+  status: stable
+- id: build-cache
+  title: { ko: "빌드 캐시", en: "Build cache" }
+  url: https://docs.docker.com/build/cache/
+  checkedAt: 2026-12-05
+  status: stable
+- id: build-multi-stage
+  title: { ko: "멀티 스테이지 빌드", en: "Multi-stage builds" }
+  url: https://docs.docker.com/build/building/multi-stage/
+  checkedAt: 2026-12-05
+  status: stable
+- id: build-multi-platform
+  title: { ko: "멀티 플랫폼 빌드", en: "Multi-platform builds" }
+  url: https://docs.docker.com/build/building/multi-platform/
+  checkedAt: 2026-12-05
+  status: stable
+- id: build-checks
+  title: { ko: "빌드 검사", en: "Build checks" }
+  url: https://docs.docker.com/build/checks/
+  checkedAt: 2026-12-05
+  status: stable
+- id: build-checks-reference
+  title: { ko: "빌드 검사 규칙 목록", en: "Build checks reference" }
+  url: https://docs.docker.com/reference/build-checks/
+  checkedAt: 2026-12-05
+  status: stable
+- id: build-context
+  title: { ko: "빌드 컨텍스트", en: "Build context" }
+  url: https://docs.docker.com/build/concepts/context/
+  checkedAt: 2026-12-05
+  status: stable
+- id: dockerfile-reference
+  title: { ko: "Dockerfile 레퍼런스", en: "Dockerfile reference" }
+  url: https://docs.docker.com/reference/dockerfile/
+  checkedAt: 2026-12-05
+  status: stable
+- id: dockerfile-best-practices
+  title: { ko: "Dockerfile 모범 사례", en: "Building best practices" }
+  url: https://docs.docker.com/build/building/best-practices/
+  checkedAt: 2026-12-05
+  status: stable
+- id: compose-overview
+  title: { ko: "Docker Compose 개요", en: "Docker Compose overview" }
+  url: https://docs.docker.com/compose/
+  checkedAt: 2026-12-05
+  status: stable
+- id: compose-app-model
+  title: { ko: "Compose 애플리케이션 모델", en: "How Compose works" }
+  url: https://docs.docker.com/compose/intro/compose-application-model/
+  checkedAt: 2026-12-05
+  status: stable
+- id: compose-file
+  title: { ko: "Compose 파일 레퍼런스", en: "Compose file reference" }
+  url: https://docs.docker.com/reference/compose-file/
+  checkedAt: 2026-12-05
+  status: stable
+- id: compose-env
+  title: { ko: "Compose 환경 변수", en: "Environment variables in Compose" }
+  url: https://docs.docker.com/compose/how-tos/environment-variables/
+  checkedAt: 2026-12-05
+  status: stable
+- id: compose-startup-order
+  title: { ko: "서비스 시작 순서", en: "Control startup order" }
+  url: https://docs.docker.com/compose/how-tos/startup-order/
+  checkedAt: 2026-12-05
+  status: stable
+- id: compose-watch
+  title: { ko: "Compose Watch", en: "Use Compose Watch" }
+  url: https://docs.docker.com/compose/how-tos/file-watch/
+  checkedAt: 2026-12-05
+  status: stable
+- id: compose-profiles
+  title: { ko: "Compose 프로필", en: "Using profiles" }
+  url: https://docs.docker.com/compose/how-tos/profiles/
+  checkedAt: 2026-12-05
+  status: stable
+- id: compose-networking
+  title: { ko: "Compose 네트워킹", en: "Networking in Compose" }
+  url: https://docs.docker.com/compose/how-tos/networking/
+  checkedAt: 2026-12-05
+  status: stable
+- id: compose-secrets
+  title: { ko: "Compose secrets", en: "Secrets in Compose" }
+  url: https://docs.docker.com/compose/how-tos/use-secrets/
+  checkedAt: 2026-12-05
+  status: stable
+- id: compose-multiple-files
+  title: { ko: "여러 Compose 파일", en: "Use multiple Compose files" }
+  url: https://docs.docker.com/compose/how-tos/multiple-compose-files/
+  checkedAt: 2026-12-05
+  status: stable
+- id: compose-production
+  title: { ko: "운영 환경의 Compose", en: "Compose in production" }
+  url: https://docs.docker.com/compose/how-tos/production/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-compose
+  title: { ko: "docker compose CLI", en: "docker compose" }
+  url: https://docs.docker.com/reference/cli/docker/compose/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-compose-config
+  title: { ko: "docker compose config", en: "docker compose config" }
+  url: https://docs.docker.com/reference/cli/docker/compose/config/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-compose-up
+  title: { ko: "docker compose up", en: "docker compose up" }
+  url: https://docs.docker.com/reference/cli/docker/compose/up/
+  checkedAt: 2026-12-05
+  status: stable
+- id: hub-overview
+  title: { ko: "Docker Hub", en: "Docker Hub" }
+  url: https://docs.docker.com/docker-hub/
+  checkedAt: 2026-12-05
+  status: stable
+- id: hub-usage
+  title: { ko: "Docker Hub 사용 제한", en: "Docker Hub usage and limits" }
+  url: https://docs.docker.com/docker-hub/usage/
+  checkedAt: 2026-12-05
+  status: stable
+- id: registry-image
+  title: { ko: "registry 이미지 (Distribution)", en: "registry image" }
+  url: https://hub.docker.com/_/registry
+  checkedAt: 2026-12-05
+  status: stable
+- id: engine-api
+  title: { ko: "Engine API 레퍼런스", en: "Docker Engine API" }
+  url: https://docs.docker.com/reference/api/engine/
+  checkedAt: 2026-12-05
+  status: stable
+- id: api-container-create
+  title: { ko: "Engine API: 컨테이너 생성", en: "Engine API: ContainerCreate" }
+  url: https://docs.docker.com/reference/api/engine/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-reference
+  title: { ko: "docker CLI 레퍼런스", en: "docker CLI reference" }
+  url: https://docs.docker.com/reference/cli/docker/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-run
+  title: { ko: "docker container run", en: "docker container run" }
+  url: https://docs.docker.com/reference/cli/docker/container/run/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-exec
+  title: { ko: "docker container exec", en: "docker container exec" }
+  url: https://docs.docker.com/reference/cli/docker/container/exec/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-kill
+  title: { ko: "docker container kill", en: "docker container kill" }
+  url: https://docs.docker.com/reference/cli/docker/container/kill/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-rename
+  title: { ko: "docker container rename", en: "docker container rename" }
+  url: https://docs.docker.com/reference/cli/docker/container/rename/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-rm
+  title: { ko: "docker container rm", en: "docker container rm" }
+  url: https://docs.docker.com/reference/cli/docker/container/rm/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-update
+  title: { ko: "docker container update", en: "docker container update" }
+  url: https://docs.docker.com/reference/cli/docker/container/update/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-commit
+  title: { ko: "docker container commit", en: "docker container commit" }
+  url: https://docs.docker.com/reference/cli/docker/container/commit/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-prune
+  title: { ko: "docker container prune", en: "docker container prune" }
+  url: https://docs.docker.com/reference/cli/docker/container/prune/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-logs
+  title: { ko: "docker container logs", en: "docker container logs" }
+  url: https://docs.docker.com/reference/cli/docker/container/logs/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-stats
+  title: { ko: "docker container stats", en: "docker container stats" }
+  url: https://docs.docker.com/reference/cli/docker/container/stats/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-inspect
+  title: { ko: "docker container inspect", en: "docker container inspect" }
+  url: https://docs.docker.com/reference/cli/docker/container/inspect/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-start
+  title: { ko: "docker container start", en: "docker container start" }
+  url: https://docs.docker.com/reference/cli/docker/container/start/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-stop
+  title: { ko: "docker container stop", en: "docker container stop" }
+  url: https://docs.docker.com/reference/cli/docker/container/stop/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-restart
+  title: { ko: "docker container restart", en: "docker container restart" }
+  url: https://docs.docker.com/reference/cli/docker/container/restart/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-pause
+  title: { ko: "docker container pause", en: "docker container pause" }
+  url: https://docs.docker.com/reference/cli/docker/container/pause/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-cp
+  title: { ko: "docker container cp", en: "docker container cp" }
+  url: https://docs.docker.com/reference/cli/docker/container/cp/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-diff
+  title: { ko: "docker container diff", en: "docker container diff" }
+  url: https://docs.docker.com/reference/cli/docker/container/diff/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-top
+  title: { ko: "docker container top", en: "docker container top" }
+  url: https://docs.docker.com/reference/cli/docker/container/top/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-image-pull
+  title: { ko: "docker image pull", en: "docker image pull" }
+  url: https://docs.docker.com/reference/cli/docker/image/pull/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-image-push
+  title: { ko: "docker image push", en: "docker image push" }
+  url: https://docs.docker.com/reference/cli/docker/image/push/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-image-rm
+  title: { ko: "docker image rm", en: "docker image rm" }
+  url: https://docs.docker.com/reference/cli/docker/image/rm/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-image-tag
+  title: { ko: "docker image tag", en: "docker image tag" }
+  url: https://docs.docker.com/reference/cli/docker/image/tag/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-image-prune
+  title: { ko: "docker image prune", en: "docker image prune" }
+  url: https://docs.docker.com/reference/cli/docker/image/prune/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-image-history
+  title: { ko: "docker image history", en: "docker image history" }
+  url: https://docs.docker.com/reference/cli/docker/image/history/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-image-inspect
+  title: { ko: "docker image inspect", en: "docker image inspect" }
+  url: https://docs.docker.com/reference/cli/docker/image/inspect/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-network-create
+  title: { ko: "docker network create", en: "docker network create" }
+  url: https://docs.docker.com/reference/cli/docker/network/create/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-network-connect
+  title: { ko: "docker network connect", en: "docker network connect" }
+  url: https://docs.docker.com/reference/cli/docker/network/connect/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-network-disconnect
+  title: { ko: "docker network disconnect", en: "docker network disconnect" }
+  url: https://docs.docker.com/reference/cli/docker/network/disconnect/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-network-prune
+  title: { ko: "docker network prune", en: "docker network prune" }
+  url: https://docs.docker.com/reference/cli/docker/network/prune/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-network-rm
+  title: { ko: "docker network rm", en: "docker network rm" }
+  url: https://docs.docker.com/reference/cli/docker/network/rm/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-network-inspect
+  title: { ko: "docker network inspect", en: "docker network inspect" }
+  url: https://docs.docker.com/reference/cli/docker/network/inspect/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-volume-create
+  title: { ko: "docker volume create", en: "docker volume create" }
+  url: https://docs.docker.com/reference/cli/docker/volume/create/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-volume-prune
+  title: { ko: "docker volume prune", en: "docker volume prune" }
+  url: https://docs.docker.com/reference/cli/docker/volume/prune/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-volume-rm
+  title: { ko: "docker volume rm", en: "docker volume rm" }
+  url: https://docs.docker.com/reference/cli/docker/volume/rm/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-volume-inspect
+  title: { ko: "docker volume inspect", en: "docker volume inspect" }
+  url: https://docs.docker.com/reference/cli/docker/volume/inspect/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-system-prune
+  title: { ko: "docker system prune", en: "docker system prune" }
+  url: https://docs.docker.com/reference/cli/docker/system/prune/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-system-df
+  title: { ko: "docker system df", en: "docker system df" }
+  url: https://docs.docker.com/reference/cli/docker/system/df/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-system-events
+  title: { ko: "docker system events", en: "docker system events" }
+  url: https://docs.docker.com/reference/cli/docker/system/events/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-login
+  title: { ko: "docker login", en: "docker login" }
+  url: https://docs.docker.com/reference/cli/docker/login/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-logout
+  title: { ko: "docker logout", en: "docker logout" }
+  url: https://docs.docker.com/reference/cli/docker/logout/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-buildx-build
+  title: { ko: "docker buildx build", en: "docker buildx build" }
+  url: https://docs.docker.com/reference/cli/docker/buildx/build/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-buildx-prune
+  title: { ko: "docker buildx prune", en: "docker buildx prune" }
+  url: https://docs.docker.com/reference/cli/docker/buildx/prune/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-buildx-du
+  title: { ko: "docker buildx du", en: "docker buildx du" }
+  url: https://docs.docker.com/reference/cli/docker/buildx/du/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-buildx-ls
+  title: { ko: "docker buildx ls", en: "docker buildx ls" }
+  url: https://docs.docker.com/reference/cli/docker/buildx/ls/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-context-use
+  title: { ko: "docker context use", en: "docker context use" }
+  url: https://docs.docker.com/reference/cli/docker/context/use/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-search
+  title: { ko: "docker search", en: "docker search" }
+  url: https://docs.docker.com/reference/cli/docker/search/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-container-unpause
+  title: { ko: "docker container unpause", en: "docker container unpause" }
+  url: https://docs.docker.com/reference/cli/docker/container/unpause/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-compose-down
+  title: { ko: "docker compose down", en: "docker compose down" }
+  url: https://docs.docker.com/reference/cli/docker/compose/down/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-compose-stop
+  title: { ko: "docker compose stop", en: "docker compose stop" }
+  url: https://docs.docker.com/reference/cli/docker/compose/stop/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-compose-start
+  title: { ko: "docker compose start", en: "docker compose start" }
+  url: https://docs.docker.com/reference/cli/docker/compose/start/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-compose-restart
+  title: { ko: "docker compose restart", en: "docker compose restart" }
+  url: https://docs.docker.com/reference/cli/docker/compose/restart/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-compose-pull
+  title: { ko: "docker compose pull", en: "docker compose pull" }
+  url: https://docs.docker.com/reference/cli/docker/compose/pull/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-compose-build
+  title: { ko: "docker compose build", en: "docker compose build" }
+  url: https://docs.docker.com/reference/cli/docker/compose/build/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-compose-watch
+  title: { ko: "docker compose watch", en: "docker compose watch" }
+  url: https://docs.docker.com/reference/cli/docker/compose/watch/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-compose-ps
+  title: { ko: "docker compose ps", en: "docker compose ps" }
+  url: https://docs.docker.com/reference/cli/docker/compose/ps/
+  checkedAt: 2026-12-05
+  status: stable
+- id: cli-compose-logs
+  title: { ko: "docker compose logs", en: "docker compose logs" }
+  url: https://docs.docker.com/reference/cli/docker/compose/logs/
+  checkedAt: 2026-12-05
+  status: stable

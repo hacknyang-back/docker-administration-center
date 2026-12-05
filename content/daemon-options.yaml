@@ -1,0 +1,14 @@
+# Common daemon.json keys (https://docs.docker.com/reference/cli/dockerd/ — "Daemon configuration file")
+- { key: log-driver, type: string, example: "local", ko: "기본 로깅 드라이버 (json-file, local, journald …).", restart: true, refs: [logging-configure] }
+- { key: log-opts, type: object, example: { max-size: "10m", max-file: "3" }, ko: "로깅 드라이버 옵션 — 로그 회전.", restart: true, refs: [logging-configure] }
+- { key: registry-mirrors, type: array, example: ["https://mirror.example.com"], ko: "Docker Hub 미러.", restart: true, refs: [daemon-config] }
+- { key: insecure-registries, type: array, example: ["192.168.0.10:5000"], ko: "HTTP 허용 레지스트리 (실습 전용, 보안 위험).", restart: true, risk: high, refs: [daemon-config] }
+- { key: default-address-pools, type: array, example: [{ base: "172.30.0.0/16", size: 24 }], ko: "네트워크 자동 할당 대역 (사내망과 충돌 시).", restart: true, refs: [network-overview] }
+- { key: live-restore, type: boolean, example: true, ko: "dockerd 재시작 중에도 컨테이너 유지.", restart: false, refs: [daemon-config] }
+- { key: dns, type: array, example: ["1.1.1.1"], ko: "컨테이너 기본 DNS 서버.", restart: true, refs: [daemon-config] }
+- { key: data-root, type: string, example: "/var/lib/docker", ko: "Docker 데이터 위치 (변경 시 기존 데이터 이전 필요).", restart: true, risk: high, refs: [daemon-config] }
+- { key: features, type: object, example: { containerd-snapshotter: true }, ko: "기능 플래그 (containerd image store 등).", restart: true, refs: [containerd-store] }
+- { key: ip, type: string, example: "127.0.0.1", ko: "포트 게시 시 호스트 IP 기본값 — 127.0.0.1로 하면 기본이 로컬 전용.", restart: true, refs: [network-packet-filtering] }
+- { key: userns-remap, type: string, example: "default", ko: "user namespace 재매핑 (컨테이너 root ≠ 호스트 root).", restart: true, risk: high, refs: [security-docker-daemon] }
+- { key: no-new-privileges, type: boolean, example: true, ko: "모든 컨테이너에 no-new-privileges 기본 적용.", restart: true, refs: [security-docker-daemon] }
+- { key: debug, type: boolean, example: true, ko: "디버그 로그.", restart: true, refs: [daemon-troubleshoot] }

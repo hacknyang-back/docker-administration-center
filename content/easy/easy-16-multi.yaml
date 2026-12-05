@@ -1,0 +1,126 @@
+id: easy-16-multi
+chapter: 5
+title:
+  ko: 멀티 컨테이너 애플리케이션
+  en: Multi-container application
+goal:
+  ko: web(nginx) → app(Node.js) → db(redis) 3-Tier를 healthcheck와 depends_on으로 배포합니다.
+  en: Deploy a 3-tier app.
+about: 'depends_on 의 condition: service_healthy 는 DB가 "실행됨"이 아니라 "준비됨(healthy)"이 될 때까지 앱 시작을 기다립니다.'
+link: compose/easy-3tier
+visual: scene-compose-up
+requires:
+- docker.running
+files:
+- path: easy-3tier/compose.yaml
+  content: |
+    name: dac-3tier
+    services:
+      web:
+        image: nginx:alpine
+        ports:
+          - "127.0.0.1:8090:80"
+        volumes:
+          - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+        depends_on:
+          app:
+            condition: service_healthy
+        labels:
+          com.hacknyang.dac.managed: "true"
+          com.hacknyang.dac.lab: "easy"
+      app:
+        build: .
+        image: dac-3tier-app:1.0
+        environment:
+          MESSAGE: ${MESSAGE:-DAC 3-Tier v1}
+          REDIS_HOST: db
+        depends_on:
+          db:
+            condition: service_healthy
+        labels:
+          com.hacknyang.dac.managed: "true"
+          com.hacknyang.dac.lab: "easy"
+      db:
+        image: redis:7-alpine
+        volumes:
+          - db-data:/data
+        healthcheck:
+          test: ["CMD", "redis-cli", "ping"]
+          interval: 5s
+          retries: 5
+        labels:
+          com.hacknyang.dac.managed: "true"
+          com.hacknyang.dac.lab: "easy"
+    volumes:
+      db-data:
+- path: easy-3tier/app.js
+  content: |
+    // web -> app -> db(redis) 3-tier demo. No npm deps: talks RESP to redis directly.
+    const http = require('http');
+    const net = require('net');
+    const redis = (cmd) => new Promise((ok, fail) => {
+      const s = net.connect(6379, process.env.REDIS_HOST || 'db', () => s.write(cmd + '\r\n'));
+      s.on('data', (d) => { ok(d.toString().replace(/^[:+]/, '').trim()); s.end(); });
+      s.on('error', fail);
+    });
+    http.createServer(async (req, res) => {
+      if (req.url === '/health') return res.end('ok');
+      try {
+        const n = await redis('INCR visits');
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(`<h1>${process.env.MESSAGE || 'DAC 3-Tier'}</h1><p>방문 수(redis): <b>${n}</b></p>`);
+      } catch (e) { res.writeHead(503); res.end('db not ready: ' + e.message); }
+    }).listen(3000, () => console.log('app on 3000'));
+- path: easy-3tier/Dockerfile
+  content: |
+    FROM node:22-alpine
+    WORKDIR /app
+    COPY app.js .
+    USER node
+    HEALTHCHECK --interval=5s --timeout=3s --retries=5 CMD wget -qO- http://127.0.0.1:3000/health || exit 1
+    CMD ["node", "app.js"]
+- path: easy-3tier/nginx.conf
+  content: |
+    server {
+      listen 80;
+      location / { proxy_pass http://app:3000; }
+    }
+- path: easy-3tier/.env
+  content: |
+    MESSAGE=DAC 3-Tier v1
+actions:
+- id: compose.up
+  args:
+    dir: easy-3tier
+    build: true
+    wait: true
+  label: 3-Tier 배포 (up --build --wait)
+open: http://127.0.0.1:8090
+verify:
+- compose.running:
+    project: dac-3tier
+    services: 3
+- http.get:
+    url: http://127.0.0.1:8090
+    contains: redis
+explain: '새로고침할 때마다 방문 수가 늘어납니다: 브라우저 → web(nginx, 8090) → app(이름 "app"으로 접속) → db(redis). 데이터는 db-data 볼륨에 남습니다.'
+manual: cd ~/dac-workspace/easy-3tier && docker compose up -d --build --wait
+learn:
+- compose-model
+- docker-dns
+refs:
+- compose-startup-order
+- compose-networking
+reset:
+- id: compose.down
+  args:
+    dir: easy-3tier
+    volumes: true
+quiz:
+- q: app 이 db 에 접속할 때 쓰는 호스트 이름은?
+  options:
+  - 서비스 이름 db
+  - 127.0.0.1
+  - redis.local
+  answer: 0
+  why: Compose 기본 네트워크의 DNS가 서비스 이름을 해석합니다.

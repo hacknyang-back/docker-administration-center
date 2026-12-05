@@ -1,0 +1,73 @@
+id: easy-09-network
+chapter: 3
+title:
+  ko: Docker Network와 컨테이너 통신
+  en: Container networking
+goal:
+  ko: 사용자 정의 네트워크 dac-net에서 컨테이너가 이름으로 서로를 찾게 합니다.
+  en: Resolve containers by name on a user-defined network.
+about: 기본 bridge에서는 IP로만 통신할 수 있지만, 사용자 정의 bridge에는 내장 DNS(127.0.0.11)가 있어 컨테이너 이름으로 접속할 수 있습니다.
+link: networks
+visual: scene-bridge-dns
+requires:
+- container.exists: dac-web
+prepare:
+- id: container.run
+  args:
+    image: nginx:alpine
+    name: dac-web
+    ports:
+    - 127.0.0.1:8080:80
+    lab: easy
+    step: '04'
+actions:
+- id: network.create
+  args:
+    name: dac-net
+    lab: easy
+    step: 09
+  label: dac-net 생성
+- id: network.connect
+  args:
+    network: dac-net
+    container: dac-web
+  label: dac-web 연결
+- id: network.test
+  args:
+    network: dac-net
+    kind: dns
+    target: dac-web
+  label: 이름으로 찾기 테스트
+verify:
+- network.exists: dac-net
+- container.network:
+    name: dac-web
+    network: dac-net
+explain: 임시 busybox 컨테이너가 dac-net 안에서 "dac-web"이라는 이름을 IP로 해석했습니다. 같은 테스트를 기본 bridge에서 하면 실패합니다 — 네트워크 화면에서 직접 비교해 보세요.
+manual: |-
+  docker network create dac-net
+  docker network connect dac-net dac-web
+  docker run --rm --network dac-net busybox nslookup dac-web
+learn:
+- docker-dns
+- network-drivers
+- network-isolation
+refs:
+- network-bridge
+- cli-network-create
+reset:
+- id: network.disconnect
+  args:
+    network: dac-net
+    container: dac-web
+- id: network.remove
+  args:
+    name: dac-net
+quiz:
+- q: 기본 bridge 네트워크에서 컨테이너 이름으로 ping 하면?
+  options:
+  - 이름을 찾지 못한다
+  - 정상 동작한다
+  - 호스트 이름이 응답한다
+  answer: 0
+  why: 자동 DNS는 사용자 정의 네트워크에서만 제공됩니다.

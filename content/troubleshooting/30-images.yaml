@@ -1,0 +1,56 @@
+- id: pull-not-found
+  area: image
+  title: { ko: "이미지를 찾을 수 없음", en: "Image not found" }
+  symptom: "manifest for nginx:lates not found / pull access denied for xyz, repository does not exist"
+  match: ["manifest .* not found", "manifest unknown", "pull access denied", "repository does not exist"]
+  causes: ["이미지 이름이나 태그에 오타가 있습니다.", "비공개 저장소인데 로그인하지 않았습니다."]
+  checks:
+    - { label: "Hub에서 태그 확인", cmd: "docker search <name>" }
+  fixes: ["이미지 화면의 Docker Hub 검색으로 정확한 이름과 태그를 확인하세요.", "비공개 이미지는 docker login 후 다시 시도하세요."]
+  refs: [cli-image-pull, hub-overview]
+  learn: [tag-digest]
+- id: hub-rate-limit
+  area: registry
+  title: { ko: "Docker Hub 사용 제한 (toomanyrequests)", en: "Docker Hub rate limit" }
+  symptom: "toomanyrequests: You have reached your unauthenticated pull rate limit"
+  match: ["toomanyrequests", "429 Too Many Requests", "pull rate limit"]
+  causes: ["비인증 사용자는 IP(IPv4 주소 또는 IPv6 /64)당 6시간에 100회로 제한됩니다. 학교처럼 같은 공인 IP를 공유하면 빨리 소진됩니다.", "429만 단독으로 오면 남용 방지 제한입니다."]
+  checks:
+    - { label: "로그인 상태", cmd: "cat ~/.docker/config.json" }
+  fixes: ["Docker 계정으로 로그인하면 6시간에 200회 (Personal).", "이미 받은 이미지를 재사용하고, 반복 pull을 피하세요."]
+  refs: [hub-usage]
+  learn: [registry]
+- id: registry-unauthorized
+  area: registry
+  title: { ko: "레지스트리 인증 오류", en: "Registry unauthorized" }
+  symptom: "unauthorized: authentication required / denied: requested access to the resource is denied"
+  match: ["unauthorized: authentication required", "requested access to the resource is denied", "incorrect username or password"]
+  causes: ["로그인하지 않았거나 토큰이 만료되었습니다.", "push 대상 이름이 내 계정 namespace가 아닙니다 (예: nginx → 내 계정/nginx)."]
+  checks:
+    - { label: "인증 정보 저장 위치", cmd: "cat ~/.docker/config.json" }
+  fixes: ["레지스트리 화면에서 docker login (Access Token 권장).", "이미지 태그를 <내ID>/<이름>:<태그> 로 바꾼 뒤 push하세요."]
+  refs: [cli-login, cli-image-push]
+  learn: [registry]
+- id: insecure-registry
+  area: registry
+  title: { ko: "HTTP 레지스트리 접근 오류", en: "Insecure registry" }
+  symptom: "http: server gave HTTP response to HTTPS client"
+  match: ["server gave HTTP response to HTTPS client", "x509: certificate"]
+  causes: ["Docker는 레지스트리에 HTTPS를 기본으로 씁니다. localhost(127.0.0.0/8)는 예외로 HTTP가 허용됩니다."]
+  checks:
+    - { label: "insecure 설정", cmd: "docker info --format '{{json .RegistryConfig.IndexConfigs}}'" }
+  fixes: ["실습 레지스트리는 localhost:5000 으로 쓰세요.", "다른 주소라면 daemon.json의 insecure-registries에 추가(실습 전용)."]
+  refs: [daemon-config, registry-image]
+  learn: [registry]
+- id: no-space
+  area: engine
+  title: { ko: "디스크 공간 부족", en: "No space left on device" }
+  symptom: "no space left on device"
+  match: ["no space left on device", "ENOSPC"]
+  causes: ["쓰지 않는 이미지, 빌드 캐시, 중지된 컨테이너, 큰 json-file 로그가 쌓였습니다."]
+  checks:
+    - { label: "Docker 사용량", cmd: "docker system df -v" }
+    - { label: "디스크", cmd: "df -h / /var" }
+  fixes: ["대시보드/Engine → 정리에서 회수 예상량을 확인하고 prune 하세요.", "로그 회전 설정: daemon.json의 log-opts max-size."]
+  refs: [prune, cli-system-df, logging-configure]
+  learn: [prune]

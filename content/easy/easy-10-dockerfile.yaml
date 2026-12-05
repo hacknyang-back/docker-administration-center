@@ -1,0 +1,61 @@
+id: easy-10-dockerfile
+chapter: 4
+title:
+  ko: 첫 번째 Dockerfile 작성
+  en: Write your first Dockerfile
+goal:
+  ko: 작은 Node.js 웹 앱과 그 이미지를 만드는 Dockerfile을 작성합니다.
+  en: Create an app and its Dockerfile.
+about: Dockerfile은 이미지를 만드는 레시피입니다. 위에서 아래로 한 줄씩 실행되며, 파일을 바꾸는 RUN/COPY/ADD는 레이어가 됩니다.
+link: dockerfile/easy-app
+visual: scene-layers
+requires: []
+files:
+- path: easy-app/server.js
+  content: |
+    const http = require('http');
+    const os = require('os');
+    const PORT = process.env.PORT || 3000;
+    const MSG = process.env.MESSAGE || 'Hello from DAC!';
+    http.createServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<h1>${MSG}</h1><p>container hostname: ${os.hostname()}</p>`);
+    }).listen(PORT, () => console.log('listening on', PORT));
+- path: easy-app/Dockerfile
+  content: |
+    # 1) 베이스 이미지: Node.js가 설치된 작은 Alpine 리눅스
+    FROM node:22-alpine
+    # 2) 컨테이너 안의 작업 폴더
+    WORKDIR /app
+    # 3) 소스 복사 (빌드 컨텍스트 → 이미지)
+    COPY server.js .
+    # 4) 문서화: 이 앱은 3000 포트를 씁니다 (게시는 docker run -p 로)
+    EXPOSE 3000
+    # 5) root 대신 이미지에 있는 node 사용자로 실행
+    USER node
+    # 6) 컨테이너가 시작될 때 실행할 명령 (exec 형식)
+    CMD ["node", "server.js"]
+- path: easy-app/.dockerignore
+  content: |
+    node_modules
+    *.log
+    .git
+verify:
+- file.exists: easy-app/Dockerfile
+- file.exists: easy-app/server.js
+explain: ~/dac-workspace/easy-app 에 3개 파일이 생겼습니다. Dockerfile Studio에서 각 지시사항 설명과 Build Checks 결과를 보세요.
+manual: cat ~/dac-workspace/easy-app/Dockerfile
+learn:
+- dockerfile
+- build-checks
+refs:
+- dockerfile-reference
+- dockerfile-best-practices
+quiz:
+- q: EXPOSE 3000 만으로 호스트에서 접속할 수 있나요?
+  options:
+  - 아니요, 문서화일 뿐이고 -p 로 게시해야 한다
+  - 네
+  - 방화벽만 열면 된다
+  answer: 0
+  why: EXPOSE는 메타데이터입니다. 실제 게시는 docker run -p 가 합니다.

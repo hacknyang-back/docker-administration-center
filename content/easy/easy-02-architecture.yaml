@@ -1,0 +1,31 @@
+id: easy-02-architecture
+chapter: 1
+title:
+  ko: Docker 내부 구조 이해
+  en: Docker architecture
+goal:
+  ko: docker 명령이 실제로 어떤 경로로 컨테이너를 만드는지 따라가 봅니다.
+  en: Follow a command from CLI to runc.
+about: docker CLI는 REST API 요청을 /var/run/docker.sock 으로 보내고, dockerd가 containerd에 일을 맡기며, runc가 실제 프로세스를 만듭니다. 아키텍처 화면의 "실제 구성" 탭은 지금 이 VM의 값입니다.
+link: architecture/real
+visual: scene-architecture
+requires:
+- docker.running
+verify:
+- docker.access
+explain: Engine 버전, API 버전, containerd·runc 버전, storage driver를 확인했습니다. DAC 자신도 CLI처럼 같은 소켓으로 Engine API를 호출합니다.
+manual: docker version && docker info
+learn:
+- docker-architecture
+- docker-daemon
+refs:
+- engine-overview
+- engine-api
+quiz:
+- q: 실제로 컨테이너 프로세스를 생성하는 구성 요소는?
+  options:
+  - docker CLI
+  - runc
+  - Docker Hub
+  answer: 1
+  why: runc는 OCI 런타임으로 namespaces와 cgroups를 설정하고 프로세스를 실행합니다.

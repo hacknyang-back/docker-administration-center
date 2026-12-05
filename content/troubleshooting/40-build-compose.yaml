@@ -1,0 +1,67 @@
+- id: build-failed
+  area: build
+  title: { ko: "Dockerfile 빌드 실패", en: "Build failed" }
+  symptom: "ERROR: failed to solve: process \"/bin/sh -c npm ci\" did not complete successfully: exit code: 1"
+  match: ["failed to solve", "did not complete successfully", "dockerfile parse error"]
+  causes: ["RUN 명령 자체가 실패했습니다 (패키지 이름 오타, 네트워크).", "지시사항 문법 오류."]
+  checks:
+    - { label: "Build Checks", cmd: "docker build --check ." }
+  fixes: ["빌드 로그에서 실패한 단계(#번호)를 찾고 그 RUN을 컨테이너에서 직접 실행해 보세요.", "Dockerfile Studio의 검사 결과를 확인하세요."]
+  refs: [dockerfile-reference, build-checks]
+  learn: [dockerfile]
+- id: build-context
+  area: build
+  title: { ko: "빌드 컨텍스트 문제", en: "Build context problem" }
+  symptom: "COPY failed: file not found in build context / \"/app.js\": not found"
+  match: ["not found in build context", "failed to compute cache key", "\": not found"]
+  causes: ["COPY 원본 경로는 빌드 컨텍스트(보통 .) 기준입니다. 컨텍스트 밖 파일은 복사할 수 없습니다.", ".dockerignore가 그 파일을 제외합니다."]
+  checks:
+    - { label: "컨텍스트 미리보기", cmd: "Dockerfile Studio → 컨텍스트 탭" }
+  fixes: ["파일을 컨텍스트 안으로 옮기거나, 빌드 위치를 바꾸세요.", ".dockerignore 규칙을 확인하세요."]
+  refs: [build-context]
+  learn: [dockerfile]
+- id: compose-yaml
+  area: compose
+  title: { ko: "Compose YAML 오류", en: "Compose file error" }
+  symptom: "yaml: line 5: mapping values are not allowed / services.web additional properties 'port' not allowed"
+  match: ["yaml: line \\d+", "additional properties", "validating .*compose", "is invalid:"]
+  causes: ["들여쓰기는 공백만 씁니다(탭 금지).", "키 이름 오타 (port → ports).", "값 형식 오류 (ports는 문자열 목록)."]
+  checks:
+    - { label: "설정 검증", cmd: "docker compose config" }
+  fixes: ["Compose Studio의 검증 결과에 표시된 줄을 고치세요.", "포트는 \"8080:80\"처럼 따옴표로 감싸세요(YAML의 60진수 해석 방지)."]
+  refs: [compose-file, cli-compose-config]
+  learn: [compose-model]
+- id: compose-env
+  area: compose
+  title: { ko: "환경 변수 보간 누락", en: "Variable is not set" }
+  symptom: "WARN The \"DB_PASSWORD\" variable is not set. Defaulting to a blank string."
+  match: ["variable is not set", "required variable .* is missing"]
+  causes: [".env 파일이 compose.yaml과 같은 위치에 없거나 변수 이름이 다릅니다."]
+  checks:
+    - { label: "보간 결과", cmd: "docker compose config" }
+  fixes: [".env에 값을 넣거나 ${VAR:-기본값} 문법을 쓰세요."]
+  refs: [compose-env]
+  learn: [compose-model]
+- id: dns-default-bridge
+  area: network
+  title: { ko: "컨테이너 이름으로 접속 안 됨", en: "Name resolution fails between containers" }
+  symptom: "ping: bad address 'db' / could not translate host name \"db\""
+  match: ["bad address", "could not translate host name", "Name or service not known", "getaddrinfo ENOTFOUND"]
+  causes: ["기본 bridge 네트워크에는 이름 기반 DNS가 없습니다.", "두 컨테이너가 서로 다른 네트워크에 있습니다."]
+  checks:
+    - { label: "컨테이너의 네트워크", cmd: "docker inspect -f '{{json .NetworkSettings.Networks}}' <name>" }
+  fixes: ["사용자 정의 네트워크를 만들어 두 컨테이너를 연결하세요: docker network create dac-net", "Compose는 프로젝트 기본 네트워크를 자동으로 만들어 줍니다."]
+  refs: [network-bridge, compose-networking]
+  learn: [docker-dns]
+- id: bind-mount-permission
+  area: storage
+  title: { ko: "볼륨/바인드 마운트 권한 오류", en: "Permission denied on mounted path" }
+  symptom: "Permission denied (컨테이너 안에서 마운트 경로에 쓸 때)"
+  match: ["EACCES: permission denied, open '/(data|app)", "Permission denied.*/data"]
+  causes: ["컨테이너 프로세스 UID와 호스트 디렉터리 소유자 UID가 다릅니다.", ":ro로 마운트했습니다."]
+  checks:
+    - { label: "컨테이너 사용자", cmd: "docker exec <name> id" }
+    - { label: "호스트 소유자", cmd: "ls -ln <host-path>" }
+  fixes: ["--user $(id -u):$(id -g) 로 실행하거나 호스트 디렉터리 소유자를 맞추세요.", "가능하면 Named Volume을 쓰세요."]
+  refs: [storage-bind-mounts]
+  learn: [volumes]

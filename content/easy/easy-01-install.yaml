@@ -1,0 +1,32 @@
+id: easy-01-install
+chapter: 1
+title:
+  ko: Docker 설치 및 검증
+  en: Install and verify Docker
+goal:
+  ko: 공식 APT 저장소로 Docker Engine을 설치하고 hello-world로 확인합니다.
+  en: Install Docker Engine from the official apt repository.
+about: 설치 센터가 공식 문서 순서 그대로 11단계를 실행합니다. sudo 비밀번호는 한 번만 쓰고 저장하지 않습니다. 끝나면 docker 그룹에 추가되며, 그룹은 다시 로그인해야(또는 DAC 재시작 버튼) 적용됩니다.
+link: install/apt
+visual: scene-install
+requires: []
+verify:
+- docker.installed
+- docker.running
+- docker.access
+explain: docker-ce(엔진), docker-ce-cli, containerd.io, buildx·compose 플러그인이 설치되고 docker.service가 실행되었습니다. hello-world가 메시지를 출력했다면 전체 경로(CLI→dockerd→containerd→runc)가 동작한 것입니다.
+manual: docker version && docker run --rm hello-world
+learn:
+- install-structure
+- docker-group
+refs:
+- engine-install-ubuntu
+- linux-postinstall
+quiz:
+- q: docker 그룹에 추가한 직후에도 permission denied가 나는 이유는?
+  options:
+  - 그룹은 새 로그인 세션부터 적용되므로
+  - Docker가 꺼져 있어서
+  - 비밀번호가 틀려서
+  answer: 0
+  why: 리눅스 그룹 소속은 로그인할 때 프로세스에 부여됩니다. 재로그인 또는 sg docker로 새 세션을 만들어야 합니다.

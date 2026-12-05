@@ -1,0 +1,23 @@
+# Official BuildKit build checks (https://docs.docker.com/reference/build-checks/, checked 2026-12-05).
+# `local: true` = DAC also detects it in the editor (approximation); `docker build --check` is authoritative.
+- { id: StageNameCasing, slug: stage-name-casing, local: true, ko: "스테이지 이름은 소문자로 쓰세요.", en: "Stage names should be lowercase" }
+- { id: FromAsCasing, slug: from-as-casing, local: true, ko: "AS 키워드의 대소문자를 FROM과 맞추세요.", en: "The 'as' keyword should match the case of the 'from' keyword" }
+- { id: NoEmptyContinuation, slug: no-empty-continuation, local: true, ko: "줄 이어쓰기(\\) 뒤의 빈 줄은 향후 오류가 됩니다.", en: "Empty continuation lines will become errors in a future release" }
+- { id: ConsistentInstructionCasing, slug: consistent-instruction-casing, local: true, ko: "모든 지시사항의 대소문자를 통일하세요 (보통 대문자).", en: "All commands within the Dockerfile should use the same casing" }
+- { id: DuplicateStageName, slug: duplicate-stage-name, local: true, ko: "스테이지 이름이 중복되었습니다.", en: "Stage names should be unique" }
+- { id: ReservedStageName, slug: reserved-stage-name, local: true, ko: "예약어(scratch, context)를 스테이지 이름으로 쓰지 마세요.", en: "Reserved words should not be used as stage names" }
+- { id: JSONArgsRecommended, slug: json-args-recommended, local: true, ko: "CMD/ENTRYPOINT는 JSON(exec) 형식을 권장합니다. shell 형식은 신호(SIGTERM)가 앱에 전달되지 않을 수 있습니다.", en: "JSON arguments recommended for ENTRYPOINT/CMD to prevent unintended behavior related to OS signals" }
+- { id: MaintainerDeprecated, slug: maintainer-deprecated, local: true, ko: "MAINTAINER는 폐기되었습니다. LABEL org.opencontainers.image.authors 를 쓰세요.", en: "The MAINTAINER instruction is deprecated, use a label instead" }
+- { id: UndefinedArgInFrom, slug: undefined-arg-in-from, local: true, ko: "FROM에서 쓰는 변수는 그 앞에 ARG로 선언해야 합니다.", en: "FROM command must use declared ARGs" }
+- { id: WorkdirRelativePath, slug: workdir-relative-path, local: true, ko: "절대 경로 WORKDIR 없이 상대 경로를 쓰면 베이스 이미지가 바뀔 때 예상치 못한 결과가 납니다.", en: "Relative workdir without an absolute workdir declared within the build can have unexpected results" }
+- { id: UndefinedVar, slug: undefined-var, local: false, ko: "변수는 사용하기 전에 정의해야 합니다.", en: "Variables should be defined before their use" }
+- { id: MultipleInstructionsDisallowed, slug: multiple-instructions-disallowed, local: true, ko: "한 스테이지에 CMD/ENTRYPOINT/HEALTHCHECK가 여러 번 있으면 마지막 것만 적용됩니다.", en: "Multiple instructions of the same type should not be used in the same stage" }
+- { id: LegacyKeyValueFormat, slug: legacy-key-value-format, local: true, ko: "ENV KEY value (공백 구분) 대신 ENV KEY=value 형식을 쓰세요.", en: "Legacy key/value format with whitespace separator should not be used" }
+- { id: RedundantTargetPlatform, slug: redundant-target-platform, local: true, ko: "FROM --platform=$TARGETPLATFORM 은 기본 동작이라 불필요합니다.", en: "Setting platform to predefined $TARGETPLATFORM in FROM is redundant" }
+- { id: SecretsUsedInArgOrEnv, slug: secrets-used-in-arg-or-env, local: true, ko: "비밀 값(PASSWORD, TOKEN, SECRET 등)을 ARG/ENV에 넣으면 이미지에 남습니다. RUN --mount=type=secret 을 쓰세요.", en: "Sensitive data should not be used in the ARG or ENV commands" }
+- { id: InvalidDefaultArgInFrom, slug: invalid-default-arg-in-from, local: false, ko: "전역 ARG 기본값 때문에 베이스 이미지 이름이 비거나 잘못됩니다.", en: "Default value for global ARG results in an empty or invalid base image name" }
+- { id: FromPlatformFlagConstDisallowed, slug: from-platform-flag-const-disallowed, local: true, ko: "FROM --platform 에 고정 값(linux/amd64)을 쓰지 마세요.", en: "FROM --platform flag should not use a constant value" }
+- { id: CopyIgnoredFile, slug: copy-ignored-file, local: false, ko: ".dockerignore 로 제외된 파일을 COPY 하려고 합니다.", en: "Attempting to Copy file that is excluded by .dockerignore" }
+- { id: InvalidDefinitionDescription, slug: invalid-definition-description, local: false, status: experimental, ko: "스테이지/ARG 설명 주석 형식이 올바르지 않습니다 (실험적 규칙).", en: "Comment for build stage or argument should follow the format" }
+- { id: ExposeProtoCasing, slug: expose-proto-casing, local: true, ko: "EXPOSE 프로토콜은 소문자로 (80/tcp).", en: "Protocol in EXPOSE instruction should be lowercase" }
+- { id: ExposeInvalidFormat, slug: expose-invalid-format, local: true, ko: "EXPOSE에 IP나 호스트 포트 매핑을 쓰지 마세요. 게시는 docker run -p 의 일입니다.", en: "IP address and host-port mapping should not be used in EXPOSE instruction" }

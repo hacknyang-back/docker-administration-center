@@ -1,0 +1,45 @@
+id: easy-17-redeploy
+chapter: 5
+title:
+  ko: 수정 및 재배포
+  en: Change and redeploy
+goal:
+  ko: .env 의 MESSAGE를 바꾸고 다시 up 하면 무엇이 재생성되는지 확인합니다.
+  en: Change config and redeploy.
+about: compose up 은 원하는 상태(YAML)와 실제 상태를 비교해 설정이 바뀐 서비스만 다시 만듭니다(config hash 비교).
+link: compose/easy-3tier
+visual: scene-compose-up
+requires:
+- compose.running:
+    project: dac-3tier
+    services: 3
+files:
+- path: easy-3tier/.env
+  content: |
+    MESSAGE=DAC 3-Tier v2 (재배포됨)
+actions:
+- id: compose.up
+  args:
+    dir: easy-3tier
+    wait: true
+  label: 재배포 (up)
+open: http://127.0.0.1:8090
+verify:
+- http.get:
+    url: http://127.0.0.1:8090
+    contains: v2
+explain: 로그에서 app만 Recreated 되고 web·db는 Running(그대로)인 것을 확인하세요. 방문 수가 유지된 것은 redis 데이터가 볼륨에 있기 때문입니다.
+manual: cd ~/dac-workspace/easy-3tier && sed -i 's/v1/v2/' .env && docker compose up -d
+learn:
+- compose-model
+refs:
+- compose-env
+- compose-watch
+quiz:
+- q: 환경 변수만 바뀐 서비스에 compose up 하면?
+  options:
+  - 그 컨테이너가 재생성된다
+  - 실행 중 컨테이너에 즉시 반영된다
+  - 아무 일도 없다
+  answer: 0
+  why: 컨테이너 설정은 생성 시 고정됩니다. 바꾸려면 다시 만들어야 합니다.

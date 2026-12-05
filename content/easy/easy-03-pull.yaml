@@ -1,0 +1,40 @@
+id: easy-03-pull
+chapter: 2
+title:
+  ko: 첫 번째 이미지 다운로드
+  en: Pull your first image
+goal:
+  ko: nginx:alpine 이미지를 받고 태그, 다이제스트, 레이어를 확인합니다.
+  en: Pull nginx:alpine.
+about: 이미지는 읽기 전용 레이어의 묶음입니다. pull하면 레이어별로 내려받고 이미 있는 레이어는 건너뜁니다.
+link: images
+visual: scene-pull
+requires:
+- docker.running
+actions:
+- id: image.pull
+  args:
+    image: nginx:alpine
+  label: nginx:alpine 받기
+verify:
+- image.exists: nginx:alpine
+explain: 레이어 진행 막대가 하나씩 Pull complete가 되었죠? 마지막 Digest(sha256:...)는 내용 기반 주소라 같은 태그가 나중에 바뀌어도 digest로는 정확히 같은 이미지를 가리킬 수 있습니다.
+manual: docker pull nginx:alpine && docker image history nginx:alpine
+learn:
+- image-layers
+- tag-digest
+refs:
+- cli-image-pull
+- hub-usage
+reset:
+- id: image.remove
+  args:
+    image: nginx:alpine
+quiz:
+- q: nginx 라고만 쓰면 실제로 받는 이미지는?
+  options:
+  - docker.io/library/nginx:latest
+  - nginx:alpine
+  - 최신 digest 고정 이미지
+  answer: 0
+  why: 레지스트리·namespace·태그를 생략하면 docker.io/library/…:latest 가 기본입니다.
