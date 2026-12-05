@@ -1,0 +1,161 @@
+// Docker Engine API client over the Unix socket (no SDK, so calls can be shown to learners as-is).
+import http from 'node:http';
+import { existsSync } from 'node:fs';
+import { run, sh } from '../lib/exec.ts';
+
+export type EngineState = 'not-installed' | 'stopped' | 'no-permission' | 'ok';
+export class DockerError extends Error {
+  status: number; code: string;
+  constructor(message: string, status = 500, code = 'docker_error') { super(message); this.status = status; this.code = code; }
+}
+
+let socketPath = process.env.DAC_DOCKER_SOCK || '/var/run/docker.sock';
+let contextName = 'default';
+let apiVersion: string | null = null;
+export const conn = () => ({ socketPath, contextName, apiVersion });
+
+/** Follow the current Docker Context (e.g. rootless) when the CLI is available. */
+export async function refreshContext() {
+  if (process.env.DAC_DOCKER_SOCK) return;
+  const host = process.env.DOCKER_HOST || (await sh('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}']));
+  contextName = process.env.DOCKER_CONTEXT || (await sh('docker', ['context', 'show'])) || 'default';
+  if (host.startsWith('unix://')) socketPath = host.slice(7);
+}
+
+interface ReqOpts { query?: Record<string, unknown>; body?: unknown; raw?: boolean; headers?: Record<string, string>; versioned?: boolean; timeoutMs?: number }
+
+function qs(q?: Record<string, unknown>) {
+  if (!q) return '';
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== '') p.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+  const s = p.toString();
+  return s ? '?' + s : '';
+}
+
+export function apiPath(path: string, q?: Record<string, unknown>, versioned = true) {
+  return (versioned && apiVersion ? `/v${apiVersion}` : '') + path + qs(q);
+}
+
+/** Low-level request returning the response stream. */
+export function request(method: string, path: string, o: ReqOpts = {}): Promise<http.IncomingMessage> {
+  return new Promise((resolveP, reject) => {
+    const body = o.body === undefined ? undefined : typeof o.body === 'string' || Buffer.isBuffer(o.body) ? o.body : JSON.stringify(o.body);
+    const req = http.request({
+      socketPath, method, path: apiPath(path, o.query, o.versioned !== false),
+      headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...o.headers },
+      timeout: o.timeoutMs,
+    }, resolveP);
+    req.on('error', (e: NodeJS.ErrnoException) => {
+      if (e.code === 'EACCES') reject(new DockerError('Permission denied on ' + socketPath, 403, 'no_permission'));
+      else if (e.code === 'ENOENT' || e.code === 'ECONNREFUSED') reject(new DockerError('Cannot connect to the Docker daemon at unix://' + socketPath, 503, 'daemon_down'));
+      else reject(new DockerError(e.message, 500));
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    if (body !== undefined) req.write(body);
+    req.end();
+  });
+}
+
+const readAll = (res: http.IncomingMessage) => new Promise<string>((r) => { let s = ''; res.setEncoding('utf8'); res.on('data', (d) => (s += d)); res.on('end', () => r(s)); });
+
+export async function api<T = any>(method: string, path: string, o: ReqOpts = {}): Promise<T> {
+  if (!apiVersion && o.versioned !== false) await negotiate();
+  const res = await request(method, path, o);
+  const text = await readAll(res);
+  if ((res.statusCode ?? 500) >= 400) {
+    let msg = text;
+    try { msg = JSON.parse(text).message ?? text; } catch { /* plain text */ }
+    throw new DockerError(msg.trim(), res.statusCode ?? 500, 'api_' + res.statusCode);
+  }
+  if (!text) return undefined as T;
+  try { return JSON.parse(text); } catch { return text as T; }
+}
+
+/** Unversioned GET /version, then use the daemon's ApiVersion for /v{x}/ paths (no hardcoded latest). */
+export async function negotiate() {
+  const v = await api('GET', '/version', { versioned: false, timeoutMs: 4000 });
+  apiVersion = v.ApiVersion;
+  return v;
+}
+
+export async function engineState(): Promise<{ state: EngineState; detail?: string; version?: any }> {
+  const cli = await run('which', ['docker']);
+  const hasCli = cli.code === 0;
+  try {
+    const v = await negotiate();
+    return { state: 'ok', version: v };
+  } catch (e) {
+    const err = e as DockerError;
+    if (err.code === 'no_permission') return { state: 'no-permission', detail: err.message };
+    if (!hasCli && !existsSync('/usr/bin/dockerd')) return { state: 'not-installed' };
+    return { state: 'stopped', detail: err.message };
+  }
+}
+
+/** JSON-lines stream (pull/push/events/stats) → callback per object. */
+export async function streamJson(method: string, path: string, o: ReqOpts, onObj: (o: any) => void, signal?: AbortSignal) {
+  if (!apiVersion) await negotiate();
+  const res = await request(method, path, o);
+  if ((res.statusCode ?? 500) >= 400) {
+    const t = await readAll(res);
+    let msg = t; try { msg = JSON.parse(t).message; } catch { /* */ }
+    throw new DockerError(msg, res.statusCode ?? 500);
+  }
+  signal?.addEventListener('abort', () => res.destroy());
+  let buf = '';
+  res.setEncoding('utf8');
+  await new Promise<void>((r) => {
+    res.on('data', (d: string) => {
+      buf += d;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (line) try { onObj(JSON.parse(line)); } catch { /* partial */ }
+      }
+    });
+    res.on('end', r); res.on('close', r); res.on('error', () => r());
+  });
+}
+
+/** Demultiplex Docker's 8-byte-header stdout/stderr stream (non-TTY containers). */
+export function demux(onChunk: (s: string, stream: 'out' | 'err') => void) {
+  let buf = Buffer.alloc(0);
+  return (d: Buffer) => {
+    buf = Buffer.concat([buf, d]);
+    while (buf.length >= 8) {
+      const t = buf[0];
+      if (t !== 1 && t !== 2 && t !== 0) { onChunk(buf.toString(), 'out'); buf = Buffer.alloc(0); return; }
+      const len = buf.readUInt32BE(4);
+      if (buf.length < 8 + len) return;
+      onChunk(buf.subarray(8, 8 + len).toString(), t === 2 ? 'err' : 'out');
+      buf = buf.subarray(8 + len);
+    }
+  };
+}
+
+/** Run a command in a container and collect output (docker exec equivalent). */
+export async function execCollect(id: string, cmd: string[], user?: string): Promise<{ code: number; out: string }> {
+  const ex = await api('POST', `/containers/${encodeURIComponent(id)}/exec`, { body: { Cmd: cmd, AttachStdout: true, AttachStderr: true, User: user } });
+  const res = await request('POST', `/exec/${ex.Id}/start`, { body: { Detach: false, Tty: false } });
+  let out = '';
+  const feed = demux((s) => (out += s));
+  await new Promise<void>((r) => { res.on('data', feed); res.on('end', r); res.on('close', r); });
+  const info = await api('GET', `/exec/${ex.Id}/json`);
+  return { code: info.ExitCode ?? 0, out };
+}
+
+/** Hijacked exec session for the xterm terminal. */
+export async function execHijack(id: string, cmd: string[], cols: number, rows: number) {
+  if (!apiVersion) await negotiate();
+  const ex = await api('POST', `/containers/${encodeURIComponent(id)}/exec`, {
+    body: { Cmd: cmd, AttachStdin: true, AttachStdout: true, AttachStderr: true, Tty: true, ConsoleSize: [rows, cols] },
+  });
+  return new Promise<{ socket: import('node:net').Socket; execId: string }>((resolveP, reject) => {
+    const body = JSON.stringify({ Detach: false, Tty: true, ConsoleSize: [rows, cols] });
+    const req = http.request({ socketPath, method: 'POST', path: apiPath(`/exec/${ex.Id}/start`), headers: { 'Content-Type': 'application/json', Connection: 'Upgrade', Upgrade: 'tcp', 'Content-Length': Buffer.byteLength(body) } });
+    req.on('upgrade', (_res, socket, head) => { if (head?.length) socket.unshift(head); resolveP({ socket, execId: ex.Id }); });
+    req.on('response', async (res) => reject(new DockerError(await readAll(res), res.statusCode ?? 500)));
+    req.on('error', reject);
+    req.end(body);
+  });
+}

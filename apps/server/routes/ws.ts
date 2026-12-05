@@ -1,0 +1,65 @@
+// WebSocket relays: job progress, container logs/stats, Docker events, interactive exec.
+import type { FastifyInstance } from 'fastify';
+import type { WebSocket } from 'ws';
+import { request, demux, execHijack, api, streamJson } from '../adapters/docker.ts';
+import { subscribe, getJob } from '../lib/jobs.ts';
+
+const send = (ws: WebSocket, o: unknown) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
+
+export async function wsRoutes(app: FastifyInstance) {
+  app.get('/jobs/:id', { websocket: true }, (ws, req) => {
+    const id = (req.params as any).id;
+    const unsub = subscribe(id, (ev) => send(ws, ev));
+    if (!unsub) { const j: any = getJob(id); send(ws, { type: 'snapshot', log: j?.log ?? '', steps: [] }); send(ws, { type: 'end', status: j?.status, exitCode: j?.exit_code, error: j?.error }); return; }
+    ws.on('close', unsub);
+  });
+
+  app.get('/logs/:id', { websocket: true }, async (ws, req) => {
+    const id = (req.params as any).id; const q = req.query as any;
+    try {
+      const info = await api('GET', `/containers/${encodeURIComponent(id)}/json`);
+      const res = await request('GET', `/containers/${encodeURIComponent(id)}/logs`, { query: { stdout: 1, stderr: 1, follow: 1, tail: q.tail ?? 200, timestamps: q.timestamps ? 1 : 0, since: q.since } });
+      const feed = info.Config.Tty ? (d: Buffer) => send(ws, { s: 'out', d: d.toString() }) : demux((d, s) => send(ws, { s, d }));
+      res.on('data', feed);
+      res.on('end', () => send(ws, { end: true }));
+      ws.on('close', () => res.destroy());
+    } catch (e) { send(ws, { error: (e as Error).message }); ws.close(); }
+  });
+
+  app.get('/stats/:id', { websocket: true }, (ws, req) => {
+    const id = (req.params as any).id;
+    const ac = new AbortController();
+    ws.on('close', () => ac.abort());
+    streamJson('GET', `/containers/${encodeURIComponent(id)}/stats`, { query: { stream: 1 } }, (s) => {
+      const cpuDelta = s.cpu_stats.cpu_usage.total_usage - (s.precpu_stats.cpu_usage?.total_usage ?? 0);
+      const sysDelta = s.cpu_stats.system_cpu_usage - (s.precpu_stats.system_cpu_usage ?? 0);
+      const cpus = s.cpu_stats.online_cpus || 1;
+      const cache = s.memory_stats.stats?.inactive_file ?? 0;
+      const net = Object.values(s.networks ?? {}).reduce((a: any, n: any) => ({ rx: a.rx + n.rx_bytes, tx: a.tx + n.tx_bytes }), { rx: 0, tx: 0 });
+      const blk = (s.blkio_stats?.io_service_bytes_recursive ?? []).reduce((a: any, b: any) => ({ r: a.r + (b.op?.toLowerCase() === 'read' ? b.value : 0), w: a.w + (b.op?.toLowerCase() === 'write' ? b.value : 0) }), { r: 0, w: 0 });
+      send(ws, { t: Date.now(), cpu: sysDelta > 0 ? (cpuDelta / sysDelta) * cpus * 100 : 0, mem: (s.memory_stats.usage ?? 0) - cache, limit: s.memory_stats.limit, pids: s.pids_stats?.current, net, blk });
+    }, ac.signal).catch((e) => send(ws, { error: e.message }));
+  });
+
+  app.get('/events', { websocket: true }, (ws) => {
+    const ac = new AbortController();
+    ws.on('close', () => ac.abort());
+    streamJson('GET', '/events', { query: { since: Math.floor(Date.now() / 1000) - 600 } }, (e) => send(ws, e), ac.signal).catch((e) => send(ws, { error: e.message }));
+  });
+
+  app.get('/exec/:id', { websocket: true }, async (ws, req) => {
+    const id = (req.params as any).id; const q = req.query as any;
+    const shell = q.shell === 'bash' ? ['bash'] : q.shell === 'sh' ? ['sh'] : ['sh', '-c', 'command -v bash >/dev/null && exec bash || exec sh'];
+    try {
+      const { socket, execId } = await execHijack(id, shell, +q.cols || 80, +q.rows || 24);
+      socket.on('data', (d: Buffer) => ws.readyState === 1 && ws.send(d.toString('utf8')));
+      socket.on('close', () => { send(ws, { exit: true }); ws.close(); });
+      ws.on('message', (m: Buffer) => {
+        const s = m.toString();
+        if (s.startsWith('\x00resize:')) { const [c, r] = s.slice(8).split('x'); api('POST', `/exec/${execId}/resize`, { query: { h: r, w: c } }).catch(() => {}); return; }
+        socket.write(s);
+      });
+      ws.on('close', () => socket.destroy());
+    } catch (e) { ws.send(`\r\n[DAC] ${(e as Error).message}\r\n`); ws.close(); }
+  });
+}

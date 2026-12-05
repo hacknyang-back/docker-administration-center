@@ -1,0 +1,78 @@
+// Easy Center verification: judged from real Docker/host state, never from "button was clicked".
+import { existsSync } from 'node:fs';
+import { api, engineState, execCollect } from '../adapters/docker.ts';
+import { diagnostics } from '../adapters/system.ts';
+import { sh } from './exec.ts';
+import { WORKSPACE } from './store.ts';
+import { join } from 'node:path';
+
+export interface Cond { [k: string]: any }
+export interface CondResult { cond: string; ok: boolean; detail?: string }
+
+const imgExists = async (ref: string) => {
+  try { await api('GET', `/images/${encodeURIComponent(ref.includes(':') || ref.includes('@') ? ref : ref + ':latest')}/json`); return true; } catch { return false; }
+};
+const ctr = async (name: string) => { try { return await api('GET', `/containers/${encodeURIComponent(name)}/json`); } catch { return null; } };
+
+export async function httpCheck(url: string, timeoutMs = 4000) {
+  const u = new URL(url);
+  if (!['127.0.0.1', 'localhost'].includes(u.hostname)) throw new Error('only localhost URLs');
+  const t0 = Date.now();
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    const body = (await r.text()).slice(0, 4000);
+    return { ok: true, status: r.status, ms: Date.now() - t0, body, headers: Object.fromEntries(r.headers) };
+  } catch (e) { return { ok: false, status: 0, ms: Date.now() - t0, body: String((e as Error).cause ?? e), headers: {} }; }
+}
+
+export async function evalCond(c: Cond): Promise<CondResult> {
+  const [k, v] = Object.entries(c)[0] ?? ['', ''];
+  const key = typeof c === 'string' ? c : k;
+  const val = typeof c === 'string' ? undefined : v;
+  const R = (ok: boolean, detail?: string): CondResult => ({ cond: typeof c === 'string' ? c : `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`, ok, detail });
+  switch (key) {
+    case 'docker.installed': return R(!!(await sh('which', ['docker'])));
+    case 'docker.running': { const s = await engineState(); return R(s.state === 'ok', s.state); }
+    case 'docker.access': { const s = await engineState(); return R(s.state === 'ok', s.state); }
+    case 'docker.group': { const d = await diagnostics(); return R(d.group.member, d.group.member ? 'member' : 'not member'); }
+    case 'system.checked': return R(true);
+    case 'image.exists': return R(await imgExists(val));
+    case 'image.absent': return R(!(await imgExists(val)));
+    case 'container.exists': return R(!!(await ctr(val)));
+    case 'container.absent': return R(!(await ctr(val)));
+    case 'container.running': { const i = await ctr(val); return R(!!i?.State?.Running, i?.State?.Status ?? 'missing'); }
+    case 'container.status': { const i = await ctr(val.name); return R(i?.State?.Status === val.status, i?.State?.Status ?? 'missing'); }
+    case 'container.restartPolicy': { const i = await ctr(val.name); return R(i?.HostConfig?.RestartPolicy?.Name === val.policy, i?.HostConfig?.RestartPolicy?.Name); }
+    case 'container.mount': { const i = await ctr(val.name); return R(!!i?.Mounts?.some((m: any) => m.Name === val.volume || m.Source === val.source), (i?.Mounts ?? []).map((m: any) => m.Name ?? m.Source).join(',')); }
+    case 'container.network': { const i = await ctr(val.name); return R(!!i?.NetworkSettings?.Networks?.[val.network]); }
+    case 'container.health': { const i = await ctr(val.name); return R(i?.State?.Health?.Status === (val.status ?? 'healthy'), i?.State?.Health?.Status); }
+    case 'container.exec': {
+      const i = await ctr(val.name); if (!i?.State?.Running) return R(false, 'not running');
+      const r = await execCollect(val.name, ['sh', '-c', val.cmd]);
+      return R(r.code === 0 && (!val.contains || r.out.includes(val.contains)), r.out.slice(0, 200));
+    }
+    case 'http.get': {
+      const r = await httpCheck(val.url);
+      return R(r.ok && r.status === (val.expectStatus ?? 200) && (!val.contains || r.body.includes(val.contains)), `HTTP ${r.status}`);
+    }
+    case 'volume.exists': { try { await api('GET', `/volumes/${encodeURIComponent(val)}`); return R(true); } catch { return R(false); } }
+    case 'network.exists': { try { await api('GET', `/networks/${encodeURIComponent(val)}`); return R(true); } catch { return R(false); } }
+    case 'file.exists': return R(existsSync(join(WORKSPACE, val)));
+    case 'compose.running': {
+      const cs = await api('GET', '/containers/json', { query: { filters: { label: [`com.docker.compose.project=${val.project ?? val}`] } } });
+      const min = val.services ?? 1;
+      return R(cs.length >= min, `${cs.length} running`);
+    }
+    case 'registry.has': {
+      const r = await httpCheck(`http://127.0.0.1:${val.port ?? 5000}/v2/_catalog`);
+      return R(r.ok && r.body.includes(val.repo), r.body.slice(0, 120));
+    }
+    default: return R(false, 'unknown condition ' + key);
+  }
+}
+
+export async function evalAll(conds: Cond[] = []) {
+  const out: CondResult[] = [];
+  for (const c of conds) { try { out.push(await evalCond(c)); } catch (e) { out.push({ cond: JSON.stringify(c), ok: false, detail: (e as Error).message }); } }
+  return { ok: out.every((r) => r.ok), results: out };
+}

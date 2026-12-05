@@ -1,0 +1,37 @@
+// App data (SQLite + token) under XDG data dir; workspace under ~/dac-workspace.
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync, existsSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { randomBytes } from 'node:crypto';
+
+export const ROOT = resolve(import.meta.dirname, '../../..');
+export const DATA_DIR = process.env.DAC_DATA_DIR || join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'dac');
+export const WORKSPACE = process.env.DAC_WORKSPACE || join(homedir(), 'dac-workspace');
+mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+mkdirSync(WORKSPACE, { recursive: true });
+
+// Token persists across restarts so the browser cookie survives a `sg docker` relaunch.
+const tokenFile = join(DATA_DIR, 'token');
+if (!existsSync(tokenFile)) { writeFileSync(tokenFile, randomBytes(24).toString('hex')); chmodSync(tokenFile, 0o600); }
+export const TOKEN = readFileSync(tokenFile, 'utf8').trim();
+
+export const db = new DatabaseSync(process.env.DAC_DB || join(DATA_DIR, 'dac.db'));
+db.exec(`
+create table if not exists jobs(
+  id text primary key, action text, title text, status text, privilege text, risk text,
+  cli text, api text, args text, log text default '', exit_code integer, error text,
+  started_at integer, ended_at integer);
+create table if not exists settings(key text primary key, value text);
+create table if not exists progress(step text primary key, status text, updated_at integer, data text);
+`);
+// Jobs that were running when the server died are "interrupted", not "running".
+db.prepare(`update jobs set status='interrupted' where status in ('running','queued')`).run();
+
+export function getSetting<T>(key: string, fallback: T): T {
+  const row = db.prepare('select value from settings where key=?').get(key) as { value: string } | undefined;
+  return row ? JSON.parse(row.value) : fallback;
+}
+export function setSetting(key: string, value: unknown) {
+  db.prepare('insert into settings(key,value) values(?,?) on conflict(key) do update set value=excluded.value').run(key, JSON.stringify(value));
+}
