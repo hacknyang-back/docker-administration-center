@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Lock, ShieldAlert, Terminal, X, Square, CheckCircle2, XCircle, Loader2, LifeBuoy } from 'lucide-react';
 import { ACTIONS, type A } from '../../../../packages/actions/registry';
-import { post, useWs, ApiError } from '../lib/api';
+import { get, post, useWs, ApiError } from '../lib/api';
 import { toast, jobDrawer, statusStore, go } from '../lib/state';
 import { L } from '../lib/i18n';
 import { Badge, Cmd, Dialog, Callout } from './ui';
@@ -141,3 +141,14 @@ export function HelpLink({ id, children }: { id: string; children: ReactNode }) 
 }
 
 export { ShieldAlert };
+
+/** Resolve when a background job ends (used by guided flows that chain actions). */
+export async function waitJob(jobId: string, timeoutMs = 15 * 60_000) {
+  const t0 = Date.now();
+  for (;;) {
+    const j = await get<any>(`/jobs/${jobId}`);
+    if (j.status && !['running', 'queued'].includes(j.status)) { if (j.status !== 'success') throw new Error(j.error || `job ${j.status}`); return j; }
+    if (Date.now() - t0 > timeoutMs) throw new Error('timeout');
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
