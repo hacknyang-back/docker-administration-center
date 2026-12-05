@@ -51,7 +51,7 @@ function Detail({ t }: { t: Trouble }) {
         <Card title="2. 확인 명령">
           {t.checks.map((c, i) => (
             <div key={i} className="mb">
-              <div className="row"><b className="small">{c.label}</b><span className="spacer" />{c.action && ACTIONS[c.action] && <button className="btn sm" onClick={async () => { try { const r = await runAction(c.action!, {}, { quiet: true }); setOut({ ...out, [i]: typeof r === 'string' ? r : r?.out ?? JSON.stringify(r, null, 2) }); } catch (e) { setOut({ ...out, [i]: (e as Error).message }); } }}><Play />DAC에서 실행</button>}</div>
+              <div className="row"><b className="small">{c.label}</b><span className="spacer" />{c.action && ACTIONS[c.action] && <button className="btn sm" onClick={async () => { try { const r = await runAction(c.action!, {}, { quiet: true }); setOut({ ...out, [i]: typeof r === 'string' ? r : r?.stdout ?? r?.out ?? JSON.stringify(r, null, 2) }); } catch (e) { setOut({ ...out, [i]: (e as Error).message }); } }}><Play />DAC에서 실행</button>}</div>
               <Cmd cmd={c.cmd} />
               {out[i] && <LogBox text={out[i]} max={240} />}
             </div>))}

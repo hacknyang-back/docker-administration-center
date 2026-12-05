@@ -118,6 +118,17 @@ export async function apiRoutes(app: FastifyInstance) {
     try { data = t.startsWith('[') || t.startsWith('{') ? JSON.parse(t) : t.split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return l; } }); } catch { /* text */ }
     return { cmd: 'docker ' + args.join(' '), code: r.code, data, stderr: r.stderr };
   });
+  // --format / --filter playground: fixed list commands only; template and filters are argv items (no shell).
+  const FORMAT_CMDS: Record<string, string[]> = { ps: ['ps', '-a'], images: ['images'], networks: ['network', 'ls'], volumes: ['volume', 'ls'] };
+  app.post('/cli-format', async (req) => {
+    const { cmd, format, filters } = (req.body ?? {}) as { cmd?: string; format?: string; filters?: string[] };
+    const base = FORMAT_CMDS[cmd ?? ''];
+    if (!base || typeof format !== 'string' || format.length > 300 || !Array.isArray(filters ?? []) || (filters ?? []).some((f) => typeof f !== 'string' || !/^[\w.-]+=[^\s]{0,120}$/.test(f)))
+      throw Object.assign(new Error('bad request'), { statusCode: 400 });
+    const args = [...base, ...(filters ?? []).flatMap((f) => ['--filter', f]), ...(format ? ['--format', format] : [])];
+    const r = await dockerCli(args, undefined, { allowFail: true });
+    return { cmd: 'docker ' + args.map((a) => (/[\s{}"'|]/.test(a) ? `'${a.replace(/'/g, `'\\''`)}'` : a)).join(' '), code: r.code, stdout: r.stdout.slice(0, 20000), stderr: r.stderr.slice(0, 4000) };
+  });
   app.get('/images/:ref/manifest', async (req) => {
     const ref = (req.params as any).ref;
     if (!/^[\w./:@-]+$/.test(ref)) throw Object.assign(new Error('bad ref'), { statusCode: 400 });

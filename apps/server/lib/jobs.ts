@@ -10,7 +10,7 @@ export interface StepEvent { id: string; status: 'pending' | 'running' | 'succes
 type Listener = (ev: unknown) => void;
 const live = new Map<string, { listeners: Set<Listener>; buf: string; steps: Record<string, StepEvent>; abort: AbortController }>();
 
-const SECRET_RE = /((?:password|passwd|token|secret|PASSWORD|TOKEN|SECRET)[A-Z_]*\s*[=:]\s*)\S+/g;
+const SECRET_RE = /((?:password|passwd|token|secret|PASSWORD|TOKEN|SECRET)[A-Z_]*"?\s*[=:]\s*"?)[^\s",]+/g;
 export const mask = (s: string) => s.replace(SECRET_RE, '$1••••••');
 
 export function startJob<T>(meta: JobMeta, fn: (ctx: JobCtx) => Promise<T>): { id: string; done: Promise<T> } {
