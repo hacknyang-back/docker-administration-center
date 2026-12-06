@@ -309,7 +309,7 @@ export async function apiRoutes(app: FastifyInstance) {
   });
 
   // ── Settings
-  app.get('/settings', async () => ({ lang: getSetting('lang', 'ko'), theme: getSetting('theme', 'system'), port: getSetting('port', 7480), host: getSetting('host', '127.0.0.1'), workspace: WORKSPACE, helper: await helperMode() }));
+  app.get('/settings', async () => ({ lang: getSetting('lang', 'ko'), theme: getSetting('theme', 'system'), port: getSetting('port', 8002), host: getSetting('host', '127.0.0.1'), workspace: WORKSPACE, helper: await helperMode() }));
   app.put('/settings', async (req) => {
     const b = req.body as Record<string, unknown>;
     for (const k of ['lang', 'theme', 'port', 'host']) if (k in b) setSetting(k, b[k]);

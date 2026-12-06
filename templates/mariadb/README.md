@@ -6,9 +6,12 @@
 
 ```bash
 cd ~/dac-workspace/mariadb
+(umask 077; set -o noclobber; openssl rand -hex 24 > db_root_password.txt)
 docker compose up -d --wait
 docker compose ps
 ```
+
+첫 실행에만 비밀 파일을 생성합니다. 파일이 이미 있으면 기존 비밀번호를 유지하고 다음 명령으로 넘어갑니다. 이 파일은 Git에 커밋하지 않습니다.
 
 ## 해 볼 것
 

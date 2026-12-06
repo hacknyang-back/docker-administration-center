@@ -3,7 +3,7 @@
 ## 1. 실행 구조
 
 ```
-브라우저 ──HTTP/WS (127.0.0.1:7480, 토큰 쿠키)──▶ DAC 서버 (Node.js, Fastify, 일반 사용자)
+브라우저 ──HTTP/WS (127.0.0.1:8002, 토큰 쿠키)──▶ DAC 서버 (Node.js, Fastify, 일반 사용자)
                                                    ├─ Docker Adapter ──Unix socket──▶ /var/run/docker.sock ─▶ dockerd ─▶ containerd/runc
                                                    │     (Engine API, 버전 협상 /version → /v1.xx/)
                                                    ├─ docker CLI (compose, buildx, login --password-stdin, context 등 API에 없는 것)
@@ -19,7 +19,7 @@
 
 | 위협 | 대응 |
 |---|---|
-| 같은 네트워크의 다른 기기 | `127.0.0.1`에만 바인딩. 원격 노출 옵션 없음 |
+| 같은 네트워크의 다른 기기 | 기본값은 `127.0.0.1` 바인딩. VM 밖에서 접속할 때는 [SSH 포트 전달](STUDENT_INSTALL_KO.md)을 사용 |
 | 다른 사이트의 CSRF / DNS rebinding | Host 헤더 = 127.0.0.1/localhost 만, 교차 Origin 거부, `SameSite=Strict` HttpOnly 토큰 쿠키 |
 | 같은 VM의 다른 로컬 사용자 | 토큰 파일 0600 (`~/.local/share/dac/token`) |
 | root 권한 남용 | 웹에는 임의 셸 없음. root 작업은 `privileged/dac-helper.sh`의 **고정 작업 ID**와 형식이 정해진 인자만 |

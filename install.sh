@@ -3,7 +3,7 @@
 # Docker itself is NOT installed here: do that inside DAC → Installation Center.
 set -euo pipefail
 cd "$(dirname "$0")"
-NODE_MIN=22
+NODE_MIN=22.18
 say() { printf '\033[1;34m[DAC]\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m[DAC]\033[0m %s\n' "$*" >&2; exit 1; }
 
@@ -15,9 +15,11 @@ command -v curl >/dev/null || die "curl이 필요합니다: sudo apt install -y 
 
 # Node.js: use existing if new enough, else install LTS with nvm into ~/.nvm (no sudo needed)
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-node_major() { node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0; }
-if [ "$(node_major)" -lt "$NODE_MIN" ]; then
+if [ -s "$NVM_DIR/nvm.sh" ]; then . "$NVM_DIR/nvm.sh"; fi
+node_supported() {
+  node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 22 || (major === 22 && minor >= 18) ? 0 : 1)' 2>/dev/null
+}
+if ! node_supported; then
   say "Node.js ${NODE_MIN}+ 가 없어 nvm으로 LTS를 설치합니다 (~/.nvm)"
   if [ ! -s "$NVM_DIR/nvm.sh" ]; then
     curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
@@ -27,7 +29,7 @@ if [ "$(node_major)" -lt "$NODE_MIN" ]; then
   nvm alias default 'lts/*'
 fi
 say "Node.js $(node -v), npm $(npm -v)"
-node -e 'require("node:sqlite")' 2>/dev/null || die "이 Node.js에는 node:sqlite가 없습니다. Node 22.13 이상(권장: LTS)으로 업데이트하세요."
+node -e 'require("node:sqlite")' 2>/dev/null || die "이 Node.js에는 node:sqlite가 없습니다. Node 22.18 이상(권장: LTS)으로 업데이트하세요."
 
 say "의존성 설치 (npm ci)"
 npm ci --no-audit --no-fund --loglevel=error

@@ -3,13 +3,14 @@ import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fastifyWs from '@fastify/websocket';
 import { existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { ROOT, TOKEN, getSetting } from './lib/store.ts';
 import { apiRoutes } from './routes/api.ts';
 import { wsRoutes } from './routes/ws.ts';
 import { refreshContext } from './adapters/docker.ts';
 
-const PORT = +(process.env.DAC_PORT || getSetting('port', 7480));
+const PORT = +(process.env.DAC_PORT || getSetting('port', 8002));
 const HOST = process.env.DAC_HOST || getSetting('host', '127.0.0.1');
 const DEV = !!process.env.DAC_DEV;
 const allowedHosts = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`, ...(DEV ? ['127.0.0.1:5173', 'localhost:5173'] : []), ...(HOST !== '127.0.0.1' ? [`${HOST}:${PORT}`] : [])]);
@@ -56,10 +57,16 @@ export async function build() {
 }
 
 if (import.meta.main) {
+  if (!Number.isInteger(PORT) || PORT < 1024 || PORT > 65535) throw new Error("DAC 포트는 1024~65535 사이의 정수여야 합니다.");
   await refreshContext().catch(() => {});
   const app = await build();
   await app.listen({ port: PORT, host: HOST });
   if (HOST !== '127.0.0.1') console.warn(`⚠ DAC is bound to ${HOST}. Anyone who can reach it controls Docker (= root).`);
   const url = `http://127.0.0.1:${PORT}/?token=${TOKEN}`;
-  console.log(`\n  Docker Administration Center\n  ${url}\n`);
+  console.log(`\n  Docker Administration Center\n  관리자 접속 주소 (토큰 포함): ${url}\n`);
+  if (process.env.DAC_OPEN_BROWSER === '1' && (process.env.DISPLAY || process.env.WAYLAND_DISPLAY)) {
+    const browser = spawn('xdg-open', [url], { detached: true, stdio: 'ignore' });
+    browser.on('error', () => {});
+    browser.unref();
+  }
 }

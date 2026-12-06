@@ -23,7 +23,7 @@ export default function SettingsPage() {
         </Card>
         <Card title="연결">
           <KV rows={[['주소', <code>127.0.0.1 (고정 — 외부 접속 불가)</code>], ['포트', <code>{data?.port}</code>], ['작업 폴더', <code>{data?.workspace}</code>], ['데이터', <code>{meta?.dataDir}</code>]]} />
-          <div className="row mt"><input className="input mono" style={{ width: 120 }} placeholder={String(data?.port ?? 7480)} value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ''))} />
+          <div className="row mt"><input className="input mono" style={{ width: 120 }} placeholder={String(data?.port ?? 8002)} value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ''))} />
             <button className="btn" disabled={!port || +port < 1024 || +port > 65535} onClick={async () => { await put('/settings', { port: +port }); toast('ok', `포트 ${port} 저장 — DAC를 다시 시작하면 적용됩니다`); reload(); }}>포트 변경</button></div>
           <p className="small muted">보안을 위해 DAC는 항상 127.0.0.1에만 열리고, 접속 토큰과 Origin 검사를 사용합니다.</p>
         </Card>

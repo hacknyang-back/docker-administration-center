@@ -12,7 +12,7 @@ const widths = arg('widths', '1920,1440,1366,1280').split(',').map(Number);
 const themes = arg('themes', 'light,dark').split(',');
 const langs = arg('langs', 'ko').split(',');
 const out = arg('out', 'tests/e2e/screens');
-const base = arg('base', 'http://127.0.0.1:7480');
+const base = arg('base', `http://127.0.0.1:${process.env.DAC_PORT || 8002}`);
 const token = readFileSync(join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'dac/token'), 'utf8').trim();
 mkdirSync(out, { recursive: true });
 
