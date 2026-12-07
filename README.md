@@ -61,7 +61,7 @@ DAC는 Ubuntu VM 한 대의 Docker를 브라우저에서 관리하는 콘솔입�
 
 ### 운영 · 한눈에 보는 Docker
 
-<a href="docs/screenshots/dashboard.webp"><img src="docs/screenshots/dashboard.webp" alt="대시보드. 시스템 정보, 실행 중 컨테이너·이미지·볼륨·네트워크 수, Docker 디스크 사용량과 실시간 이벤트" width="100%"></a>
+<a href="docs/screenshots/dashboard-light.webp"><img src="docs/screenshots/dashboard-light.webp" alt="대시보드. 시스템 정보, 실행 중 컨테이너·이미지·볼륨·네트워크 수, Docker 디스크 사용량과 실시간 이벤트" width="100%"></a>
 <sub><b>대시보드</b> · 시스템 자원과 Docker 리소스, <code>GET /system/df</code> 디스크 사용량, 실시간 이벤트</sub>
 
 <table>
@@ -81,7 +81,7 @@ DAC는 Ubuntu VM 한 대의 Docker를 브라우저에서 관리하는 콘솔입�
 
 ### 개발 · Compose와 Dockerfile
 
-<a href="docs/screenshots/compose.webp"><img src="docs/screenshots/compose.webp" alt="Compose Studio. 3-Tier 템플릿의 compose.yaml 편집기와 front/back 네트워크 서비스 구성도" width="100%"></a>
+<a href="docs/screenshots/compose-studio.webp"><img src="docs/screenshots/compose-studio.webp" alt="Compose Studio. 3-Tier 템플릿의 compose.yaml 편집기와 front/back 네트워크 서비스 구성도" width="100%"></a>
 <sub><b>Compose Studio</b> · 3-Tier 템플릿의 YAML과 서비스 구성도. 곡선 화살표는 <code>depends_on</code>, 테두리 색은 실제 상태입니다.</sub>
 
 <table>
@@ -99,12 +99,12 @@ DAC는 Ubuntu VM 한 대의 Docker를 브라우저에서 관리하는 콘솔입�
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="docs/screenshots/easy.webp"><img src="docs/screenshots/easy.webp" alt="Easy Center 20단계 실습" width="100%"></a><br><b>Easy Center</b><br><sub>설치부터 3-Tier 배포까지 20단계 안내형 실습</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/easy-center.webp"><img src="docs/screenshots/easy-center.webp" alt="Easy Center 20단계 실습" width="100%"></a><br><b>Easy Center</b><br><sub>설치부터 3-Tier 배포까지 20단계 안내형 실습</sub></td>
 <td width="50%" valign="top"><a href="docs/screenshots/learn.webp"><img src="docs/screenshots/learn.webp" alt="Learning Center 모듈 목록" width="100%"></a><br><b>Learning Center</b><br><sub>Docker 원리 39개 모듈, 학습 지도, 용어집</sub></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="docs/screenshots/learn-module.webp"><img src="docs/screenshots/learn-module.webp" alt="Docker 아키텍처 학습 모듈의 단계별 개념도" width="100%"></a><br><b>학습 모듈</b><br><sub>단계별 개념도, 관련 실습과 공식 레퍼런스</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/architecture.webp"><img src="docs/screenshots/architecture.webp" alt="Docker 아키텍처 개념도" width="100%"></a><br><b>아키텍처</b><br><sub>CLI → dockerd → containerd → runc → 커널</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/architecture-concept.webp"><img src="docs/screenshots/architecture-concept.webp" alt="Docker 아키텍처 개념도" width="100%"></a><br><b>아키텍처</b><br><sub>CLI → dockerd → containerd → runc → 커널</sub></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="docs/screenshots/install.webp"><img src="docs/screenshots/install.webp" alt="설치 센터의 사전 환경 점검" width="100%"></a><br><b>설치 센터</b><br><sub>사전 점검과 Docker 공식 APT 저장소 설치 단계</sub></td>
