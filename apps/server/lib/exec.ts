@@ -16,6 +16,9 @@ export function run(cmd: string, args: string[], o: RunOpts = {}): Promise<RunRe
     p.stderr.on('data', (d) => { const s = d.toString(); stderr += s; o.onData?.(s, 'err'); });
     p.on('error', (e: NodeJS.ErrnoException) => { if (t) clearTimeout(t); resolveP({ code: e.code === 'ENOENT' ? 127 : 1, stdout, stderr: stderr + String(e.message) }); });
     p.on('close', (code) => { if (t) clearTimeout(t); resolveP({ code: code ?? 1, stdout, stderr }); });
+    // a child that exits before reading stdin (sudo refusing early, `docker login` with a bad flag) makes this write EPIPE;
+    // unhandled, that error would kill DAC. The exit code above already reports the failure.
+    p.stdin.on('error', () => {});
     if (o.input !== undefined) p.stdin.end(o.input); else p.stdin.end();
   });
 }

@@ -5,7 +5,7 @@ const ko = {
   'grp.start': '시작', 'grp.understand': '이해', 'grp.operate': '운영', 'grp.develop': '개발', 'grp.observe': '관측', 'grp.manage': '관리', 'grp.learn': '학습', 'grp.etc': '기타',
   'nav.dashboard': '대시보드', 'nav.install': '설치 센터', 'nav.easy': 'Easy Center', 'nav.architecture': '아키텍처', 'nav.containers': '컨테이너', 'nav.images': '이미지', 'nav.networks': '네트워크', 'nav.volumes': '볼륨', 'nav.registry': '레지스트리',
   'nav.dockerfile': 'Dockerfile Studio', 'nav.build': 'Build Center', 'nav.compose': 'Compose Studio', 'nav.templates': '프로젝트 템플릿', 'nav.terminal': '터미널 & 로그', 'nav.monitoring': '모니터링', 'nav.troubleshooting': '트러블슈팅',
-  'nav.engine': 'Engine & Security', 'nav.learn': 'Learning Center', 'nav.history': '작업 기록', 'nav.settings': '설정', 'nav.about': '정보',
+  'nav.engine': 'Engine & Security', 'nav.learn': 'Learning Center', 'nav.history': '작업 기록', 'nav.settings': '설정', 'nav.trust': '보안 검증', 'nav.about': '정보',
   'st.notInstalled': 'Docker 미설치', 'st.stopped': 'Daemon 중지', 'st.noPerm': 'socket 권한 없음', 'st.ok': 'Engine 실행 중',
   'c.run': '실행', 'c.cancel': '취소', 'c.confirm': '확인', 'c.close': '닫기', 'c.copy': '복사', 'c.copied': '복사됨', 'c.refresh': '새로 고침', 'c.create': '생성', 'c.delete': '삭제', 'c.save': '저장', 'c.search': '검색', 'c.learnHere': '이 화면에서 배우기',
   'c.concept': '개념도', 'c.real': '실제 환경', 'c.cmd': '실행 명령', 'c.next': '다음', 'c.prev': '이전', 'c.play': '재생', 'c.pause': '일시정지', 'c.loading': '불러오는 중…', 'c.none': '항목 없음', 'c.details': '상세', 'c.verify': '검증',
@@ -39,13 +39,14 @@ const ko = {
   'pt.learn': 'Learning Center', 'pd.learn': 'Docker 공식 문서를 바탕으로 한 개념 모듈. 짧은 설명 + 그림 + 직접 해 보는 명령으로 구성됩니다.',
   'pt.history': '작업 기록', 'pd.history': 'DAC가 실행한 모든 작업과 실제 명령, 결과. 비밀번호와 토큰은 기록 전에 가려집니다.',
   'pt.settings': '설정', 'pd.settings': '화면, 연결, 권한 처리 방식.',
+  'pt.trust': '보안 검증 현황', 'pd.trust': 'DAC 자체를 어떤 도구로 검사했고 무엇을 고쳤는지, 그리고 무엇을 아직 검증하지 못했는지 보여 줍니다. 홍보 배지가 아니라 검증 기록입니다.',
 };
 type Key = keyof typeof ko;
 const en: Record<Key, string> = {
   'grp.start': 'Start', 'grp.understand': 'Understand', 'grp.operate': 'Operate', 'grp.develop': 'Develop', 'grp.observe': 'Observe', 'grp.manage': 'Manage', 'grp.learn': 'Learn', 'grp.etc': 'More',
   'nav.dashboard': 'Dashboard', 'nav.install': 'Installation Center', 'nav.easy': 'Easy Center', 'nav.architecture': 'Architecture', 'nav.containers': 'Containers', 'nav.images': 'Images', 'nav.networks': 'Networks', 'nav.volumes': 'Volumes', 'nav.registry': 'Registry',
   'nav.dockerfile': 'Dockerfile Studio', 'nav.build': 'Build Center', 'nav.compose': 'Compose Studio', 'nav.templates': 'Project Templates', 'nav.terminal': 'Terminal & Logs', 'nav.monitoring': 'Monitoring', 'nav.troubleshooting': 'Troubleshooting',
-  'nav.engine': 'Engine & Security', 'nav.learn': 'Learning Center', 'nav.history': 'History', 'nav.settings': 'Settings', 'nav.about': 'About',
+  'nav.engine': 'Engine & Security', 'nav.learn': 'Learning Center', 'nav.history': 'History', 'nav.settings': 'Settings', 'nav.trust': 'Security & Trust', 'nav.about': 'About',
   'st.notInstalled': 'Docker not installed', 'st.stopped': 'Daemon stopped', 'st.noPerm': 'No socket permission', 'st.ok': 'Engine running',
   'c.run': 'Run', 'c.cancel': 'Cancel', 'c.confirm': 'Confirm', 'c.close': 'Close', 'c.copy': 'Copy', 'c.copied': 'Copied', 'c.refresh': 'Refresh', 'c.create': 'Create', 'c.delete': 'Delete', 'c.save': 'Save', 'c.search': 'Search', 'c.learnHere': 'Learn on this screen',
   'c.concept': 'Concept', 'c.real': 'Live', 'c.cmd': 'Command', 'c.next': 'Next', 'c.prev': 'Prev', 'c.play': 'Play', 'c.pause': 'Pause', 'c.loading': 'Loading…', 'c.none': 'Nothing here', 'c.details': 'Details', 'c.verify': 'Verify',
@@ -79,6 +80,7 @@ const en: Record<Key, string> = {
   'pt.learn': 'Learning Center', 'pd.learn': "Concept modules based on Docker's official docs: a short explanation, a diagram and commands to try.",
   'pt.history': 'History', 'pd.history': 'Every action DAC ran, with the real command and result. Passwords and tokens are masked before they are stored.',
   'pt.settings': 'Settings', 'pd.settings': 'Display, connection and privilege handling.',
+  'pt.trust': 'Security & Trust', 'pd.trust': 'Which tools checked DAC itself, what was fixed, and what has not been verified yet. A verification record, not a badge.',
 };
 
 let lang: 'ko' | 'en' = (localStorage.getItem('dac.lang') as 'ko' | 'en') || 'ko';

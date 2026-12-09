@@ -4,6 +4,7 @@ import fastifyStatic from '@fastify/static';
 import fastifyWs from '@fastify/websocket';
 import { existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
+import { timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 import { ROOT, TOKEN, getSetting } from './lib/store.ts';
 import { apiRoutes } from './routes/api.ts';
@@ -16,6 +17,13 @@ const PORT = +(process.env.DAC_PORT || getSetting('port', 8002));
 const HOST = process.env.DAC_HOST || '127.0.0.1';
 const DEV = !!process.env.DAC_DEV;
 const allowedHosts = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`, ...(DEV ? ['127.0.0.1:5173', 'localhost:5173'] : []), ...(HOST !== '127.0.0.1' ? [`${HOST}:${PORT}`] : [])]);
+
+const tokenBuf = Buffer.from(TOKEN);
+const isToken = (t?: string) => !!t && t.length === TOKEN.length && timingSafeEqual(Buffer.from(t), tokenBuf);
+// script-src 'self': no inline/eval script, so injected markup cannot run code with the session's Docker (= root) access.
+// style-src needs 'unsafe-inline': CodeMirror and xterm.js insert <style> elements at runtime.
+const CSP = ["default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data:", "font-src 'self' data:",
+  `connect-src 'self' ${[...allowedHosts].map((h) => `ws://${h}`).join(' ')}`, "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; ');
 
 export async function build() {
   const app = Fastify({ logger: { level: process.env.DAC_LOG || 'warn' }, bodyLimit: 5 * 1024 * 1024 });
@@ -30,7 +38,7 @@ export async function build() {
     const url = req.url;
     if (url.startsWith('/?token=') || url.startsWith('/auth')) {
       const t = new URL(url, 'http://x').searchParams.get('token');
-      if (t === TOKEN) {
+      if (isToken(t ?? undefined)) {
         reply.header('Set-Cookie', `dac_token=${TOKEN}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`);
         return reply.redirect('/');
       }
@@ -38,12 +46,20 @@ export async function build() {
     if (url.startsWith('/api/') || url.startsWith('/ws/')) {
       const cookie = /(?:^|;\s*)dac_token=([a-f0-9]+)/.exec(req.headers.cookie ?? '')?.[1];
       const bearer = req.headers.authorization?.replace(/^Bearer /, '');
-      if (cookie !== TOKEN && bearer !== TOKEN) return reply.code(401).send({ error: 'unauthorized', message: 'run.sh가 출력한 접속 주소(토큰 포함)로 여세요.' });
+      if (!isToken(cookie) && !isToken(bearer)) return reply.code(401).send({ error: 'unauthorized', message: 'run.sh가 출력한 접속 주소(토큰 포함)로 여세요.' });
     }
   });
 
+  app.addHook('onSend', async (req, reply, payload) => {
+    reply.headers({ 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Resource-Policy': 'same-origin' });
+    if (req.url.startsWith('/api/')) reply.header('Cache-Control', 'no-store'); // container env, logs, job history
+    return payload;
+  });
+
   app.setErrorHandler((err: any, _req, reply) => {
-    const status = err.statusCode ?? err.status ?? 500;
+    // a file-system error (not a failed spawn) is the request's fault: missing → 404, not allowed → 403 (ZAP: a missing folder was a 500)
+    const fs = typeof err.syscall === 'string' && !err.syscall.startsWith('spawn') ? ({ ENOENT: 404, ENOTDIR: 404, EACCES: 403, EPERM: 403 } as Record<string, number>)[err.code] : undefined;
+    const status = err.statusCode ?? err.status ?? fs ?? 500;
     reply.code(status >= 400 && status < 600 ? status : 500).send({ error: err.code ?? 'error', message: err.message, jobId: err.jobId });
   });
 

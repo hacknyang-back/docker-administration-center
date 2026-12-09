@@ -41,7 +41,8 @@ EOF
   install.packages)
     if [ -n "$ARG" ]; then
       # Whitelist: the version must be one apt actually offers for docker-ce.
-      apt-cache madison docker-ce | awk -F'|' '{gsub(/ /,"",$2); print $2}' | grep -qxF -- "$ARG" || { echo "허용되지 않은 버전: $ARG" >&2; exit 3; }
+      # not grep -q: it stops reading early, awk gets SIGPIPE and pipefail turns an offered version into a refusal
+      apt-cache madison docker-ce | awk -F'|' '{gsub(/ /,"",$2); print $2}' | grep -xF -- "$ARG" >/dev/null || { echo "허용되지 않은 버전: $ARG" >&2; exit 3; }
       say "apt install -y docker-ce=$ARG docker-ce-cli=$ARG containerd.io docker-buildx-plugin docker-compose-plugin"
       apt-get install -y --allow-downgrades "docker-ce=$ARG" "docker-ce-cli=$ARG" containerd.io docker-buildx-plugin docker-compose-plugin
     else
@@ -83,9 +84,9 @@ EOF
   data.size)
     du -sb /var/lib/docker /var/lib/containerd 2>/dev/null || true ;;
   daemon.apply)
-    # ARG = path of a candidate daemon.json written by DAC (must be under /tmp/dac-*).
-    case "$ARG" in /tmp/dac-daemon-*.json) ;; *) echo "허용되지 않은 경로" >&2; exit 3 ;; esac
-    [ -f "$ARG" ] || exit 3
+    # ARG = the candidate daemon.json DAC wrote: exactly /tmp/dac-daemon-<pid>-<ms>.json (a glob would also let '../' through),
+    # a regular file and not a link — with a NOPASSWD sudoers rule any process of the user can call this
+    [[ "$ARG" =~ ^/tmp/dac-daemon-[0-9]+-[0-9]+\.json$ ]] && [ -f "$ARG" ] && [ ! -L "$ARG" ] || { echo "허용되지 않은 경로" >&2; exit 3; }
     say "dockerd --validate --config-file $ARG"; dockerd --validate --config-file "$ARG"
     mkdir -p /etc/docker
     BK=""

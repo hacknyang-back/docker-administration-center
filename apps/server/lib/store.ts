@@ -1,6 +1,6 @@
 // App data (SQLite + token) under XDG data dir; workspace under ~/dac-workspace.
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -9,6 +9,8 @@ export const ROOT = resolve(import.meta.dirname, '../../..');
 export const DATA_DIR = process.env.DAC_DATA_DIR || join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'dac');
 export const WORKSPACE = process.env.DAC_WORKSPACE || join(homedir(), 'dac-workspace');
 mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+// also when it already existed (made by hand, umask 002): it holds the token, the login URL in server.log and the job history
+try { chmodSync(DATA_DIR, 0o700); } catch { /* not ours: leave it, the token file itself is 0600 */ }
 mkdirSync(WORKSPACE, { recursive: true });
 
 // Token persists across restarts so the browser cookie survives a `sg docker` relaunch.

@@ -387,8 +387,9 @@ export const handlers: Record<string, Handler> = {
 
 /** Execute an action as a job. Returns immediately for long jobs; awaits short ones. */
 export async function execute(id: string, args: A, password?: string) {
-  const def = ACTIONS[id];
-  const h = handlers[id];
+  // own keys only: ACTIONS['constructor'] would otherwise be "found" and fail as a 500
+  const def = Object.hasOwn(ACTIONS, id) ? ACTIONS[id] : undefined;
+  const h = Object.hasOwn(handlers, id) ? handlers[id] : undefined;
   if (!def || !h) throw Object.assign(new Error(`unknown action: ${id}`), { statusCode: 404 });
   const cleanArgs = { ...args }; delete cleanArgs.password;
   if (def.privilege === 'root' && (await helperMode()) === 'password' && !(await checkPassword(password ?? '')))

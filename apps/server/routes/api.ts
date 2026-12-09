@@ -100,7 +100,11 @@ export async function apiRoutes(app: FastifyInstance) {
     const b = (req.body ?? {}) as { args?: any; password?: string };
     return execute(id, b.args ?? {}, b.password);
   });
-  app.get('/jobs', async (req) => listJobs(+((req.query as any).limit ?? 200), (req.query as any).action));
+  app.get('/jobs', async (req) => {
+    const n = Number((req.query as any).limit ?? 200); // ZAP: limit=' reached SQLite as NaN → 500 with the driver's error text
+    if (!Number.isInteger(n) || n < 1) throw Object.assign(new Error('bad limit'), { statusCode: 400 });
+    return listJobs(Math.min(n, 1000), (req.query as any).action);
+  });
   app.get('/jobs/:id', async (req) => getJob((req.params as any).id) ?? { error: 'not_found' });
   app.post('/jobs/:id/cancel', async (req) => ({ ok: cancelJob((req.params as any).id) }));
 
@@ -132,7 +136,7 @@ export async function apiRoutes(app: FastifyInstance) {
   app.post('/cli-format', async (req) => {
     const { cmd, format, filters } = (req.body ?? {}) as { cmd?: string; format?: string; filters?: string[] };
     const base = FORMAT_CMDS[cmd ?? ''];
-    if (!base || typeof format !== 'string' || format.length > 300 || !Array.isArray(filters ?? []) || (filters ?? []).some((f) => typeof f !== 'string' || !/^[\w.-]+=[^\s]{0,120}$/.test(f)))
+    if (!base || typeof format !== 'string' || format.length > 300 || !Array.isArray(filters ?? []) || (filters ?? []).some((f) => typeof f !== 'string' || !/^\w[\w.-]*=[^\s]{0,120}$/.test(f)))
       throw Object.assign(new Error('bad request'), { statusCode: 400 });
     const args = [...base, ...(filters ?? []).flatMap((f) => ['--filter', f]), ...(format ? ['--format', format] : [])];
     const r = await dockerCli(args, undefined, { allowFail: true });
@@ -140,7 +144,8 @@ export async function apiRoutes(app: FastifyInstance) {
   });
   app.get('/images/:ref/manifest', async (req) => {
     const ref = (req.params as any).ref;
-    if (!/^[\w./:@-]+$/.test(ref)) throw Object.assign(new Error('bad ref'), { statusCode: 400 });
+    // first char not '-': it would reach the CLI as an option
+    if (!/^\w[\w./:@-]*$/.test(ref)) throw Object.assign(new Error('bad ref'), { statusCode: 400 });
     const r = await dockerCli(['buildx', 'imagetools', 'inspect', '--raw', ref], undefined, { allowFail: true });
     return { cmd: `docker buildx imagetools inspect --raw ${ref}`, code: r.code, raw: r.stdout ? JSON.parse(r.stdout) : null, error: r.stderr };
   });
@@ -335,6 +340,8 @@ export async function apiRoutes(app: FastifyInstance) {
     for (const k of ['lang', 'theme', 'port']) if (k in b) setSetting(k, b[k]); // not 'host': see main.ts
     return { ok: true };
   });
+  // ── Security & Trust (read-only record; scanners are never run from the web)
+  app.get('/security/assurance', async () => (await import('../lib/assurance.ts')).assurance());
   app.get('/progress/summary', async () => {
     const done = (db.prepare(`select count(*) n from progress where status='done' and step like 'easy-%'`).get() as any).n;
     return { done, total: content.easySteps().length };

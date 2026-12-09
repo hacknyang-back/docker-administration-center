@@ -26,7 +26,7 @@ fi
 [ -f dist/web/index.html ] || npm run build --silent
 
 # Apply newly granted Docker group membership while preserving launch settings.
-if getent group docker | cut -d: -f4 | tr ',' '\n' | grep -Fxq "$(id -un)" && ! id -nG | tr ' ' '\n' | grep -Fxq docker; then
+if getent group docker | cut -d: -f4 | tr ',' '\n' | grep -Fx "$(id -un)" >/dev/null && ! id -nG | tr ' ' '\n' | grep -Fx docker >/dev/null; then
   echo "[DAC] 이 세션에 docker 그룹을 적용합니다."
   exec sg docker -c 'exec node apps/server/main.ts'
 fi

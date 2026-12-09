@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 
 const arg = (k: string, d: string) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const ALL = 'dashboard,install/check,install/apt,install/manage,install/methods,easy,architecture,containers,images,networks,volumes,registry,dockerfile,build,compose,templates,terminal,monitoring,troubleshooting,engine,learn,history,settings,about';
+const ALL = 'dashboard,install/check,install/apt,install/manage,install/methods,easy,architecture,containers,images,networks,volumes,registry,dockerfile,build,compose,templates,terminal,monitoring,troubleshooting,engine,learn,history,settings,trust,about';
 const routes = arg('routes', ALL).split(',');
 const widths = arg('widths', '1920,1440,1366,1280').split(',').map(Number);
 const themes = arg('themes', 'light,dark').split(',');

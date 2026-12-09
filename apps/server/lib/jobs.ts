@@ -15,7 +15,8 @@ type Listener = (ev: unknown) => void;
 const live = new Map<string, { listeners: Set<Listener>; buf: string; steps: Record<string, StepEvent>; abort: AbortController }>();
 
 // any case (Db_Password), and *_KEY names (API_KEY, ACCESS_KEY, PRIVATE_KEY) — found unmasked in History by the functional audit
-const SECRET_RE = /((?:(?:password|passwd|token|secret|credential|api[_-]?key|access[_-]?key|private[_-]?key)[\w-]*|auth)"?\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s",]+)/gi;
+// {0,64}, not *: unbounded, every keyword in a long run ("tokentoken…" in a build log) rescans the rest → seconds of blocked event loop
+const SECRET_RE = /((?:(?:password|passwd|token|secret|credential|api[_-]?key|access[_-]?key|private[_-]?key)[\w-]{0,64}|auth)"?\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s",]+)/gi;
 export const mask = (s: string) => s
   .replace(/(\bBearer\s+)[\w.~+/=-]+/gi, '$1••••••')
   .replace(/(:\/\/[^\s:/@]+:)[^\s@/]+@/g, '$1••••••@') // scheme://user:password@host

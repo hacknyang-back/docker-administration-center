@@ -604,3 +604,59 @@
   url: https://docs.docker.com/reference/cli/docker/compose/logs/
   checkedAt: 2026-12-05
   status: stable
+# ── Security assurance tools (Security & Trust page, docs/SECURITY_AND_TRUST.md)
+- id: docker-protect-access
+  title: { ko: "Docker daemon 소켓 접근 보호", en: "Protect the Docker daemon socket" }
+  url: https://docs.docker.com/engine/security/protect-access/
+  checkedAt: 2026-12-10
+  status: stable
+- id: tool-semgrep
+  title: { ko: "Semgrep 문서", en: "Semgrep docs" }
+  url: https://semgrep.dev/docs/
+  checkedAt: 2026-12-10
+  status: stable
+- id: tool-gitleaks
+  title: { ko: "Gitleaks", en: "Gitleaks" }
+  url: https://github.com/gitleaks/gitleaks
+  checkedAt: 2026-12-10
+  status: stable
+- id: tool-trivy
+  title: { ko: "Trivy", en: "Trivy" }
+  url: https://trivy.dev/
+  checkedAt: 2026-12-10
+  status: stable
+- id: tool-shellcheck
+  title: { ko: "ShellCheck", en: "ShellCheck" }
+  url: https://www.shellcheck.net/
+  checkedAt: 2026-12-10
+  status: stable
+- id: tool-bandit
+  title: { ko: "Bandit 문서", en: "Bandit docs" }
+  url: https://bandit.readthedocs.io/en/latest/
+  checkedAt: 2026-12-10
+  status: stable
+- id: tool-npm-audit
+  title: { ko: "npm audit", en: "npm audit" }
+  url: https://docs.npmjs.com/cli/v11/commands/npm-audit
+  checkedAt: 2026-12-10
+  status: stable
+- id: tool-zap
+  title: { ko: "OWASP ZAP 문서", en: "ZAP docs" }
+  url: https://www.zaproxy.org/docs/
+  checkedAt: 2026-12-10
+  status: stable
+- id: tool-clamav
+  title: { ko: "ClamAV", en: "ClamAV" }
+  url: https://github.com/Cisco-Talos/clamav
+  checkedAt: 2026-12-10
+  status: stable
+- id: tool-tshark
+  title: { ko: "TShark 매뉴얼", en: "TShark manual" }
+  url: https://www.wireshark.org/docs/man-pages/tshark.html
+  checkedAt: 2026-12-10
+  status: stable
+- id: tool-strace
+  title: { ko: "strace 매뉴얼", en: "strace manual" }
+  url: https://man7.org/linux/man-pages/man1/strace.1.html
+  checkedAt: 2026-12-10
+  status: stable

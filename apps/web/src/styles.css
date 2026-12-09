@@ -471,3 +471,24 @@ ol.flow li.past { opacity: .85; } ol.flow li.on { opacity: 1; border-color: var(
 }
 @media (max-width: 420px) { .kpis { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .tabs button { padding: 9px 11px; } }
 @media (pointer: coarse) { .chip { height: 34px; } .nav a { min-height: 42px; } }
+
+/* Security & Trust: one expandable row per check (native <details>: keyboard and screen-reader friendly) */
+.trust-list { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+.trust-row { display: grid; grid-template-columns: 40px minmax(150px, 1.3fr) minmax(150px, 1.6fr) 132px 92px; gap: 10px; align-items: center; padding: 9px 12px; }
+.trust-headrow { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface-2); }
+.trust-item { border-top: 1px solid var(--border); }
+.trust-item > summary { cursor: pointer; list-style: none; }
+.trust-item > summary::-webkit-details-marker { display: none; }
+.trust-item > summary:hover { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.trust-item > summary:focus-visible { outline: 2px solid var(--dac-primary); outline-offset: -2px; }
+.trust-item[open] > summary { background: var(--surface-2); }
+.trust-detail { padding: 4px 16px 12px 62px; }
+/* KV breaks anywhere (break-all) for ids; here the cells are prose: break between (Korean) words, long tokens only when they must */
+.trust .card td, .trust-detail td { word-break: keep-all !important; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .trust-headrow { display: none; }
+  .trust-row { grid-template-columns: 34px 1fr auto; }
+  .trust-row > :nth-child(4) { grid-column: 3; grid-row: 1; }
+  .trust-row > :nth-child(3), .trust-row > :nth-child(5) { grid-column: 2 / -1; }
+  .trust-detail { padding: 4px 12px 12px; }
+}

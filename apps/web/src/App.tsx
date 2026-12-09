@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from
 import {
   LayoutDashboard, Download, GraduationCap, Network as NetIcon, Box, Layers, Share2, HardDrive, Library, FileCode2, Hammer, Boxes, LayoutTemplate,
   SquareTerminal, Activity, LifeBuoy, ShieldCheck, BookOpen, History, Settings, Info, Search, Sun, Moon, Monitor, PanelLeftClose, PanelLeft, Languages, RefreshCw, X, Lock, Menu,
-  CheckCircle2, XCircle, AlertTriangle, CornerDownLeft, ArrowUpDown,
+  CheckCircle2, XCircle, AlertTriangle, CornerDownLeft, ArrowUpDown, BadgeCheck,
 } from 'lucide-react';
 import { useRoute, go, useStatus, refreshStatus, toastStore, themeStore, setTheme, applyTheme, paletteOpen, learnPanel, sidebarCollapsed, navOpen, type Status } from './lib/state';
 import { useT, setLang, L } from './lib/i18n';
@@ -33,6 +33,7 @@ export const PAGES: { id: string; group: string; icon: ComponentType<any>; C: Co
   { id: 'learn', group: 'learn', icon: BookOpen, C: P(() => import('./pages/Learn')) },
   { id: 'history', group: 'etc', icon: History, C: P(() => import('./pages/HistoryPage')) },
   { id: 'settings', group: 'etc', icon: Settings, C: P(() => import('./pages/SettingsPage')) },
+  { id: 'trust', group: 'etc', icon: BadgeCheck, C: P(() => import('./pages/Trust')) },
   { id: 'about', group: 'etc', icon: Info, C: P(() => import('./pages/About')) },
 ];
 const GROUPS = ['start', 'understand', 'operate', 'develop', 'observe', 'manage', 'learn', 'etc'] as const;

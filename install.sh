@@ -22,7 +22,10 @@ node_supported() {
 if ! node_supported; then
   say "Node.js ${NODE_MIN}+ 가 없어 nvm으로 LTS를 설치합니다 (~/.nvm)"
   if [ ! -s "$NVM_DIR/nvm.sh" ]; then
-    curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+    # pinned by content, not only by tag: a moved tag or a tampered download is refused instead of run
+    NVM_SH=$(mktemp); curl -fsSL -o "$NVM_SH" https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh
+    echo "2d8359a64a3cb07c02389ad88ceecd43f2fa469c06104f92f98df5b6f315275f  $NVM_SH" | sha256sum -c --quiet - || { rm -f "$NVM_SH"; die "nvm 설치 스크립트의 SHA-256이 다릅니다 (변조 또는 변경)"; }
+    bash "$NVM_SH"; rm -f "$NVM_SH"
   fi
   . "$NVM_DIR/nvm.sh"
   nvm install --lts
