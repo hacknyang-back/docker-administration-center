@@ -2,6 +2,22 @@
 
 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) · 버전: SemVer
 
+## [Unreleased]
+
+실제 Docker Engine 29.10.1에서 실측하며 추가·수정 (`docs/TEST_REPORT.md` §4).
+
+### Added
+- **실제 토폴로지** (아키텍처 → 실제 구성, Compose Studio 구성도): Engine에서 읽은 컨테이너를 Compose 프로젝트 경계로 묶고 서비스(레플리카)·네트워크·볼륨/bind mount·실제 포트를 표시. Docker 이벤트로 자동 갱신(scale·stop 반영). DAC 밖에서 만든 자원 포함.
+- 통신 **설정 근거**(환경 변수 키·bind mount 설정 파일·명령)와 **TCP 확인**(`network.test` kind=tcp, 원본 컨테이너의 네트워크 네임스페이스에서 `nc -z`)을 구분 표시.
+- Compose Studio가 터미널에서 띄운 프로젝트(Engine이 아는 working_dir)의 실제 파일을 열고 compose 명령을 그 폴더에서 실행.
+- Studio 파일 충돌 방지: 해시 기반 저장(409), 깨끗한 편집기는 외부 변경 자동 반영, 편집 중이면 충돌 안내·차이 보기.
+- `npm run e2e:real` 실제 Engine 실측 스크립트.
+
+### Fixed
+- 모든 빌드가 Buildx 0.39에서 실패하던 문제 (`BUILDX_NO_DEFAULT_ATTESTATIONS` 빈 값).
+- 웹 터미널: UTF-8 청크 경계 깨짐(바이너리 프레임), `TERM` 미설정으로 vi/vim 등 전체 화면 프로그램 문제, 연결 직후 크기 동기화.
+- 임시 포트가 빈 값으로 보이던 문제(실제 바인딩 사용), Compose 프로젝트 목록 줄바꿈, 아키텍처 실제 구성 탭 첫 렌더 오류.
+
 ## [0.1.0] - 2026-12-05
 
 첫 기능 완성 버전 (M0–M7). 실제 Docker 설치 환경 실측은 사용자 작업 대기 중 — `docs/USER_ACTIONS.md` #2·#3.

@@ -5,7 +5,8 @@ import { spawn } from 'node:child_process';
 import { api, engineState, conn, refreshContext, apiPath } from '../adapters/docker.ts';
 import { systemInfo, preflight, diagnostics, cpuPercent } from '../adapters/system.ts';
 import { run, sh } from '../lib/exec.ts';
-import { execute, wsPath, dockerCli } from '../actions.ts';
+import { execute, wsPath, projectPath, dockerCli } from '../actions.ts';
+import { createHash } from 'node:crypto';
 import { listJobs, getJob, cancelJob } from '../lib/jobs.ts';
 import { helperMode, checkPassword } from '../lib/privileged.ts';
 import { db, getSetting, setSetting, WORKSPACE, DATA_DIR, ROOT } from '../lib/store.ts';
@@ -40,6 +41,8 @@ const CLI_READ: Record<string, string[]> = {
   'system-df-v': ['system', 'df', '-v', '--format', 'json'],
   'versions': ['version', '--format', 'json'],
 };
+
+const fileHash = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 export async function apiRoutes(app: FastifyInstance) {
   app.get('/status', async (req) => status((req.query as any).fresh === '1'));
@@ -109,6 +112,7 @@ export async function apiRoutes(app: FastifyInstance) {
     reply.header('X-DAC-API', `GET ${apiPath(path, query)}`);
     return data;
   });
+  app.get('/topology', async () => (await import('../lib/topology.ts')).topology());
   app.get('/cli/:name', async (req, reply) => {
     const args = CLI_READ[(req.params as any).name];
     if (!args) return reply.code(404).send({ error: 'unknown' });
@@ -194,8 +198,8 @@ export async function apiRoutes(app: FastifyInstance) {
 
   // ── Workspace files (Dockerfile Studio / Compose Studio)
   app.get('/files', async (req) => {
-    const p = wsPath(String((req.query as any).path ?? ''));
-    if (!existsSync(p)) return { path: relative(WORKSPACE, p), exists: false };
+    const p = await projectPath(String((req.query as any).path ?? ''));
+    if (!existsSync(p)) return { path: relative(WORKSPACE, p), exists: false, hash: null };
     const st = statSync(p);
     if (st.isDirectory()) {
       const entries = readdirSync(p, { withFileTypes: true }).filter((e) => e.name !== '.dac-build-meta.json').map((e) => ({ name: e.name, dir: e.isDirectory(), size: e.isFile() ? statSync(join(p, e.name)).size : 0 }))
@@ -203,18 +207,25 @@ export async function apiRoutes(app: FastifyInstance) {
       return { path: relative(WORKSPACE, p), dir: true, entries, root: WORKSPACE };
     }
     if (st.size > 1024 * 1024) return { path: relative(WORKSPACE, p), dir: false, tooLarge: true, size: st.size };
-    return { path: relative(WORKSPACE, p), dir: false, content: readFileSync(p, 'utf8'), size: st.size };
+    const content = readFileSync(p, 'utf8');
+    return { path: relative(WORKSPACE, p), dir: false, content, size: st.size, mtime: st.mtimeMs, hash: fileHash(content) };
   });
-  app.put('/files', async (req) => {
-    const b = req.body as { path: string; content: string };
-    const p = wsPath(b.path);
+  // Optimistic concurrency: `base` is the hash the editor loaded (null = file did not exist). If the file changed on disk
+  // since (vi, git, another tab), reply 409 with the disk copy instead of silently overwriting it. `overwrite` = user chose to.
+  app.put('/files', async (req, reply) => {
+    const b = req.body as { path: string; content: string; base?: string | null; overwrite?: boolean };
+    if (typeof b?.content !== 'string') throw Object.assign(new Error('content required'), { statusCode: 400 });
+    const p = await projectPath(b.path);
+    const disk = existsSync(p) ? readFileSync(p, 'utf8') : null;
+    const cur = disk === null ? null : fileHash(disk);
+    if (!b.overwrite && (b.base ?? null) !== cur) return reply.code(409).send({ error: 'conflict', message: disk === null ? '파일이 삭제되었습니다' : '파일이 DAC 밖에서 변경되었습니다', hash: cur, content: disk });
     mkdirSync(dirname(p), { recursive: true });
-    writeFileSync(p, b.content);
-    return { ok: true, path: relative(WORKSPACE, p) };
+    writeFileSync(p, b.content); // in place (same inode): a single-file bind mount keeps seeing the new content
+    return { ok: true, path: relative(WORKSPACE, p), hash: fileHash(b.content) };
   });
   // Build context preview with .dockerignore applied (simplified glob matcher; docker is authoritative).
   app.get('/files/context', async (req) => {
-    const root = wsPath(String((req.query as any).path ?? ''));
+    const root = await projectPath(String((req.query as any).path ?? ''));
     const { contextFiles } = await import('../lib/dockerignore.ts');
     return contextFiles(root);
   });

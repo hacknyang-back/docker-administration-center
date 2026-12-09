@@ -1,14 +1,14 @@
 # 테스트 보고 (TEST_REPORT)
 
-실행일: 2026-12-05 · DAC 0.1.0 · Ubuntu 22.04.5 (VMware), Node 26
+실행일: 2026-12-05 (가짜 Engine) · **2026-12-09 (실제 Engine)** · Ubuntu 22.04.5 (VMware), Node 26, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1
 
-> **중요:** 이 VM에는 아직 Docker가 설치되어 있지 않습니다. 아래 2·3절은 **가짜 Engine**(`tests/fixtures/fake-engine.ts`, Engine API 형식의 응답·스트림을 흉내 냄)에 대한 결과입니다. 실제 Docker 실측(4절)은 사용자 작업 #2·#3 이후 진행합니다.
+> 2·3절은 **가짜 Engine** 결과, **4절이 실제 Docker Engine 실측**입니다. 4절에서 "미검증"으로 적은 항목은 아직 실제 환경에서 확인하지 않은 것입니다.
 
 ## 1. 자동 테스트
 
 | 종류 | 명령 | 결과 |
 |---|---|---|
-| 단위 테스트 (Vitest) | `npm test` | **10/10 통과** — Dockerfile lint, 빌드 로그 파서, Compose lint, 비밀 마스킹, line diff |
+| 단위 테스트 (Vitest) | `npm test` | **15/15 통과** — Dockerfile lint, 빌드 로그 파서, Compose lint, 비밀 마스킹, line diff, 토폴로지 통신 근거 추출 |
 | 타입 검사 | `npm run typecheck` | 오류 0 |
 | 웹 빌드 | `npm run build` | 성공 |
 | 레퍼런스 | `npm run check-references` | 115 URL 실접속 OK, ID 무결성 OK |
@@ -32,9 +32,55 @@
 | 템플릿 복사·검증 | `/templates/three-tier/copy` → Compose Studio 열림, verify 결과 표시 | PASS (verify는 실제 컨테이너가 없어 미통과로 정상 표시) |
 | 비밀 마스킹 | `MYSQL_ROOT_PASSWORD=…`, `"token":"…"`, `password: …` | PASS (단위 테스트) |
 
-## 4. 실제 Docker 실측 체크리스트 (대기 중)
+## 4. 실제 Docker Engine 실측 (2026-12-09)
 
-Docker 설치 후 순서대로 진행:
+### 4.1 자동 실측 — `npm run e2e:real` (`tests/e2e/real-engine.ts`) → **49/49 통과**
+
+DAC 밖(일반 터미널)에서 `docker compose up`으로 띄운 3-Tier(nginx → python → redis, front/back(internal) 네트워크, named volume, bind mount, 임시 포트)와 DAC Action을 함께 검증합니다. 실습 자원 라벨(`com.hacknyang.dac.managed=true`, `lab=verify`)을 붙이고 끝나면 모두 지웁니다.
+
+| 영역 | 확인한 것 |
+|---|---|
+| 핵심 작업 (DAC Action → Engine 재확인) | image.pull(job), network.create/remove, volume.create/remove, container.run(포트 127.0.0.1·네트워크·볼륨), 포트 실제 응답, logs WebSocket(접근 로그), stats WebSocket, stop/start, volume.backup(파일 생성), **build.run(buildx --load)**, image.remove |
+| 외부 자원 자동 발견 | CLI `docker run` 컨테이너 → 독립 컨테이너로 표시, CLI `docker compose` 프로젝트 → 프로젝트 경계·working_dir·config_files |
+| 토폴로지 = inspect | 서비스별 네트워크, internal 표시, named volume·bind mount, **실제 바인딩된 임시 포트** |
+| 설정 근거 | nginx.conf(bind) `proxy_pass http://app:8000` → web→app:8000, 환경 변수 키 `CACHE_HOST` → app→cache:6379 (값은 응답에 포함 안 됨) |
+| 통신 검증 | 실제 요청 host→nginx→app→cache 성공, TCP 확인 web→app ✓ · app→cache ✓ · **web→cache ✗ (internal 네트워크, DNS 없음)** · 잘못된 포트 400 |
+| 실시간 반영 | CLI `--scale app=3` / `compose stop cache` → API에 반영, UI는 새로고침 없이 `app ×2` 표시 (Docker 이벤트) |
+| Studio 파일 | 외부 프로젝트 compose.yaml 열기·저장, 외부 수정 후 오래된 저장 → 409·디스크 보존, 기존 파일 무조건 쓰기 → 409, 워크스페이스·알려진 프로젝트 밖 경로 400, 저장 후 단일 파일 bind mount에 즉시 반영(제자리 쓰기), 외부 프로젝트 폴더에서 compose config |
+| 웹 터미널 PTY | 바이너리 프레임, `TERM=xterm-256color`, busybox vi로 한글 파일 작성, **vim** 대체 화면 진입·저장 |
+
+추가로 브라우저에서 확인: 깨끗한 편집기는 외부 변경을 자동으로 불러오고, 저장 안 한 편집이 있으면 충돌 안내(차이 보기·디스크 불러오기·덮어쓰기)가 뜨며 일반 저장은 거부됨.
+
+### 4.2 실측에서 발견해 고친 문제
+
+| 문제 | 원인 | 수정 |
+|---|---|---|
+| **모든 빌드 실패** `invalid BUILDX_NO_DEFAULT_ATTESTATIONS` | CLI 실행 환경에 빈 값을 넣음 → Buildx 0.39가 bool로 파싱 실패 | 변수 제거 |
+| Compose 프로젝트 목록이 긴 경로에서 글자 단위로 줄바꿈 | 표 레이아웃 | 고정 레이아웃 + 말줄임, 열기 버튼 |
+| 터미널 출력 한글 깨짐 가능성 | 청크마다 UTF-8 디코딩 | 바이너리 프레임, xterm.js가 디코딩 |
+| vi/vim 등 전체 화면 프로그램 | exec 세션에 TERM 없음 | `TERM=xterm-256color`, 연결 직후 크기 동기화 |
+| 아키텍처 실제 구성 탭 첫 렌더 오류 | 상태 로딩 전 null 접근 | 로딩 대기 |
+| 임시 포트(`127.0.0.1::80`)가 빈 포트로 표시 | 요청값(PortBindings)만 읽음 | 실행 중이면 실제 바인딩(NetworkSettings.Ports) |
+| Studio 저장이 외부 변경을 덮어씀 | 무조건 쓰기 | 해시 기반 충돌 검사(409) + 충돌 안내 |
+| CLI로 만든 프로젝트를 Studio에서 열 수 없음 | 워크스페이스만 허용 | Engine이 아는 Compose working_dir 안은 허용 |
+
+### 4.3 화면 감사 (실제 Engine, 1440 × 라이트·다크, 24개 화면) → 48 화면 문제 0
+
+### 4.4 미검증 (실제 환경에서 아직 확인하지 않음)
+
+| 항목 | 이유 / 필요한 것 |
+|---|---|
+| 깨끗한 Ubuntu에서 DAC 설치 → 설치 센터로 Docker 설치 | 이 VM의 Docker는 DAC 밖에서 설치됨(DAC 작업 기록 없음). 스냅샷 복원 후 재실측 필요 (USER_ACTIONS #1·#6) |
+| docker 그룹 적용·`sg docker` 재실행, 서비스 관리, 제거 | 위와 같음 (sudo 필요) |
+| Easy Center 20단계, 템플릿 15종 up·verify | 미실행 |
+| 빌드 캐시(두 번째 빌드 CACHED), multi-stage 크기 | 빌드 성공만 확인 |
+| 로컬 레지스트리 push/pull, Docker Hub 로그인 | 미실행 |
+| daemon.json 적용·복원, Engine 재시작 | sudo 필요 |
+| 시스템 정리 미리보기 vs 실제 회수량 | 미실행 |
+| 브라우저 xterm.js에서 직접 vim 조작 | WebSocket PTY 경로로 검증, 브라우저 키 입력은 미검증 |
+| 이미지에 구워진 설정 파일(bind mount 아닌 것)의 통신 근거 | 의도적으로 읽지 않음 → 해당 통신은 근거 없음으로 표시, TCP 확인은 가능 |
+
+### 4.5 남은 실측 체크리스트
 
 1. 설치 센터: 사전 점검 → APT 설치 → hello-world → docker 그룹 → `sg docker` 재실행
 2. 대시보드/아키텍처: 실제 Engine·API·Compose·Buildx 버전 표시
@@ -61,6 +107,7 @@ Docker 설치 후 순서대로 진행:
 ## 6. 재현 방법
 
 ```bash
+npm run e2e:real -- --base http://127.0.0.1:8002   # 실제 Engine (이미지 pull·apk add vim에 네트워크 필요, --no-vim/--no-browser/--no-core)
 npm test && npm run typecheck && npm run build
 npm run mock &                    # 가짜 Engine + DAC(7481)
 npm run e2e:mock -- --widths 1024,1280,1440,1920 --langs ko,en --out /tmp/dac-audit

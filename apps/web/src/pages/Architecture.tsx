@@ -6,6 +6,8 @@ import { go, useStatus } from '../lib/state';
 import { L } from '../lib/i18n';
 import { PageHead, Card, Tabs, KV, Cmd, RealBadge, ConceptBadge, DockerGate, Badge } from '../components/ui';
 import { ScenePlayer } from '../components/ScenePlayer';
+import { Topology } from '../components/Topology';
+import { studioRoute } from './Compose';
 
 export default function Architecture({ route }: { route: { parts: string[] } }) {
   const tab = (route.parts[1] as 'concept' | 'real' | 'flow') || 'concept';
@@ -26,12 +28,19 @@ function Real() {
   const { data: info } = useApi<any>(ok ? '/docker/info' : null);
   const v = s?.version;
   const comp = (n: string) => v?.Components?.find((c: any) => c.Name === n)?.Version ?? '—';
-  if (!ok) return <DockerGate s={s!} />;
+  if (!s) return null;
+  if (!ok) return <DockerGate s={s} />;
   const boxes: [string, string, string][] = [
     ['docker CLI', `API ${s?.apiVersion}`, '#E0F2FE'], ['Engine API', s?.socketPath ?? '/var/run/docker.sock', '#F1F5F9'], ['dockerd', `Engine ${v?.Version}`, '#DCFCE7'],
     ['containerd', comp('containerd'), '#FEF3C7'], ['runc', comp('runc'), '#F3E8FF'], ['컨테이너', `${info?.ContainersRunning ?? 0} running / ${info?.Containers ?? 0}`, '#DCFCE7'],
   ];
   return (
+    <div className="col" style={{ gap: 16 }}>
+    <div>
+      <h2 style={{ fontSize: 17, margin: "4px 0 2px" }}>실행 중인 구성 (토폴로지)</h2>
+      <p className="small muted mb">DAC에서 만든 것뿐 아니라 터미널의 <code>docker run</code>·<code>docker compose</code>로 만든 자원도 Engine에서 직접 읽어 그립니다. Compose 프로젝트는 하나의 경계로 묶입니다.</p>
+      <Topology onOpen={(c) => go(studioRoute(c))} />
+    </div>
     <div className="grid g-side">
       <Card title="지금 이 VM의 Docker 구성" extra={<RealBadge />}>
         <svg viewBox="0 0 720 170" style={{ width: '100%' }} role="img" aria-label="실제 구성도">
@@ -47,6 +56,7 @@ function Real() {
           ['Storage driver', <>{info?.Driver} <span className="small muted">{info?.DriverStatus?.map((d: string[]) => d.join('=')).join(' ')}</span></>], ['Docker Root', <code>{info?.DockerRootDir}</code>], ['Security', info?.SecurityOptions?.join(', ')], ['Logging', info?.LoggingDriver], ['Compose / Buildx', `${s?.compose ?? '—'} / ${s?.buildx ?? '—'}`]]} />
       </Card>
       <Card title="직접 확인"><Cmd cmd={'docker version\ndocker info\ncurl --unix-socket /var/run/docker.sock http://localhost/version'} /><p className="small muted">DAC도 이 소켓으로 Engine API를 호출합니다. 상단 "API" 칩의 값은 시작 시 <code>GET /version</code>으로 협상한 결과입니다.</p></Card>
+    </div>
     </div>
   );
 }

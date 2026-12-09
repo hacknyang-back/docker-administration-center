@@ -1,19 +1,19 @@
 # PROJECT_STATUS
 
-갱신: 2026-12-05 · 버전 0.1.0 · 브랜치 `master`
+갱신: 2026-12-09 · 버전 0.1.0 (+ Unreleased) · 브랜치 `master`
 
 ## 현재 단계
 
-**M0–M7 기능 구현 완료, 실제 Docker 실측 대기.** 모든 Docker 화면은 가짜 Engine(`tests/fixtures/fake-engine.ts`)으로 동작·화면 검증을 마쳤습니다.
-이 VM에는 아직 Docker가 설치되어 있지 않습니다(`/var/run/docker.sock` 없음) → 사용자 작업 #2·#3 후 실측합니다.
+**실제 Docker Engine 실측 단계.** Docker 29.10.1이 설치되어 핵심 운영·외부 자원 발견·Compose 토폴로지·Studio 파일 충돌·웹 터미널 PTY를 실제 Engine에서 검증했습니다 (`npm run e2e:real` 49/49, 상세: `docs/TEST_REPORT.md` §4).
+제품 원칙(실제 상태 = CLI = GUI = 시각화)은 `CLAUDE.md` 맨 위에 있습니다.
 
 | 단계 | 구현 | 화면 검증 (가짜 Engine) | 실제 Docker 실측 |
 |---|---|---|---|
 | M0 기반 | ✅ | ✅ | — (Docker 불필요) |
-| M1 설치 센터 | ✅ | ✅ 확인 창·CLI 미리보기까지 E2E | ⏳ 사용자가 sudo로 설치 실행 필요 |
-| M2 핵심 운영 | ✅ | ✅ | ⏳ |
-| M3 Dockerfile·Build·Registry | ✅ | ✅ | ⏳ (빌드·캐시·로컬 레지스트리) |
-| M4 Compose·Templates | ✅ | ✅ | ⏳ (3-Tier 연동 검증) |
+| M1 설치 센터 | ✅ | ✅ 확인 창·CLI 미리보기까지 E2E | ⏳ Docker가 DAC 밖에서 설치됨 → 깨끗한 VM에서 재실측 필요 |
+| M2 핵심 운영 | ✅ | ✅ | ✅ 컨테이너·이미지·네트워크·볼륨·로그·stats·터미널(vi/vim) |
+| M3 Dockerfile·Build·Registry | ✅ | ✅ | ◐ 빌드 ✅(버그 수정), Studio 충돌 방지 ✅ · 캐시·레지스트리 ⏳ |
+| M4 Compose·Templates | ✅ | ✅ | ◐ 외부 3-Tier 발견·토폴로지·scale·통신 확인 ✅ · 템플릿 15종 ⏳ |
 | M5 교육 | ✅ | ✅ | ⏳ (Easy 단계 verify 조건) |
 | M6 Engine·Monitoring | ✅ | ✅ | ⏳ (daemon.json 적용·복원) |
 | M7 문서·감사 | ✅ | ✅ 전 화면 감사 | — |
@@ -24,17 +24,18 @@
 |---|---|
 | OS | Ubuntu 22.04.5 LTS (jammy), kernel 6.8, VMware, amd64, 4 vCPU, 7.7 GB |
 | Node.js | 26.x (TS 직접 실행) |
-| Docker | **미설치** |
+| Docker | Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1 — DAC 밖에서 설치됨 |
 | 테스트 브라우저 | Playwright Chromium (`~/.cache/ms-playwright`) |
 
 ## 차단 요소
 
-1. Docker 설치는 sudo 비밀번호가 필요해 사용자가 DAC 설치 센터에서 직접 시작해야 함 (USER_ACTIONS #2).
+1. 깨끗한 Ubuntu → DAC 설치 센터로 Docker 설치 실측은 스냅샷 복원과 sudo가 필요 (USER_ACTIONS #1·#2·#6).
 2. Playwright MCP 플러그인은 `/opt/google/chrome`을 요구 → 프로젝트 로컬 Chromium 스크립트로 대체 중 (USER_ACTIONS #7, 선택).
 
 ## 미완료 / 알려진 한계
 
-- 실제 Docker 환경 실측 전체 (위 표의 ⏳).
+- 실제 환경 미검증 항목: `docs/TEST_REPORT.md` §4.4.
+- 통신 근거는 환경 변수·명령·bind mount 파일만 읽음 (이미지 안의 설정 파일은 읽지 않음 → TCP 확인으로 직접 검증).
 - 영어(en) 모드는 공통 UI(메뉴·버튼·배지)만 번역, 각 페이지 본문·학습 콘텐츠는 한국어.
 - Compose Watch는 설명과 명령 안내만 (DAC가 watch 프로세스를 띄우지 않음).
 - Docker Scout, SSH 원격 Context, Rootless 설치는 소개만.
@@ -42,6 +43,6 @@
 
 ## 다음 작업
 
-1. 사용자: Docker 설치(#2) → docker 그룹 적용(#3).
-2. 실측: `docs/TEST_REPORT.md` §4 체크리스트 순서대로 (Easy 20단계 → 템플릿 15종 → daemon.json 적용·복원).
+1. 깨끗한 VM 스냅샷에서 설치 센터 → Docker 설치 → docker 그룹 → `sg docker` 재실행 실측.
+2. 템플릿 15종 up·verify, 빌드 캐시, 로컬 레지스트리, daemon.json 적용·복원 (`docs/TEST_REPORT.md` §4.5).
 3. 실측에서 나온 차이 수정 후 v0.2.0 태그.

@@ -6,6 +6,7 @@ import { go, toast, useStatus } from '../lib/state';
 import { PageHead, Card, Tabs, Badge, Callout, Cmd, Field, Empty, Dialog, RealBadge } from '../components/ui';
 import { runAction, LogBox } from '../components/actions';
 import { Editor } from '../components/Editor';
+import { useFile, ConflictBar } from '../components/FileSync';
 
 const STARTER = 'FROM nginx:alpine\nCOPY index.html /usr/share/nginx/html/\nEXPOSE 80\n';
 
@@ -28,7 +29,7 @@ export function ProjectPicker({ page, dir, file, starter }: { page: string; dir?
         {!dirs.length && <p className="small muted">아직 폴더가 없습니다. 아래에서 만들거나 프로젝트 템플릿을 복사하세요.</p>}
       </div>
       <div className="row mt"><input className="input mono" style={{ flex: 1 }} placeholder="new-project" value={name} onChange={(e) => setName(e.target.value.replace(/[^\w.-]/g, ''))} />
-        <button className="btn" disabled={!name} onClick={async () => { await put('/files', { path: `${name}/${file}`, content: starter }); reload(); go(`${page}/${name}`); setName(''); }}><Plus />만들기</button></div>
+        <button className="btn" disabled={!name} onClick={() => put('/files', { path: `${name}/${file}`, content: starter }).then(() => { reload(); go(`${page}/${name}`); setName(''); }).catch((e) => toast('err', e.status === 409 ? `${name}/${file} 이(가) 이미 있습니다` : e.message))}><Plus />만들기</button></div>
     </Card>
   );
 }
@@ -45,33 +46,31 @@ export default function DockerfileStudio({ route }: { route: { parts: string[] }
 
 function Studio({ dir }: { dir: string }) {
   const path = `${dir}/Dockerfile`;
-  const { data: file } = useApi<any>(`/files?path=${encodeURIComponent(path)}`);
+  const f = useFile(path, STARTER);
+  const { text, setText, dirty } = f;
   const { data: checks } = useApi<any[]>('/content/build-checks');
   const { data: instr } = useApi<any[]>('/content/dockerfile');
   const s = useStatus();
-  const [text, setText] = useState<string | null>(null);
-  const [saved, setSaved] = useState('');
   const [line, setLine] = useState(1);
   const [tab, setTab] = useState<'help' | 'check' | 'visual' | 'context' | 'layers'>('help');
   const [checkOut, setCheckOut] = useState<any>(null);
-  useEffect(() => { if (file) { const c = file.exists === false ? STARTER : file.content ?? ''; setText(c); setSaved(file.exists === false ? '' : c); } }, [file]);
   const findings = useMemo(() => (text ? lintDockerfile(text) : []), [text]);
   const parsed = useMemo(() => (text ? parseDockerfile(text) : []), [text]);
   const ruleText = (r: string) => checks?.find((c) => c.id === r)?.ko ?? r;
   const cur = parsed.filter((p) => p.line <= line).pop();
   const curHelp = instr?.find((i) => i.id === cur?.cmd.toUpperCase());
-  const dirty = text !== null && text !== saved;
-  const save = async () => { await put('/files', { path, content: text }); setSaved(text!); toast('ok', `${path} 저장`); };
+  const save = async () => { try { await f.save(); toast('ok', `${path} 저장`); } catch (e) { toast('err', (e as Error).message); throw e; } };
   if (text === null) return <div className="muted">불러오는 중…</div>;
   return (
     <div className="grid g-side">
       <div className="col" style={{ gap: 12, minWidth: 0 }}>
         <div className="row">
-          <button className="btn ghost sm" onClick={() => go('dockerfile')}><FolderOpen />{dir}</button><code className="small muted">~/dac-workspace/{path}</code>{dirty && <Badge kind="warn">저장 안 됨</Badge>}
+          <button className="btn ghost sm" onClick={() => go('dockerfile')}><FolderOpen />{dir}</button><code className="small muted">{dir.startsWith('/') ? path : `~/dac-workspace/${path}`}</code>{dirty && <Badge kind="warn">저장 안 됨</Badge>}
           <span className="spacer" />
-          <button className="btn" onClick={save} disabled={!dirty}><Save />저장</button>
-          <button className="btn primary" disabled={s?.engine !== 'ok'} title={s?.engine !== 'ok' ? 'Docker가 필요합니다' : ''} onClick={async () => { if (dirty) await save(); go(`build/${dir}`); }}><Hammer />빌드하러 가기</button>
+          <button className="btn" onClick={() => save().catch(() => {})} disabled={!dirty}><Save />저장</button>
+          <button className="btn primary" disabled={s?.engine !== 'ok'} title={s?.engine !== 'ok' ? 'Docker가 필요합니다' : ''} onClick={async () => { if (dirty) await save(); go(`build/${encodeURIComponent(dir)}`); }}><Hammer />빌드하러 가기</button>
         </div>
+        <ConflictBar f={f} name="Dockerfile" />
         <Editor value={text} onChange={setText} lang="dockerfile" onCursor={setLine} ariaLabel="Dockerfile 편집기"
           diags={findings.map((f) => ({ line: f.line, msg: `${f.rule}: ${ruleText(f.rule)}${f.msg ? ` (${f.msg})` : ''}` }))} />
         <div className="row small muted">{parsed.length}개 지시사항 · 레이어를 만드는 명령 {parsed.filter((p) => ['RUN', 'COPY', 'ADD'].includes(p.cmd.toUpperCase())).length}개 · 스테이지 {Math.max(1, ...parsed.map((p) => p.stage + 1))}개 · 검사 {findings.length ? <Badge kind="warn">{findings.length}건</Badge> : <Badge kind="ok">문제 없음</Badge>}</div>

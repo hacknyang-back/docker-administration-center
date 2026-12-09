@@ -52,7 +52,8 @@ export async function wsRoutes(app: FastifyInstance) {
     const shell = q.shell === 'bash' ? ['bash'] : q.shell === 'sh' ? ['sh'] : ['sh', '-c', 'command -v bash >/dev/null && exec bash || exec sh'];
     try {
       const { socket, execId } = await execHijack(id, shell, +q.cols || 80, +q.rows || 24);
-      socket.on('data', (d: Buffer) => ws.readyState === 1 && ws.send(d.toString('utf8')));
+      // binary frames: a UTF-8 character split across two reads must not be decoded per chunk
+      socket.on('data', (d: Buffer) => ws.readyState === 1 && ws.send(d, { binary: true }));
       socket.on('close', () => { send(ws, { exit: true }); ws.close(); });
       ws.on('message', (m: Buffer) => {
         const s = m.toString();

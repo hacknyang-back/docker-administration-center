@@ -148,7 +148,8 @@ export async function execCollect(id: string, cmd: string[], user?: string): Pro
 export async function execHijack(id: string, cmd: string[], cols: number, rows: number) {
   if (!apiVersion) await negotiate();
   const ex = await api('POST', `/containers/${encodeURIComponent(id)}/exec`, {
-    body: { Cmd: cmd, AttachStdin: true, AttachStdout: true, AttachStderr: true, Tty: true, ConsoleSize: [rows, cols] },
+    // TERM: exec does not inherit one, and full-screen programs (vi/vim/top/less) need it
+    body: { Cmd: cmd, AttachStdin: true, AttachStdout: true, AttachStderr: true, Tty: true, ConsoleSize: [rows, cols], Env: ['TERM=xterm-256color'] },
   });
   return new Promise<{ socket: import('node:net').Socket; execId: string }>((resolveP, reject) => {
     const body = JSON.stringify({ Detach: false, Tty: true, ConsoleSize: [rows, cols] });

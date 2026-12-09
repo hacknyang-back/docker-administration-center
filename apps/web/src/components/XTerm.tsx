@@ -15,8 +15,9 @@ export function XTerm({ id, shell = 'auto' }: { id: string; shell?: 'auto' | 'ba
     const fit = new FitAddon(); term.loadAddon(fit);
     term.open(box.current!); fit.fit();
     const ws = new WebSocket(wsUrl(`/exec/${encodeURIComponent(id)}?shell=${shell}&cols=${term.cols}&rows=${term.rows}`));
-    ws.onopen = () => { setState('open'); term.focus(); };
-    ws.onmessage = (e) => { if (typeof e.data === 'string' && e.data.startsWith('{"exit"')) return; term.write(e.data); };
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => { setState('open'); term.focus(); ws.send(`\x00resize:${term.cols}x${term.rows}`); };
+    ws.onmessage = (e) => { if (typeof e.data === 'string') { if (!e.data.startsWith('{"exit"')) term.write(e.data); return; } term.write(new Uint8Array(e.data)); };
     ws.onclose = () => { setState('closed'); term.write('\r\n\x1b[90m[세션 종료]\x1b[0m\r\n'); };
     const d = term.onData((s) => ws.readyState === 1 && ws.send(s));
     const ro = new ResizeObserver(() => { fit.fit(); if (ws.readyState === 1) ws.send(`\x00resize:${term.cols}x${term.rows}`); });

@@ -1,6 +1,6 @@
 // Action handlers: Registry ID → real Engine API / CLI execution. Every call is recorded as a job.
 import { mkdirSync } from 'node:fs';
-import { join, resolve, relative } from 'node:path';
+import { join, resolve, relative, isAbsolute } from 'node:path';
 import os from 'node:os';
 import { ACTIONS, INSTALL_STEPS, type A } from '../../packages/actions/registry.ts';
 import { api, streamJson, request, demux, DockerError, conn } from './adapters/docker.ts';
@@ -20,6 +20,18 @@ export function wsPath(p: string) {
   const rel = relative(WORKSPACE, abs);
   if (rel.startsWith('..') || rel.startsWith('/')) throw bad('path outside workspace');
   return abs;
+}
+
+/** Workspace path, or a path inside the working_dir of a Compose project the Engine knows (e.g. one started from an external terminal). */
+export async function projectPath(p: string) {
+  if (!isAbsolute(p ?? '')) return wsPath(p);
+  const abs = resolve(p);
+  const inside = (root: string) => { const r = relative(root, abs); return !r.startsWith('..') && !isAbsolute(r); };
+  if (inside(WORKSPACE)) return abs;
+  const cs: any[] = await api('GET', '/containers/json', { query: { all: 1 } });
+  // a label of '/' or the home dir itself would expose everything: require a real project folder
+  if (cs.some((c) => { const d = c.Labels?.['com.docker.compose.project.working_dir']; return d && d !== '/' && resolve(d) !== os.homedir() && inside(d); })) return abs;
+  throw bad('path is outside the workspace and every known Compose project');
 }
 
 function labels(a: A) {
@@ -120,14 +132,14 @@ export async function oneShot(image: string, cmd: string[], host: A = {}, lab = 
 
 /** docker CLI with argv array; streams into the job log. */
 export async function dockerCli(args: string[], ctx?: JobCtx, o: { cwd?: string; input?: string; allowFail?: boolean } = {}) {
-  const r = await run('docker', args, { cwd: o.cwd, input: o.input, onData: (s) => ctx?.log(s), signal: ctx?.signal, env: { DOCKER_CLI_HINTS: 'false', BUILDX_NO_DEFAULT_ATTESTATIONS: '' } });
+  const r = await run('docker', args, { cwd: o.cwd, input: o.input, onData: (s) => ctx?.log(s), signal: ctx?.signal, env: { DOCKER_CLI_HINTS: 'false' } });
   if (r.code !== 0 && !o.allowFail) throw Object.assign(new Error((r.stderr || r.stdout).trim().split('\n').slice(-3).join('\n') || `docker exited ${r.code}`), { exitCode: r.code, stdout: r.stdout, stderr: r.stderr });
   return r;
 }
 
-const composeBase = (a: A) => {
-  const dir = wsPath(a.dir);
-  return { dir, args: ['compose', ...(a.project ? ['-p', a.project] : []), ...(a.file ? ['-f', a.file] : []), ...(a.profiles ?? []).flatMap((p: string) => ['--profile', p])] };
+const composeBase = async (a: A) => {
+  const dir = await projectPath(a.dir);
+  return { dir, args: ['compose', ...(a.project ? ['-p', a.project] : []), ...[a.file ?? []].flat().flatMap((f: string) => ['-f', f]), ...(a.profiles ?? []).flatMap((p: string) => ['--profile', p])] };
 };
 
 type Handler = (a: A, ctx: JobCtx, pw?: string) => Promise<unknown>;
@@ -174,7 +186,9 @@ export const handlers: Record<string, Handler> = {
   'network.test': async (a, ctx) => {
     need(a, 'network', 'target');
     if (!/^[\w.:-]+$/.test(a.target)) throw bad('invalid target');
-    const cmd = a.kind === 'dns' ? ['nslookup', a.target] : a.kind === 'http' ? ['wget', '-qO-', '-T', '3', `http://${a.target}`] : ['ping', '-c', '2', '-W', '2', a.target];
+    if (a.kind === 'tcp' && !/^\d{1,5}$/.test(String(a.port))) throw bad('invalid port');
+    const cmd = a.kind === 'dns' ? ['nslookup', a.target] : a.kind === 'http' ? ['wget', '-qO-', '-T', '3', `http://${a.target}`] : a.kind === 'tcp' ? ['nc', '-z', '-w', '3', a.target, String(a.port)] : ['ping', '-c', '2', '-W', '2', a.target];
+    // network = 'container:<name>' joins that container's network namespace, so DNS and routes are exactly what it sees
     const r = await oneShot('busybox', cmd, { NetworkMode: a.network });
     ctx.log(r.out);
     return { ok: r.code === 0, ...r };
@@ -202,7 +216,7 @@ export const handlers: Record<string, Handler> = {
     if (r.code) throw new Error('restore failed');
   },
   'build.run': async (a, ctx) => {
-    const cwd = wsPath(a.dir);
+    const cwd = await projectPath(a.dir);
     const args = ['buildx', 'build', '--load', '--progress=plain', ...(a.tag ? ['-t', a.tag] : []), ...(a.file ? ['-f', a.file] : []), ...(a.target ? ['--target', a.target] : []),
       ...(a.platform ? ['--platform', a.platform] : []), ...(a.noCache ? ['--no-cache'] : []),
       ...Object.entries(a.buildArgs ?? {}).flatMap(([k, v]) => ['--build-arg', `${k}=${v}`]),
@@ -212,13 +226,13 @@ export const handlers: Record<string, Handler> = {
     return { ms: Date.now() - t0 };
   },
   'build.check': async (a, ctx) => {
-    const cwd = wsPath(a.dir);
+    const cwd = await projectPath(a.dir);
     const r = await dockerCli(['build', '--check', ...(a.file ? ['-f', a.file] : []), '.'], ctx, { cwd, allowFail: true });
     return { code: r.code, output: r.stdout + r.stderr };
   },
   'builder.prune': (a, ctx) => dockerCli(['buildx', 'prune', '-f', ...(a.all ? ['--all'] : [])], ctx),
   'compose.config': async (a) => {
-    const { dir, args } = composeBase(a);
+    const { dir, args } = await composeBase(a);
     const r = await dockerCli([...args, 'config', '--format', 'json'], undefined, { cwd: dir, allowFail: true });
     if (r.code !== 0) return { ok: false, error: r.stderr || r.stdout };
     // `config --hash "*"` = the hash Compose compares with each container's com.docker.compose.config-hash label
@@ -227,7 +241,7 @@ export const handlers: Record<string, Handler> = {
     return { ok: true, model: JSON.parse(r.stdout), warnings: r.stderr, hashes };
   },
   ...Object.fromEntries((['up', 'down', 'stop', 'start', 'restart', 'pull', 'build'] as const).map((v) => [`compose.${v}`, (async (a, ctx) => {
-    const { dir, args } = composeBase(a);
+    const { dir, args } = await composeBase(a);
     const extra = v === 'up' ? ['-d', ...(a.build ? ['--build'] : []), ...(a.wait ? ['--wait'] : []), ...(a.forceRecreate ? ['--force-recreate'] : []), ...(a.removeOrphans ? ['--remove-orphans'] : [])]
       : v === 'down' ? [...(a.volumes ? ['--volumes'] : []), ...(a.removeOrphans ? ['--remove-orphans'] : [])] : [];
     return dockerCli([...args, v, ...extra], ctx, { cwd: dir });

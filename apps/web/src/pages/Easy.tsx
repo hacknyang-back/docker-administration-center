@@ -71,7 +71,8 @@ function StepView({ s, all, onChange }: { s: Step; all: Step[]; onChange: () => 
     setBusy(label); setErr('');
     try { await f(); await check(); } catch (e) { setErr((e as Error).message); } finally { setBusy(null); }
   };
-  const writeFiles = () => doRun('files', async () => { for (const f of s.files ?? []) await put('/files', f); });
+  // explicit "create lab files" button: overwriting the step's own files is the intent
+  const writeFiles = () => doRun('files', async () => { for (const f of s.files ?? []) await put('/files', { ...f, overwrite: true }); });
   const cmds = useMemo(() => (s.actions ?? []).map((a) => ACTIONS[a.id]?.cli(a.args)).filter(Boolean).join('\n'), [s]);
   const scene = s.visual ? SCENES[s.visual] : null;
   const mood = err ? 'sad' : verified ? 'happy' : busy ? 'think' : 'ok';
