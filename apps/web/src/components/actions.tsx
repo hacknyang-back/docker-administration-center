@@ -26,7 +26,9 @@ async function exec(id: string, args: A, password: string | undefined, opts: Opt
   try {
     const r = await post(`/actions/${id}`, { args, password });
     if (def.job && opts.drawer !== false) jobDrawer.set(r.jobId);
-    if (!opts.quiet) toast('ok', `${L(def.title)}${def.job ? tr(' 시작', ' started') : tr(' 완료', ' done')}`, def.cli(args));
+    if (opts.quiet) { /* the caller shows the result */ }
+    else if (r.failed) toast('err', `${L(def.title)} ${tr('실패', 'failed')}: ${r.failed}`, def.cli(args));
+    else toast('ok', `${L(def.title)}${def.job ? tr(' 시작', ' started') : tr(' 완료', ' done')}`, def.cli(args));
     return r.result ?? r;
   } catch (e) {
     const err = e as ApiError;

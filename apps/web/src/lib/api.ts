@@ -37,16 +37,29 @@ export function useApi<T = any>(url: string | null, poll = 0) {
 
 export function wsUrl(path: string) { return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws${path}`; }
 
-/** Subscribe to a JSON websocket stream. */
-export function useWs(path: string | null, onMsg: (m: any) => void) {
+/** Subscribe to a JSON websocket stream. With `resume`, a stream the server closed (daemon restart) is reopened at resume(last message) after 3 s. */
+export function useWs(path: string | null, onMsg: (m: any) => void, resume?: (last: any) => string) {
   const cb = useRef(onMsg); cb.current = onMsg;
   useEffect(() => {
     if (!path) return;
-    const ws = new WebSocket(wsUrl(path));
-    ws.onmessage = (e) => { try { cb.current(JSON.parse(e.data)); } catch { cb.current(e.data); } };
-    return () => ws.close();
+    let ws: WebSocket, timer = 0, stop = false, last: any = null, edge = new Set<string>();
+    const open = (p: string) => {
+      ws = new WebSocket(wsUrl(p));
+      ws.onmessage = (e) => {
+        let m: any; try { m = JSON.parse(e.data); } catch { m = e.data; }
+        // resumed streams restart at the last message's second: drop what was already delivered in that second
+        if (resume && m?.time !== undefined) { if (m.time !== last?.time) edge = new Set(); if (edge.has(e.data)) return; edge.add(e.data); }
+        if (!m?.error) last = m;
+        cb.current(m);
+      };
+      if (resume) ws.onclose = () => { if (!stop) timer = window.setTimeout(() => open(resume(last)), 3000); };
+    };
+    open(path);
+    return () => { stop = true; clearTimeout(timer); ws.close(); };
   }, [path]);
 }
+/** Engine events from where a dropped stream stopped (its last second again; useWs drops the repeats). */
+export const resumeEvents = (last: any) => (last?.time ? `/events?since=${last.time}` : '/events');
 
 export const fmtBytes = (b?: number | null) => {
   if (b === undefined || b === null || isNaN(b)) return '—';

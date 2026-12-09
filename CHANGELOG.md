@@ -13,6 +13,46 @@
 - Studio 파일 충돌 방지: 해시 기반 저장(409), 깨끗한 편집기는 외부 변경 자동 반영, 편집 중이면 충돌 안내·차이 보기.
 - `npm run e2e:real` 실제 Engine 실측 스크립트.
 
+### Fixed — 기능 실증 감사 (2026-12-10, `docs/verification/`)
+실제 Engine에서 기능 102개를 감사해 결함 36건을 수정했습니다. 수정 내용은 기존 기능의 동작 교정이고, 새 기능은 없습니다.
+- **보안**:
+  - 워크스페이스 안 심볼릭 링크(대상이 아직 없는 링크 포함)로 밖의 파일을 읽고 쓸 수 있던 문제
+  - 볼륨 백업·복원·내용 보기가 호스트 경로를 root 컨테이너에 마운트하던 문제
+  - 설정 API로 바인딩 주소를 바꿀 수 있던 문제
+  - HTTP 확인이 다른 호스트로의 리디렉션을 따라가던 문제
+  - daemon.json 임시 파일을 O_EXCL로 생성
+  - 작업 기록 마스킹 확대
+  - Inspect 탭의 비밀 환경 변수 가림
+- **실패가 성공으로 기록되던 경로**:
+  - Engine 스트림 오류(pull/push)
+  - `build --check`, `compose config`, 통신 테스트의 비정상 종료
+  - 실습 정리의 일부 실패
+  - 포그라운드 `docker run`(설치 센터 hello-world)
+  - 설치 후 daemon 오류
+  - 시스템 정리의 빌드 캐시 오류
+  - Engine 중단 시 Easy "없음" 판정
+- **GUI = CLI = 실제 상태**:
+  - 재시작 정책 `no` 변경
+  - `docker login` 인증 정보로 push/pull
+  - 원격 Context에서 CLI·API Engine 불일치
+  - cap 이름·실습 라벨의 CLI 미리보기
+  - 정리 미리보기 = 실제 대상
+  - Context 1개 목록
+  - CLI 조회 실패 표시
+  - Engine 경고 표시
+  - 소켓 권한 오류의 원인 안내
+- **안정성**:
+  - DAC 재시작 시 빌드 자식 프로세스 종료
+  - Engine 연결이 끊긴 뒤 이벤트 피드 재연결
+  - exec 소켓 오류로 인한 종료 방지
+  - 실패한 백업 파일 정리
+- **템플릿**: java-tomcat·wordpress healthcheck, node-app 빌드, mariadb secret 파일 생성, hello-world README
+- **트러블슈팅**: containerd 저장소 오류 문구, 인증 거부 매칭
+
+### Added
+- `npm run e2e:functional`(`tests/e2e/functional-audit.ts`): 실제 Engine 기능 감사 248개 검사. UI와 같은 경로로 실행하고 docker CLI로 따로 확인합니다.
+- `tests/unit/remediation.test.ts`: 결함 회귀 테스트
+
 ### Changed — UI/UX 고도화 (기능 추가 없음, `docs/ui/README.md`)
 - 앱 셸: 네이비 사이드바, Engine 상태 우선 상단 표시줄, 모바일(≤760px) 내비게이션 서랍, 화면 로딩 스켈레톤, 아이콘·닫기 버튼이 있는 알림.
 - 상태 색 체계 통일(ok/warn/err/info, 글자·아이콘 병기), 카드·KPI·표·탭·입력·대화상자 스타일 정리, 다크 모드용 그림 토큰.

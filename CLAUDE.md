@@ -45,6 +45,7 @@ tests/unit          Vitest · tests/e2e/audit.ts 전 화면 감사 · tests/fixt
 | Docker 없이 실행 | `npm run mock` → 127.0.0.1:7481 |
 | 화면 감사 | `npm run e2e:mock -- --routes dashboard,containers --widths 1440 --themes light,dark --langs ko,en` |
 | 실제 Engine 실측 | `npm run e2e:real -- --base http://127.0.0.1:8002` (CLI로 3-Tier를 띄워 발견·토폴로지·파일 충돌·PTY vim 검증 후 정리) |
+| 실제 Engine 기능 감사 | `npm run e2e:functional -- --base http://127.0.0.1:8012 [--only containers,images]` (별도 DATA_DIR·워크스페이스·`DOCKER_CONFIG`의 DAC 대상, 248개 검사, 결과는 `docs/verification/`) |
 | 매핑 문서 재생성 | `python3 scripts/gen-reference-mapping.py` |
 
 콘텐츠(content/)는 DAC_DEV 가 없으면 메모리에 캐시됩니다 → 바꾼 뒤 서버 재시작.

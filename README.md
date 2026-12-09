@@ -210,13 +210,20 @@ VM IP 확인부터 브라우저 접속까지의 과정은 [학생용 설치 가�
 
 - **사용 범위** 한 학생의 전용 VM에서 수업 실습용으로 사용합니다. `prune`, 강제 삭제, 실습 초기화, `down --volumes`, 볼륨 복원은 기존 데이터에 영향을 줄 수 있으니 대상과 엔진을 확인한 뒤 실행하세요. → [품질 검수와 알려진 제한](docs/KNOWN_ISSUES.md)
 - **README 스크린샷** 앞의 [데모 화면 안내](#화면-둘러보기)처럼 Mock Docker Engine으로 촬영했습니다. 화면의 Docker 데이터는 기능 검증 결과가 아닙니다.
-- **테스트** `npm test`(단위 테스트), `npm run typecheck`, `npm run e2e:mock`(전 화면 레이아웃 감사). 결과와 실측 범위는 [테스트 보고서](docs/TEST_REPORT.md)에 있습니다.
+- **테스트**
+  - `npm test`: 단위 테스트
+  - `npm run typecheck`
+  - `npm run e2e:mock`: 전 화면 레이아웃 감사
+  - `npm run e2e:functional`: 실제 Engine 기능 감사
+
+  결과와 실측 범위는 [테스트 보고서](docs/TEST_REPORT.md)와 [기능 실증 감사](docs/verification/FUNCTIONAL_AUDIT.md)에 있습니다.
 
 | 문서 | 내용 |
 | --- | --- |
 | [학생용 설치 가이드](docs/STUDENT_INSTALL_KO.md) | 설치, SSH 포트 전달, 토큰 인증과 재설정 |
 | [아키텍처](docs/ARCHITECTURE.md) | 서버·웹·Action Registry·helper 구조 |
 | [테스트 보고서](docs/TEST_REPORT.md) · [알려진 제한](docs/KNOWN_ISSUES.md) | 자동 테스트, 화면 감사, 남은 과제 |
+| [기능 감사](docs/verification/FUNCTIONAL_AUDIT.md) · [수정](docs/verification/REMEDIATION_REPORT.md) · [회귀](docs/verification/REGRESSION_REPORT.md) | 실제 Engine 기능 102개 감사, 결함 36건 수정 기록 |
 | [교육 콘텐츠 검증](docs/CONTENT_VERIFICATION.md) · [레퍼런스 매핑](docs/REFERENCE_MAPPING.md) | 학습 콘텐츠와 공식 문서 대응 |
 | [프로젝트 상태](PROJECT_STATUS.md) · [변경 이력](CHANGELOG.md) | 구현 현황과 버전 기록 |
 

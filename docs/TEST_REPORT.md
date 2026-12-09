@@ -1,8 +1,8 @@
 # 테스트 보고 (TEST_REPORT)
 
-실행일: 2026-12-05 (가짜 Engine) · **2026-12-09 (실제 Engine)** · Ubuntu 22.04.5 (VMware), Node 26, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1
+실행일: 2026-12-05 (가짜 Engine) · **2026-12-09 (실제 Engine)** · **2026-12-10 (기능 실증 감사, 실제 Engine)** · Ubuntu 22.04.5 (VMware), Node 26, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1
 
-> 2·3절은 **가짜 Engine** 결과, **4절이 실제 Docker Engine 실측**입니다. 4절에서 "미검증"으로 적은 항목은 아직 실제 환경에서 확인하지 않은 것입니다.
+> 2·3절은 **가짜 Engine** 결과, **4절과 8절이 실제 Docker Engine 실측**입니다. 4절에서 "미검증"으로 적은 항목은 아직 실제 환경에서 확인하지 않은 것입니다. 8절(2026-12-10 기능 감사)이 확인한 항목은 4.4·4.5보다 우선합니다.
 
 ## 1. 자동 테스트
 
@@ -109,7 +109,7 @@ DAC 밖(일반 터미널)에서 `docker compose up`으로 띄운 3-Tier(nginx �
 
 | 항목 | 확인 |
 |---|---|
-| 바인딩 | 127.0.0.1 고정 (설정 화면에서도 호스트 변경 불가) |
+| 바인딩 | 127.0.0.1 고정. 설정 화면에는 호스트 항목이 없지만 2026-12-09까지는 설정 **API**로 `host`를 저장할 수 있었음 → 2026-12-10 수정: `DAC_HOST` 환경 변수만 (DEF-09) |
 | 인증 | 토큰 쿠키(HttpOnly, SameSite=Strict) 또는 Bearer, 토큰 파일 0600으로 생성 |
 | DNS rebinding / CSRF | Host 허용 목록, 교차 Origin 거부 (421/403) |
 | root 실행 | helper 고정 작업 ID만, 웹 호스트 셸 없음 |
@@ -121,8 +121,38 @@ DAC 밖(일반 터미널)에서 `docker compose up`으로 띄운 3-Tier(nginx �
 ## 7. 재현 방법
 
 ```bash
+npm run e2e:functional -- --base http://127.0.0.1:8012   # 실제 Engine 기능 감사 (8절). 별도 DATA_DIR·워크스페이스·DOCKER_CONFIG로 띄운 DAC 권장
 npm run e2e:real -- --base http://127.0.0.1:8002   # 실제 Engine (이미지 pull·apk add vim에 네트워크 필요, --no-vim/--no-browser/--no-core)
 npm test && npm run typecheck && npm run build
 npm run mock &                    # 가짜 Engine + DAC(7481)
 npm run e2e:mock -- --widths 1024,1280,1440,1920 --langs ko,en --out /tmp/dac-audit
 ```
+
+## 8. 기능 실증 감사와 수정 (2026-12-10, 실제 Engine)
+
+요청서 "Deep Functional Audit & Remediation v1.0"에 따라 구현된 기능 102개를 실제 Engine에서 감사했습니다. 결함 36건을 고치고 다시 확인했습니다. 상세 내용은 아래 문서에 있습니다.
+
+- [기능 감사](verification/FUNCTIONAL_AUDIT.md): 환경, 6단계 수준, FUNC 인벤토리, 시나리오 A–F
+- [수정 보고](verification/REMEDIATION_REPORT.md): DEF-01~36
+- [회귀 보고](verification/REGRESSION_REPORT.md): 결과, 자원 보존·정리
+
+| 구분 | 항목 | 결과 |
+|---|---|---|
+| **실측** | `npm run e2e:functional` (15개 영역) | **248/248** (첫 실행 247: 기대값 1건 정정 후 재실행) |
+| **실측** | `npm run e2e:real` | 49/49 |
+| **실측** | UI 상호작용 | 21/21 |
+| **실측** | 장애 재현(소켓 없음·권한 000·연결 단절·원격 Context·DAC 재시작) | 모두 기대 동작 (회귀 보고 §2) |
+| 가짜 Engine | `npm test` | 25/25 (기존 15 + 추가 10) |
+| 가짜 Engine | 전 화면 감사 192화면 | 문제 0 (네트워크 변경 오류 2화면은 재감사로 확인) |
+| **미검증** | root helper 작업 전부, 호스트 전체 정리, Docker Hub push, DAC 재시작(sg docker), 포트 변경 | BLOCKED / NOT TESTED |
+| **코드만** | DEF-13, 24, 26, 27, 29, 32, 33, 35 | PARTIAL |
+
+4.4절의 미검증 항목 가운데 다음은 8절에서 실측했습니다.
+
+- 템플릿 15종
+- 로컬·인증 레지스트리
+- 빌드 캐시와 재빌드
+- Easy 20단계
+- Context 전환
+- 볼륨 백업·복원
+

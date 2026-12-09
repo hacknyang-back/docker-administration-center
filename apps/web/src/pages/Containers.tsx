@@ -202,6 +202,21 @@ export function RunDialog({ onClose, init }: { onClose: () => void; init?: Parti
   );
 }
 
+// Secret-looking env values stay hidden until asked (screen sharing, classrooms). The data is unchanged: `docker inspect` shows them too.
+const SECRET_KEY = /pass|secret|token|key|credential|auth/i;
+function InspectTab({ c }: { c: any }) {
+  const [reveal, setReveal] = useState(false);
+  const env: string[] = c.Config.Env ?? [];
+  const hidden = env.filter((e) => SECRET_KEY.test(e.split('=')[0])).length;
+  const data = reveal || !hidden ? c : { ...c, Config: { ...c.Config, Env: env.map((e) => { const k = e.split('=')[0]; return SECRET_KEY.test(k) ? `${k}=••••••` : e; }) } };
+  return (
+    <Card title="docker container inspect" extra={<code className="small muted">GET /containers/{'{id}'}/json</code>}>
+      {hidden > 0 && <label className="check small mb"><input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} />{tr(`민감해 보이는 환경 변수 ${hidden}개의 값 보기`, `Show ${hidden} sensitive-looking env values`)}</label>}
+      <JsonView data={data} max={700} />
+    </Card>
+  );
+}
+
 function Detail({ id, tab = 'overview' }: { id: string; tab?: string }) {
   const { data: c, error, reload } = useApi<any>(`/docker/containers/${encodeURIComponent(id)}/json`, 4000);
   if (error) return <><button className="btn ghost" onClick={() => go('containers')}><ArrowLeft />목록</button><Callout kind="err">{error.message}</Callout></>;
@@ -225,7 +240,7 @@ function Detail({ id, tab = 'overview' }: { id: string; tab?: string }) {
       {tab === 'logs' && <LogStream id={name} />}
       {tab === 'terminal' && (st.Running ? <XTerm id={name} /> : <Callout kind="info">실행 중인 컨테이너에서만 터미널을 열 수 있습니다.</Callout>)}
       {tab === 'stats' && (st.Running ? <StatsPanel id={name} limit={c.HostConfig.Memory} /> : <Callout kind="info">실행 중이 아닙니다.</Callout>)}
-      {tab === 'inspect' && <Card title="docker container inspect" extra={<code className="small muted">GET /containers/{'{id}'}/json</code>}><JsonView data={c} max={700} /></Card>}
+      {tab === 'inspect' && <InspectTab c={c} />}
       {tab === 'fs' && <FsTab name={name} running={st.Running} />}
       {tab === 'top' && <TopTab name={name} running={st.Running} />}
     </>

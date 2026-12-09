@@ -5,6 +5,10 @@ services:
     image: tpl-tomcat-app:dev
     ports:
       - "127.0.0.1:8106:8080"
+    healthcheck:   # up --wait 가 Tomcat이 실제로 응답할 때까지 기다리게 합니다
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 3s
+      retries: 40
     labels:
       com.hacknyang.dac.managed: "true"
       com.hacknyang.dac.lab: "template"

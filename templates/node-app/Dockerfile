@@ -2,7 +2,8 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json ./
-RUN npm install --omit=dev
+# 의존성이 하나도 없으면 npm이 node_modules를 만들지 않아 아래 COPY --from=deps 가 실패합니다
+RUN npm install --omit=dev && mkdir -p node_modules
 
 # Stage 2: 실행 이미지 (필요한 것만)
 FROM node:22-alpine AS runtime

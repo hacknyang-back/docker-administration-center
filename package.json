@@ -19,6 +19,7 @@
     "check-references": "node scripts/check-references.ts",
     "e2e:mock": "node tests/e2e/audit.ts --base http://127.0.0.1:7481",
     "e2e:real": "node tests/e2e/real-engine.ts",
+    "e2e:functional": "node tests/e2e/functional-audit.ts",
     "mock": "scripts/mock.sh"
   },
   "dependencies": {

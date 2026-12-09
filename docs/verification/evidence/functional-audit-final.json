@@ -1,0 +1,1495 @@
+{
+  "at": "2026-12-09T15:49:10.155Z",
+  "base": "http://127.0.0.1:8012",
+  "run": "aud202495",
+  "results": [
+    {
+      "area": "engine",
+      "name": "Engine 연결 상태 ok",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "engine",
+      "name": "Engine 버전 = docker version",
+      "ok": true,
+      "detail": "29.10.1"
+    },
+    {
+      "area": "engine",
+      "name": "협상된 API 버전 = 서버 API 버전",
+      "ok": true,
+      "detail": "1.57"
+    },
+    {
+      "area": "engine",
+      "name": "Compose 버전 = docker compose version",
+      "ok": true,
+      "detail": "5.8.1"
+    },
+    {
+      "area": "engine",
+      "name": "Buildx 버전 = docker buildx version",
+      "ok": true,
+      "detail": "v0.39.1"
+    },
+    {
+      "area": "engine",
+      "name": "info: storage driver·cgroup·root dir = docker info",
+      "ok": true,
+      "detail": "overlayfs · cgroup v2"
+    },
+    {
+      "area": "engine",
+      "name": "현재 context = docker context show",
+      "ok": true,
+      "detail": "default"
+    },
+    {
+      "area": "engine",
+      "name": "context 목록 = docker context ls (회귀: 1개일 때 객체로 와서 화면 목록이 비었음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "engine",
+      "name": "context.use 현재 context → success",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "engine",
+      "name": "없는 context → 실패·failed, 현재 context 유지",
+      "ok": true,
+      "detail": "context \"aud202495-no-ctx\": context not found: open /tmp/claude-1000/s/355290915192/scratchpad/dockercfg/contexts/meta/9889eafb7666607c6ab624d52837b9e671e02db5a3ae072445eb20a0955a2511/meta.json: no such file or directory"
+    },
+    {
+      "area": "engine",
+      "name": "읽기 전용 프록시: 허용 목록 밖 경로 403",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "engine",
+      "name": "읽기 전용 프록시: 쓰기 메서드 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "engine",
+      "name": "토큰 없는 API 요청 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "engine",
+      "name": "설정 API로 바인딩 주소 변경 불가 (회귀: 저장 후 재시작 시 그 주소로 바인딩됐음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "engine",
+      "name": "설치 센터: 패키지 설치 상태 = dpkg-query",
+      "ok": true,
+      "detail": "apt-repo"
+    },
+    {
+      "area": "engine",
+      "name": "설치 센터: docker 서비스 상태 = systemctl",
+      "ok": true,
+      "detail": "active"
+    },
+    {
+      "area": "engine",
+      "name": "설치 센터: docker 그룹 진단 = id -nG",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "engine",
+      "name": "root 작업: 비밀번호 없이 → 401, sudo 실행 안 함",
+      "ok": true,
+      "detail": "helper password → 401 sudo 비밀번호가 올바르지 않습니다"
+    },
+    {
+      "area": "engine",
+      "name": "워크스페이스 안 심볼릭 링크로 밖의 파일 읽기·쓰기 거부 (회귀, 대상이 아직 없는 링크 포함)",
+      "ok": true,
+      "detail": "400/400/400"
+    },
+    {
+      "area": "engine",
+      "name": "HTTP 확인: 다른 호스트로의 리디렉션을 따라가지 않음 (curl -I와 같이 302 표시, 회귀)",
+      "ok": true,
+      "detail": "302 http://127.0.0.2:18990/"
+    },
+    {
+      "area": "engine",
+      "name": "없는 작업 ID → 404",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "engine",
+      "name": "필수 인자 누락 → 400",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "container.run → 200",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "옵션 반영: env",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "옵션 반영: 사용자 라벨 + DAC 실습 라벨",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "옵션 반영: restart·memory·cpus·pids",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "옵션 반영: hostname·workdir·init",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "옵션 반영: cap-drop·no-new-privileges",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "옵션 반영: healthcheck",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "옵션 반영: 포트는 127.0.0.1에만 게시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "CLI 미리보기를 그대로 실행한 컨테이너와 설정 동일",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "healthcheck → healthy",
+      "ok": true,
+      "detail": "healthy"
+    },
+    {
+      "area": "containers",
+      "name": "게시 포트 HTTP 200",
+      "ok": true,
+      "detail": "127.0.0.1:32806"
+    },
+    {
+      "area": "containers",
+      "name": "작업 기록: 비밀 값은 마스킹, 키는 남음",
+      "ok": true,
+      "detail": "docker container run -d --name aud202495-web -p 127.0.0.1::80 -e APP_MODE=audit -e DB_PASSWORD=•••••• --restart unless-s"
+    },
+    {
+      "area": "containers",
+      "name": "logs WS: 접근 로그 수신",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "stats WS: 메모리 한도 = 96MiB",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "pause → inspect·목록 모두 paused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "unpause → running",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "restart → StartedAt 갱신",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "stop → exited",
+      "ok": true,
+      "detail": "exit 0"
+    },
+    {
+      "area": "containers",
+      "name": "start → running",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "update restart=no 실제 반영 (회귀: 이전엔 성공으로 기록되고 무시됨)",
+      "ok": true,
+      "detail": "no"
+    },
+    {
+      "area": "containers",
+      "name": "update memory 128m → Memory·MemorySwap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "update on-failure:3 (재시도 횟수 포함)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "kill SIGKILL → exited 137",
+      "ok": true,
+      "detail": "exit 137"
+    },
+    {
+      "area": "containers",
+      "name": "rename → 새 이름만 존재",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "exec 출력 = CLI로 읽은 파일",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "exec exit 3 → 오류 응답·작업 failed·exit_code 3",
+      "ok": true,
+      "detail": "500 failed 3"
+    },
+    {
+      "area": "containers",
+      "name": "정지된 컨테이너 exec → 거부",
+      "ok": true,
+      "detail": "container 97632666f1f1d4c4f338b59d59342ca08a454783fa9e7ba545247febd1b0f67b is not running"
+    },
+    {
+      "area": "containers",
+      "name": "commit → 이미지 생성(/tmp/x 포함)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "실행 중 삭제(force 없음) → 거부·유지·failed",
+      "ok": true,
+      "detail": "cannot remove container \"aud202495-web2\": container is running: stop the container before removing or force remove"
+    },
+    {
+      "area": "containers",
+      "name": "force 삭제 → 사라짐",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "없는 이미지 태그 → 실패·컨테이너 없음·failed",
+      "ok": true,
+      "detail": "failed to resolve reference \"docker.io/library/busybox:aud202495-no-such-tag\": docker.io/library/busybox:aud202495-no-such-tag: not found"
+    },
+    {
+      "area": "containers",
+      "name": "포트 충돌 → 실패·failed",
+      "ok": true,
+      "detail": "failed to set up container networking: driver failed programming external connectivity on endpoint aud202495-p2 (2dbb0d50a1c23e236bc223a7499e2c3ab6cc2207b8590f01cce6cce79a44a852): Bind for 127.0.0.1:18080 failed: port is already allocated"
+    },
+    {
+      "area": "containers",
+      "name": "포트 충돌 후 남는 컨테이너 = created (docker run과 같은 동작)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "containers",
+      "name": "이름 충돌 → 409",
+      "ok": true,
+      "detail": "Conflict. The container name \"/aud202495-p1\" is already in use by container \"d43a4c937b3ec415aeab39e2f7fb6b386c620c1f8e1a7955a110911cb82e792a\". You have to remove (or rename) that container to be able to reuse that name."
+    },
+    {
+      "area": "containers",
+      "name": "exit 3 → inspect·목록 모두 Exited (3)",
+      "ok": true,
+      "detail": "Exited (3) Less than a second ago"
+    },
+    {
+      "area": "containers",
+      "name": "on-failure:2 → 2회 재시작 후 정지",
+      "ok": true,
+      "detail": "RestartCount 2"
+    },
+    {
+      "area": "containers",
+      "name": "memory 16m 초과 → OOMKilled·exit 137",
+      "ok": true,
+      "detail": "OOMKilled true exit 137"
+    },
+    {
+      "area": "containers",
+      "name": "label 필터 prune → 정지된 audit 컨테이너만 삭제",
+      "ok": true,
+      "detail": "4개 삭제, 그 외 컨테이너 변화 없음"
+    },
+    {
+      "area": "images",
+      "name": "pull alpine:3.20 → success·CLI에 존재",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "pull 진행 로그 기록",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "없는 태그 pull → failed",
+      "ok": true,
+      "detail": "failed to resolve reference \"docker.io/library/alpine:aud202495-nope\": docker.io/library/alpine:aud202495-nope: not found"
+    },
+    {
+      "area": "images",
+      "name": "pull 취소 → cancelled",
+      "ok": true,
+      "detail": "cancelled"
+    },
+    {
+      "area": "images",
+      "name": "history 단계 수 = docker history",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "area": "images",
+      "name": "inspect Id = docker image inspect",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "tag → CLI에 새 태그",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "태그 삭제 → 태그만 제거(원본 유지)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "build --check 위반 → 규칙 3종 검출·작업 failed (회귀)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "build --check 정상 → 경고 없음·success",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "Dockerfile 문법 오류 → unknown instruction·failed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "없는 폴더 → 400 folder not found (회귀: 이전엔 spawn docker ENOENT·success)",
+      "ok": true,
+      "detail": "folder not found: aud202495-build/missing"
+    },
+    {
+      "area": "images",
+      "name": "빌드 컨텍스트 미리보기: .dockerignore 반영",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "build.run v1 → success·이미지 존재",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "build.run v2 → success·이미지 존재",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "빌드 이미지에 DAC 라벨",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "빌드 이미지 v1 실행: build-arg 반영·ignore 파일 제외",
+      "ok": true,
+      "detail": "1 Dockerfile keep.txt version"
+    },
+    {
+      "area": "images",
+      "name": "빌드 이미지 v2 실행: build-arg 반영·ignore 파일 제외",
+      "ok": true,
+      "detail": "2 Dockerfile keep.txt version"
+    },
+    {
+      "area": "images",
+      "name": "RUN 실패 → failed·이미지 없음",
+      "ok": true,
+      "detail": " 3 | -------------------- ERROR: failed to build: failed to solve: process \"/bin/sh -c exit 7\" did not complete successfully: exit code: 7"
+    },
+    {
+      "area": "images",
+      "name": "빌드 취소 → cancelled·buildx 프로세스 없음",
+      "ok": true,
+      "detail": "cancelled"
+    },
+    {
+      "area": "images",
+      "name": "사용 중 이미지 삭제(force 없음) → 409·유지",
+      "ok": true,
+      "detail": "conflict: unable to delete aud202495-app:1 (must be forced) - container 8ad30d895069 is using its referenced image 6a2436fc5f0b"
+    },
+    {
+      "area": "images",
+      "name": "같은 태그로 재빌드 → 태그 이동 (containerd 저장소: <none> 이미지 남지 않음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "images",
+      "name": "image.prune → 감사 dangling 이미지만 삭제",
+      "ok": true,
+      "detail": "1개 → 0"
+    },
+    {
+      "area": "images",
+      "name": "취소한 빌드 이미지는 끝내 생성되지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "network.create subnet·gateway·라벨 = inspect",
+      "ok": true,
+      "detail": "10.231.77.0/24"
+    },
+    {
+      "area": "netvol",
+      "name": "internal 네트워크 생성",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "alias·subnet 안의 IP",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "격리: netB → svc-a 실패 (작업도 failed로 기록, 회귀)",
+      "ok": true,
+      "detail": "ping: bad address 'svc-a' "
+    },
+    {
+      "area": "netvol",
+      "name": "connect → inspect에 netA·alias",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "연결 후 ping svc-a 성공·success",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "Docker DNS: 연결 alias bee 해석",
+      "ok": true,
+      "detail": "Server: 127.0.0.11 Address: 127.0.0.11:53 Non-authoritative answer: Non-authoritative answer: Name: bee Address: 10.231.77.3 "
+    },
+    {
+      "area": "netvol",
+      "name": "토폴로지: b1이 netA·netB 모두에 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "토폴로지: internal 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "disconnect 후 다시 격리",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "internal 네트워크: 외부 통신 차단",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "사용 중 네트워크 삭제 → 거부·유지",
+      "ok": true,
+      "detail": "error while removing network: network aud202495-netA has active endpoints (name:\"aud202495-a1\" id:\"39c798a2aae5\")"
+    },
+    {
+      "area": "netvol",
+      "name": "network.remove netA → 사라짐",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "network.remove netB → 사라짐",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "network.prune → 감사 미사용 네트워크만 삭제",
+      "ok": true,
+      "detail": "aud202495-netP"
+    },
+    {
+      "area": "netvol",
+      "name": "1. volume.create → CLI에 존재·라벨",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "2. 컨테이너에서 데이터 기록",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "3. 컨테이너 삭제 후에도 볼륨 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "4. 새 컨테이너에서 같은 데이터(SHA-256 동일)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "5. backup → tar.gz 생성·사용자 소유·내용 목록 일치",
+      "ok": true,
+      "detail": "aud202495-vol-2026-12-09T15-42-50-953Z.tar.gz sha256 92946a1d0c0a316e"
+    },
+    {
+      "area": "netvol",
+      "name": "6. 데이터 삭제 확인",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "7. restore → SHA-256 원본과 동일",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "다른(새) 볼륨으로 복원 → 동일",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "볼륨 내용 보기 = 실제 파일",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "없는 볼륨 백업 → 404, 볼륨이 생기지 않음 (회귀)",
+      "ok": true,
+      "detail": "get aud202495-novol: no such volume"
+    },
+    {
+      "area": "netvol",
+      "name": "볼륨 이름에 호스트 경로 → 400 (회귀: 이전엔 호스트 /etc를 root 컨테이너에 마운트)",
+      "ok": true,
+      "detail": "invalid volume name / invalid volume name"
+    },
+    {
+      "area": "netvol",
+      "name": "사용 중 볼륨 삭제 → 409·유지",
+      "ok": true,
+      "detail": "remove aud202495-vol: volume is in use - [841f7985075aef24437fc15080d461438868ba39a96b550f0a68e7d0be58ab0d]"
+    },
+    {
+      "area": "netvol",
+      "name": "volume.remove vol → 사라짐",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "volume.remove vol2 → 사라짐",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "netvol",
+      "name": "volume.prune --all → 감사 미사용 볼륨만 삭제",
+      "ok": true,
+      "detail": "aud202495-volP"
+    },
+    {
+      "area": "registry",
+      "name": "로컬 registry 컨테이너 기동",
+      "ok": true,
+      "detail": "127.0.0.1:5100"
+    },
+    {
+      "area": "registry",
+      "name": "push → success·DAC 카탈로그 = registry API",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "registry",
+      "name": "registry에서 pull → success·이미지 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "registry",
+      "name": "로그인 전 push → failed (회귀: 이전엔 거부돼도 success)",
+      "ok": true,
+      "detail": "push access denied, repository does not exist or may require authorization: authorization failed: no basic auth credentials"
+    },
+    {
+      "area": "registry",
+      "name": "registry.login → 성공",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "registry",
+      "name": "login 작업 기록에 비밀번호 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "registry",
+      "name": "/registry/auth에 로그인한 서버 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "registry",
+      "name": "로그인 후 push → success (회귀: 이전엔 인증 정보를 보내지 않음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "registry",
+      "name": "로그인 후 pull → success",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "registry",
+      "name": "logout → 인증 목록에서 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "registry",
+      "name": "DAC DB 어디에도 registry 비밀번호 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "compose.config 모델 = docker compose config (CLI)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": ".env 보간 + 두 번째 파일 병합",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "profile 서비스 = CLI와 같은 기본 제외/포함",
+      "ok": true,
+      "detail": "debug in default model: false"
+    },
+    {
+      "area": "compose",
+      "name": "--profile debug → debug 포함",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "잘못된 compose → ok:false·작업 failed (회귀)",
+      "ok": true,
+      "detail": "yaml: line 5: did not find expected ',' or ']' "
+    },
+    {
+      "area": "compose",
+      "name": "compose up --wait → success",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "3개 서비스 running, app·db healthy, debug 없음",
+      "ok": true,
+      "detail": "app:running/healthy db:running/healthy web:running/"
+    },
+    {
+      "area": "compose",
+      "name": "depends_on 순서: db → app → web",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "요청 흐름 host → web → app → db",
+      "ok": true,
+      "detail": "db ok hello-audit from-second-file"
+    },
+    {
+      "area": "compose",
+      "name": "선언 = 실행: config-hash 라벨 일치",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "토폴로지: 프로젝트·서비스 3개",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "작업 기록에 .env 비밀 값 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "--profile debug up → debug running",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "compose stop → 모두 exited",
+      "ok": true,
+      "detail": "exited,exited,exited,exited"
+    },
+    {
+      "area": "compose",
+      "name": "compose start → 모두 running",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "compose restart → StartedAt 갱신",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "서비스 로그(logs WS)에 방금 보낸 요청이 보임",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "compose down (볼륨 유지) → 컨테이너 없음·볼륨 남음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "재배포 후 DB 데이터 유지 (named volume)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "compose down -v → 컨테이너·네트워크·볼륨 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "compose build → 이미지 생성",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "compose pull 결과 = CLI 결과 (build 전용 이미지 포함 시 둘 다 실패)",
+      "ok": true,
+      "detail": "DAC failed / CLI exit 1"
+    },
+    {
+      "area": "compose",
+      "name": "compose pull (이미지 서비스만) → success",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "compose",
+      "name": "up --wait 취소 → cancelled·compose 프로세스 없음",
+      "ok": true,
+      "detail": "cancelled"
+    },
+    {
+      "area": "recovery",
+      "name": "E1. 잘못된 이미지 태그로 배포 → failed·서비스 없음",
+      "ok": true,
+      "detail": "Image nginx:aud202495-typo Pulling Image nginx:aud202495-typo Error failed to resolve reference \"docker.io/library/nginx:aud202495-typo\": docker.io/library/nginx:aud202495-typo: not found Error response from daemon: failed to resolve reference \"docker.io/library/nginx:aud202495-typo\": docker.io/libr"
+    },
+    {
+      "area": "recovery",
+      "name": "E2. 실패 로그 → 원인 안내 pull-not-found",
+      "ok": true,
+      "detail": "pull-not-found"
+    },
+    {
+      "area": "recovery",
+      "name": "E3. Studio 방식 수정(base 해시) → 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "recovery",
+      "name": "E4. 재배포 → success·HTTP 200",
+      "ok": true,
+      "detail": "success 200"
+    },
+    {
+      "area": "recovery",
+      "name": "E5. 정리 → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "템플릿 수 = templates/ 폴더 (15)",
+      "ok": true,
+      "detail": "15"
+    },
+    {
+      "area": "templates",
+      "name": "apache-httpd: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "apache-httpd: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "hello-world: up → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "hello-world: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "java-tomcat: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "java-tomcat: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "local-registry: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "local-registry: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "mariadb: 복사 시 secret 파일 생성(0600, 48자)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "mariadb: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "mariadb: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "mysql: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "mysql: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "nginx-reverse-proxy: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "nginx-reverse-proxy: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "nginx-static: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "nginx-static: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "node-app: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "node-app: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "postgres: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "postgres: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "python-app: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "python-app: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "redis: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "redis: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "three-tier: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "three-tier: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "two-tier: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "two-tier: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "wordpress: up --wait → success · 템플릿 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "templates",
+      "name": "wordpress: down -v → 남은 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "monitoring",
+      "name": "system df: 이미지·컨테이너·볼륨 수 = docker system df",
+      "ok": true,
+      "detail": "22/0/0"
+    },
+    {
+      "area": "monitoring",
+      "name": "/system: 메모리·코어 = /proc·nproc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "monitoring",
+      "name": "events WS: CLI의 volume create 이벤트 수신",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "monitoring",
+      "name": "보안 점검 표 = inspect (user·read-only·no-new-priv·공개 포트 없음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "jobs",
+      "name": "동시 중복 실행 → 하나만 성공, 다른 하나는 409·failed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "jobs",
+      "name": "History 목록: 실제 상태·exit code·시간 필드",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "jobs",
+      "name": "jobs WS: 실시간 로그 + 종료 이벤트(success)",
+      "ok": true,
+      "detail": "success"
+    },
+    {
+      "area": "jobs",
+      "name": "끝난 작업 취소 요청 → 상태 불변",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "Easy 단계 수 = content/easy (20)",
+      "ok": true,
+      "detail": "20"
+    },
+    {
+      "area": "easy",
+      "name": "easy-00-environment: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-01-install: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-02-architecture: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-03-pull: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-04-run: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-05-port-mapping: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-06-terminal-logs: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-07-lifecycle: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-08-volumes: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-09-network: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-10-dockerfile: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-11-build: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-12-cache: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-13-multistage: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-14-registry: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-15-compose: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-16-multi: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-17-redeploy: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-18-troubleshoot: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "easy-19-cleanup: 동작 → verify 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "easy",
+      "name": "진행률 요약 = 실제 통과 단계 수",
+      "ok": true,
+      "detail": "20"
+    },
+    {
+      "area": "easy",
+      "name": "정리 후 재검증 → 실패·stale (버튼이 아닌 실제 상태로 판정)",
+      "ok": true,
+      "detail": "stale"
+    },
+    {
+      "area": "content",
+      "name": "학습 모듈 목록 = content/learn 파일 수",
+      "ok": true,
+      "detail": "39/39"
+    },
+    {
+      "area": "content",
+      "name": "학습 모듈 전부 열림(본문 있음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "content",
+      "name": "작업이 가리키는 레퍼런스 ID가 모두 references.yaml에 있음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "content",
+      "name": "daemon.json 검증: 숫자 log-opts 거부·정상 통과·문법 오류 거부",
+      "ok": true,
+      "detail": "log-opts.max-size: 값은 문자열이어야 합니다 (\"10\")"
+    },
+    {
+      "area": "content",
+      "name": "Docker Hub 검색·태그 조회 (공개 API)",
+      "ok": true,
+      "detail": "200/200"
+    },
+    {
+      "area": "trouble",
+      "name": "실제 오류 → 트러블슈팅 pull-not-found: noImage",
+      "ok": true,
+      "detail": "failed to resolve reference \"docker.io/library/busybox:aud202495-no-such-tag\": docker.io/l → pull-not-found"
+    },
+    {
+      "area": "trouble",
+      "name": "실제 오류 → 트러블슈팅 port-allocated: portBusy",
+      "ok": true,
+      "detail": "failed to set up container networking: driver failed programming external connectivity on → port-allocated"
+    },
+    {
+      "area": "trouble",
+      "name": "실제 오류 → 트러블슈팅 name-conflict: nameConflict",
+      "ok": true,
+      "detail": "Conflict. The container name \"/aud202495-p1\" is already in use by container \"d43a4c937b3ec → name-conflict"
+    },
+    {
+      "area": "trouble",
+      "name": "실제 오류 → 트러블슈팅 pull-not-found: pullNotFound",
+      "ok": true,
+      "detail": "failed to resolve reference \"docker.io/library/alpine:aud202495-nope\": docker.io/library/a → pull-not-found"
+    },
+    {
+      "area": "trouble",
+      "name": "실제 오류 → 트러블슈팅 build-failed: dockerfileParse",
+      "ok": true,
+      "detail": "ERROR: dockerfile parse error on line 2: unknown instruction: RUNX (did you mean RUN?) → build-failed"
+    },
+    {
+      "area": "trouble",
+      "name": "실제 오류 → 트러블슈팅 build-failed: buildFail",
+      "ok": true,
+      "detail": " 3 | -------------------- ERROR: failed to build: failed to solve: process \"/bin/sh → build-failed"
+    },
+    {
+      "area": "trouble",
+      "name": "실제 오류 → 트러블슈팅 registry-unauthorized: pushDenied",
+      "ok": true,
+      "detail": "push access denied, repository does not exist or may require authorization: authorization → registry-unauthorized"
+    },
+    {
+      "area": "trouble",
+      "name": "실제 오류 → 트러블슈팅 compose-yaml: composeInvalid",
+      "ok": true,
+      "detail": "yaml: line 5: did not find expected ',' or ']' → compose-yaml"
+    },
+    {
+      "area": "sync",
+      "name": "CLI 컨테이너(라벨 없음) → DAC 목록",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "sync",
+      "name": "CLI 네트워크 → DAC 목록",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "sync",
+      "name": "CLI 볼륨 → DAC 목록",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "sync",
+      "name": "CLI 태그 → DAC 이미지 목록",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "sync",
+      "name": "CLI 컨테이너 → 토폴로지(standalone)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "sync",
+      "name": "CLI stop → DAC exited",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "sync",
+      "name": "CLI 삭제 → DAC 목록에서 사라짐",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "sync",
+      "name": "DAC 볼륨 → docker volume ls",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "sync",
+      "name": "DAC 삭제 → CLI에서 사라짐",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "ui",
+      "name": "UI: CLI 컨테이너가 목록에 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "ui",
+      "name": "UI: Inspect에서 민감 env 값 기본 숨김·일반 값 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "ui",
+      "name": "UI: 사용자가 고르면 값 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "ui",
+      "name": "UI: CLI 삭제가 새로고침 없이 반영",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "ui",
+      "name": "UI: History에 실패한 Build Checks가 failed로 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "ui",
+      "name": "정리 미리보기: 중지된 컨테이너 수 = prune 대상 (paused 제외, 회귀)",
+      "ok": true,
+      "detail": "미리보기 2 / 실제 2 (paused 1개 존재)"
+    },
+    {
+      "area": "ui",
+      "name": "실습 정리 미리보기 = 실제 대상 (컨테이너·네트워크)",
+      "ok": true,
+      "detail": "컨테이너 3개 (익명 볼륨 포함) · 네트워크 1개"
+    },
+    {
+      "area": "ui",
+      "name": "UI 확인 창 → 실습 정리: 미리보기의 컨테이너·네트워크와 익명 볼륨 삭제",
+      "ok": true,
+      "detail": "anon 62d29ff89ef6"
+    },
+    {
+      "area": "cleanup",
+      "name": "정리 후 감사 컨테이너 0",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

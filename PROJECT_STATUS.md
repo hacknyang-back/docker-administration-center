@@ -1,22 +1,23 @@
 # PROJECT_STATUS
 
-갱신: 2026-12-09 · 버전 0.1.0 (+ Unreleased) · 브랜치 `master`
+갱신: 2026-12-10 · 버전 0.1.0 (+ Unreleased) · 브랜치 `master`
 
 ## 현재 단계
 
 **실제 Docker Engine 실측 단계.** Docker 29.10.1이 설치되어 핵심 운영·외부 자원 발견·Compose 토폴로지·Studio 파일 충돌·웹 터미널 PTY를 실제 Engine에서 검증했습니다 (`npm run e2e:real` 49/49, 상세: `docs/TEST_REPORT.md` §4).
 제품 원칙(실제 상태 = CLI = GUI = 시각화)은 `CLAUDE.md` 맨 위에 있습니다.
 UI/UX 고도화(기능 추가 없음) 완료: 변경 전후 캡처, 개선 노트, 검증 결과는 `docs/ui/README.md`에 있습니다 (전 화면 감사 248 화면 문제 0, e2e:real 49/49).
+**기능 실증 감사 완료 (2026-12-10)**: 기능 102개 중 83개를 실제 Engine에서 L4 이상으로 확인했습니다(PASS 52, FIXED 31). 결함 36건을 수정했고, `e2e:functional` 248/248입니다. root helper 작업은 BLOCKED입니다. 상세: `docs/verification/`.
 
 | 단계 | 구현 | 화면 검증 (가짜 Engine) | 실제 Docker 실측 |
 |---|---|---|---|
 | M0 기반 | ✅ | ✅ | — (Docker 불필요) |
 | M1 설치 센터 | ✅ | ✅ 확인 창·CLI 미리보기까지 E2E | ⏳ Docker가 DAC 밖에서 설치됨 → 깨끗한 VM에서 재실측 필요 |
 | M2 핵심 운영 | ✅ | ✅ | ✅ 컨테이너·이미지·네트워크·볼륨·로그·stats·터미널(vi/vim) |
-| M3 Dockerfile·Build·Registry | ✅ | ✅ | ◐ 빌드 ✅(버그 수정), Studio 충돌 방지 ✅ · 캐시·레지스트리 ⏳ |
-| M4 Compose·Templates | ✅ | ✅ | ◐ 외부 3-Tier 발견·토폴로지·scale·통신 확인 ✅ · 템플릿 15종 ⏳ |
-| M5 교육 | ✅ | ✅ | ⏳ (Easy 단계 verify 조건) |
-| M6 Engine·Monitoring | ✅ | ✅ | ⏳ (daemon.json 적용·복원) |
+| M3 Dockerfile·Build·Registry | ✅ | ✅ | ✅ 빌드·Build Checks·재빌드·취소, 로컬·인증 레지스트리 · Docker Hub push ⏳(계정) |
+| M4 Compose·Templates | ✅ | ✅ | ✅ config = CLI, 배포·재배포·데이터 유지, 템플릿 15종 |
+| M5 교육 | ✅ | ✅ | ✅ Easy 20단계 verify, 학습 39개 열기 |
+| M6 Engine·Monitoring | ✅ | ✅ | ◐ 모니터링·이벤트·보안표·Context·정리 ✅ · daemon.json 적용·서비스 ⏳(sudo) |
 | M7 문서·감사 | ✅ | ✅ 전 화면 감사 | — |
 
 ## 환경
@@ -45,6 +46,6 @@ UI/UX 고도화(기능 추가 없음) 완료: 변경 전후 캡처, 개선 노�
 
 ## 다음 작업
 
-1. 깨끗한 VM 스냅샷에서 설치 센터 → Docker 설치 → docker 그룹 → `sg docker` 재실행 실측.
-2. 템플릿 15종 up·verify, 빌드 캐시, 로컬 레지스트리, daemon.json 적용·복원 (`docs/TEST_REPORT.md` §4.5).
-3. 실측에서 나온 차이 수정 후 v0.2.0 태그.
+1. 깨끗한 VM 스냅샷 + sudo: 설치 센터 → Docker 설치 → docker 그룹 → `sg docker`, 서비스 관리, daemon.json 적용·복원, 제거. root 관련 수정(DEF-13, 32, 35)도 이때 실측합니다.
+2. `docs/verification/REMEDIATION_REPORT.md`의 남은 제한(터미널에서 바꾼 원격 Context 표시, 파일 쓰기 TOCTOU, Engine 상태 시간 초과)을 검토합니다.
+3. v0.2.0 태그.

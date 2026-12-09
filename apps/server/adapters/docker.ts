@@ -8,6 +8,8 @@ export class DockerError extends Error {
   status: number; code: string;
   constructor(message: string, status = 500, code = 'docker_error') { super(message); this.status = status; this.code = code; }
 }
+/** For a read that races a removal: 404 = gone (null); any other error (daemon down, permission) is real and propagates. */
+export const gone = (e: unknown) => { if ((e as DockerError).status === 404) return null; throw e; };
 
 let socketPath = process.env.DAC_DOCKER_SOCK || '/var/run/docker.sock';
 let contextName = 'default';
@@ -103,18 +105,24 @@ export async function streamJson(method: string, path: string, o: ReqOpts, onObj
   }
   signal?.addEventListener('abort', () => res.destroy());
   let buf = '';
+  let failure: unknown = null;
   res.setEncoding('utf8');
-  await new Promise<void>((r) => {
+  await new Promise<void>((r, j) => {
     res.on('data', (d: string) => {
       buf += d;
       let i;
       while ((i = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-        if (line) try { onObj(JSON.parse(line)); } catch { /* partial */ }
+        let obj; try { obj = JSON.parse(line); } catch { continue; } // blank or non-JSON line
+        // an {"error":...} event (push denied, pull failed mid-way) must fail the call, not be swallowed
+        try { onObj(obj); } catch (e) { failure = e; res.destroy(); return; }
       }
     });
-    res.on('end', r); res.on('close', r); res.on('error', () => r());
+    res.on('end', r); res.on('close', r);
+    // daemon gone mid-stream ≠ success, and not a bare "aborted" that reads like a user cancel in History
+    res.on('error', (e) => (signal?.aborted ? r() : j(new DockerError(`Docker daemon connection lost: ${e.message}`, 503, 'daemon_down'))));
   });
+  if (failure) throw failure;
 }
 
 /** Demultiplex Docker's 8-byte-header stdout/stderr stream (non-TTY containers). */

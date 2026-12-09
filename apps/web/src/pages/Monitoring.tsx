@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
-import { useApi, useWs, fmtBytes } from '../lib/api';
+import { useApi, useWs, fmtBytes, resumeEvents } from '../lib/api';
 import { PageHead, Card, Tabs, Badge, Meter, StateBadge, RealBadge, NeedDocker, Empty, Cmd, Kpi } from '../components/ui';
 import { useStats } from '../components/StatsPanel';
 
@@ -80,7 +80,7 @@ function Events() {
   const [paused, setPaused] = useState(false);
   const [types, setTypes] = useState<string[]>(TYPES);
   const [q, setQ] = useState('');
-  useWs('/events', (e) => { if (e.Type && !paused) setEv((x) => [e, ...x].slice(0, 300)); });
+  useWs('/events', (e) => { if (e.Type && !paused) setEv((x) => [e, ...x].slice(0, 300)); }, resumeEvents);
   const shown = ev.filter((e) => types.includes(e.Type) && (!q || `${e.Action} ${e.Actor?.Attributes?.name ?? ''} ${e.Actor?.ID ?? ''}`.toLowerCase().includes(q.toLowerCase())));
   const now = Date.now() / 1000; const span = 600;
   return (

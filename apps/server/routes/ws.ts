@@ -38,13 +38,16 @@ export async function wsRoutes(app: FastifyInstance) {
       const net = Object.values(s.networks ?? {}).reduce((a: any, n: any) => ({ rx: a.rx + n.rx_bytes, tx: a.tx + n.tx_bytes }), { rx: 0, tx: 0 });
       const blk = (s.blkio_stats?.io_service_bytes_recursive ?? []).reduce((a: any, b: any) => ({ r: a.r + (b.op?.toLowerCase() === 'read' ? b.value : 0), w: a.w + (b.op?.toLowerCase() === 'write' ? b.value : 0) }), { r: 0, w: 0 });
       send(ws, { t: Date.now(), cpu: sysDelta > 0 ? (cpuDelta / sysDelta) * cpus * 100 : 0, mem: (s.memory_stats.usage ?? 0) - cache, limit: s.memory_stats.limit, pids: s.pids_stats?.current, net, blk });
-    }, ac.signal).catch((e) => send(ws, { error: e.message }));
+    }, ac.signal).catch((e) => send(ws, { error: e.message })).finally(() => ws.close());
   });
 
-  app.get('/events', { websocket: true }, (ws) => {
+  app.get('/events', { websocket: true }, (ws, req) => {
     const ac = new AbortController();
     ws.on('close', () => ac.abort());
-    streamJson('GET', '/events', { query: { since: Math.floor(Date.now() / 1000) - 600 } }, (e) => send(ws, e), ac.signal).catch((e) => send(ws, { error: e.message }));
+    const q = req.query as { since?: string };
+    // the Engine ended the stream (daemon restart) → close, so the page reconnects instead of silently showing a frozen feed
+    streamJson('GET', '/events', { query: { since: /^\d+$/.test(q.since ?? '') ? q.since : Math.floor(Date.now() / 1000) - 600 } }, (e) => send(ws, e), ac.signal)
+      .catch((e) => send(ws, { error: e.message })).finally(() => ws.close());
   });
 
   app.get('/exec/:id', { websocket: true }, async (ws, req) => {
@@ -55,6 +58,7 @@ export async function wsRoutes(app: FastifyInstance) {
       // binary frames: a UTF-8 character split across two reads must not be decoded per chunk
       socket.on('data', (d: Buffer) => ws.readyState === 1 && ws.send(d, { binary: true }));
       socket.on('close', () => { send(ws, { exit: true }); ws.close(); });
+      socket.on('error', (e) => send(ws, { error: e.message })); // EPIPE/ECONNRESET on the hijacked socket must not crash DAC ('close' follows)
       ws.on('message', (m: Buffer) => {
         const s = m.toString();
         if (s.startsWith('\x00resize:')) { const [c, r] = s.slice(8).split('x'); api('POST', `/exec/${execId}/resize`, { query: { h: r, w: c } }).catch(() => {}); return; }

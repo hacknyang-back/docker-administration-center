@@ -2,13 +2,24 @@
   area: image
   title: { ko: "이미지를 찾을 수 없음", en: "Image not found" }
   symptom: "manifest for nginx:lates not found / pull access denied for xyz, repository does not exist"
-  match: ["manifest .* not found", "manifest unknown", "pull access denied", "repository does not exist"]
+  match: ["manifest .* not found", "failed to resolve reference .*: not found", "manifest unknown", "pull access denied"]
   causes: ["이미지 이름이나 태그에 오타가 있습니다.", "비공개 저장소인데 로그인하지 않았습니다."]
   checks:
     - { label: "Hub에서 태그 확인", cmd: "docker search <name>" }
   fixes: ["이미지 화면의 Docker Hub 검색으로 정확한 이름과 태그를 확인하세요.", "비공개 이미지는 docker login 후 다시 시도하세요."]
   refs: [cli-image-pull, hub-overview]
   learn: [tag-digest]
+- id: registry-unauthorized
+  area: registry
+  title: { ko: "레지스트리 인증 오류", en: "Registry unauthorized" }
+  symptom: "unauthorized: authentication required / denied: requested access to the resource is denied"
+  match: ["unauthorized: authentication required", "requested access to the resource is denied", "incorrect username or password", "no basic auth credentials", "push access denied"]
+  causes: ["로그인하지 않았거나 토큰이 만료되었습니다.", "push 대상 이름이 내 계정 namespace가 아닙니다 (예: nginx → 내 계정/nginx)."]
+  checks:
+    - { label: "인증 정보 저장 위치", cmd: "cat ~/.docker/config.json" }
+  fixes: ["레지스트리 화면에서 docker login (Access Token 권장).", "이미지 태그를 <내ID>/<이름>:<태그> 로 바꾼 뒤 push하세요."]
+  refs: [cli-login, cli-image-push]
+  learn: [registry]
 - id: hub-rate-limit
   area: registry
   title: { ko: "Docker Hub 사용 제한 (toomanyrequests)", en: "Docker Hub rate limit" }
@@ -19,17 +30,6 @@
     - { label: "로그인 상태", cmd: "cat ~/.docker/config.json" }
   fixes: ["Docker 계정으로 로그인하면 6시간에 200회 (Personal).", "이미 받은 이미지를 재사용하고, 반복 pull을 피하세요."]
   refs: [hub-usage]
-  learn: [registry]
-- id: registry-unauthorized
-  area: registry
-  title: { ko: "레지스트리 인증 오류", en: "Registry unauthorized" }
-  symptom: "unauthorized: authentication required / denied: requested access to the resource is denied"
-  match: ["unauthorized: authentication required", "requested access to the resource is denied", "incorrect username or password"]
-  causes: ["로그인하지 않았거나 토큰이 만료되었습니다.", "push 대상 이름이 내 계정 namespace가 아닙니다 (예: nginx → 내 계정/nginx)."]
-  checks:
-    - { label: "인증 정보 저장 위치", cmd: "cat ~/.docker/config.json" }
-  fixes: ["레지스트리 화면에서 docker login (Access Token 권장).", "이미지 태그를 <내ID>/<이름>:<태그> 로 바꾼 뒤 push하세요."]
-  refs: [cli-login, cli-image-push]
   learn: [registry]
 - id: insecure-registry
   area: registry

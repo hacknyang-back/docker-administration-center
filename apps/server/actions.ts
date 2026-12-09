@@ -1,24 +1,36 @@
 // Action handlers: Registry ID → real Engine API / CLI execution. Every call is recorded as a job.
-import { mkdirSync } from 'node:fs';
-import { join, resolve, relative, isAbsolute } from 'node:path';
+import { mkdirSync, existsSync, readFileSync, realpathSync, lstatSync, readlinkSync } from 'node:fs';
+import { join, resolve, relative, isAbsolute, dirname, basename } from 'node:path';
 import os from 'node:os';
-import { ACTIONS, INSTALL_STEPS, type A } from '../../packages/actions/registry.ts';
+import { ACTIONS, INSTALL_STEPS, LABEL, labelsOf as labels, type A } from '../../packages/actions/registry.ts';
 import { api, streamJson, request, demux, DockerError, conn } from './adapters/docker.ts';
 import { run } from './lib/exec.ts';
-import { startJob, type JobCtx } from './lib/jobs.ts';
+import { startJob, getJob, type JobCtx } from './lib/jobs.ts';
 import { runHelper, helperMode, checkPassword } from './lib/privileged.ts';
 import { WORKSPACE } from './lib/store.ts';
 
-export const LABEL = 'com.hacknyang.dac';
+export { LABEL };
 const enc = encodeURIComponent;
 const bad = (m: string) => Object.assign(new Error(m), { statusCode: 400 });
 const need = (a: A, ...keys: string[]) => keys.forEach((k) => { if (a[k] === undefined || a[k] === '') throw bad(`missing argument: ${k}`); });
 
 /** Workspace paths only — the UI must never read/write arbitrary host files. */
+/** Path with symlinks resolved; for a path that does not exist yet, its nearest existing ancestor's. */
+function real(abs: string, hops = 0): string {
+  try { return realpathSync(abs); } catch { /* missing: resolve the parent */ }
+  if (hops > 40) throw bad('too many symbolic links');
+  // a dangling symlink (target not created yet) would otherwise pass as "parent + name" while a write follows it out
+  const link = lstatSync(abs, { throwIfNoEntry: false })?.isSymbolicLink();
+  if (link) return real(resolve(dirname(abs), readlinkSync(abs)), hops + 1);
+  const d = dirname(abs);
+  return d === abs ? abs : join(real(d, hops), basename(abs));
+}
+/** Compared on real paths: a symlink inside the folder (e.g. created by a container that bind-mounts it) must not lead outside. */
+const within = (root: string, abs: string) => { const r = relative(real(root), real(abs)); return !r.startsWith('..') && !isAbsolute(r); };
+
 export function wsPath(p: string) {
   const abs = resolve(WORKSPACE, p || '.');
-  const rel = relative(WORKSPACE, abs);
-  if (rel.startsWith('..') || rel.startsWith('/')) throw bad('path outside workspace');
+  if (!within(WORKSPACE, abs)) throw bad('path outside workspace');
   return abs;
 }
 
@@ -26,7 +38,7 @@ export function wsPath(p: string) {
 export async function projectPath(p: string) {
   if (!isAbsolute(p ?? '')) return wsPath(p);
   const abs = resolve(p);
-  const inside = (root: string) => { const r = relative(root, abs); return !r.startsWith('..') && !isAbsolute(r); };
+  const inside = (root: string) => within(root, abs);
   if (inside(WORKSPACE)) return abs;
   const cs: any[] = await api('GET', '/containers/json', { query: { all: 1 } });
   // a label of '/' or the home dir itself would expose everything: require a real project folder
@@ -34,10 +46,18 @@ export async function projectPath(p: string) {
   throw bad('path is outside the workspace and every known Compose project');
 }
 
-function labels(a: A) {
-  const l: Record<string, string> = { ...(a.labels ?? {}) };
-  if (a.lab) { l[`${LABEL}.managed`] = 'true'; l[`${LABEL}.lab`] = String(a.lab); if (a.step) l[`${LABEL}.step`] = String(a.step); }
-  return l;
+/** An existing project folder (a missing cwd would otherwise surface as a misleading "spawn docker ENOENT"). */
+async function projectDir(p: string) {
+  const d = await projectPath(p);
+  if (!existsSync(d)) throw bad(`folder not found: ${p || '.'}`);
+  return d;
+}
+
+/** A real Docker volume name, and the volume must exist: a path here would bind-mount the host, a typo would create an empty volume. */
+export async function existingVolume(name: unknown) {
+  if (typeof name !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.-]+$/.test(name)) throw bad('invalid volume name');
+  await api('GET', `/volumes/${enc(name)}`);
+  return name;
 }
 
 export function parsePort(p: string) {
@@ -50,6 +70,9 @@ export function parsePort(p: string) {
   if (!/^\d+$/.test(cport) || (hostPort && !/^\d+$/.test(hostPort))) throw bad(`invalid port: ${p}`);
   return { key: `${cport}/${proto}`, binding: { HostIp: hostIp, HostPort: hostPort } };
 }
+
+/** Same spelling the CLI stores (NET_RAW → CAP_NET_RAW), so inspect matches `docker run --cap-drop`. */
+const caps = (xs?: string[]) => xs?.filter(Boolean).map((c) => (/^(ALL|CAP_)/i.test(c) ? c.toUpperCase() : `CAP_${c.toUpperCase()}`));
 
 export function createBody(a: A) {
   const ports: Record<string, { HostIp: string; HostPort: string }[]> = {};
@@ -69,7 +92,7 @@ export function createBody(a: A) {
       NetworkMode: a.network || undefined, AutoRemove: !!a.rm,
       RestartPolicy: restartName !== 'no' ? { Name: restartName, MaximumRetryCount: maxRetry ? +maxRetry : 0 } : undefined,
       Memory: mem(a.memory), NanoCpus: a.cpus ? Math.round(+a.cpus * 1e9) : undefined, PidsLimit: a.pidsLimit ? +a.pidsLimit : undefined,
-      Init: a.init || undefined, ReadonlyRootfs: !!a.readOnly, CapDrop: a.capDrop, CapAdd: a.capAdd,
+      Init: a.init || undefined, ReadonlyRootfs: !!a.readOnly, CapDrop: caps(a.capDrop), CapAdd: caps(a.capAdd),
       SecurityOpt: a.noNewPrivileges ? ['no-new-privileges'] : undefined, Privileged: !!a.privileged,
       LogConfig: a.logDriver ? { Type: a.logDriver, Config: {} } : undefined,
     },
@@ -83,11 +106,34 @@ const splitRef = (image: string) => {
   return i > slash ? { fromImage: image.slice(0, i), tag: image.slice(i + 1) } : { fromImage: image, tag: 'latest' };
 };
 
+export const dockerConfigFile = () => join(process.env.DOCKER_CONFIG || join(os.homedir(), '.docker'), 'config.json');
+
+/** X-Registry-Auth for a ref, from what `docker login` stored (config.json auths or its credential helper), as the CLI does. */
+export async function registryAuth(ref: string) {
+  const first = ref.split('/')[0];
+  let host = ref.includes('/') && /[.:]|^localhost$/.test(first) ? first : 'https://index.docker.io/v1/';
+  if (host === 'docker.io' || host === 'registry-1.docker.io') host = 'https://index.docker.io/v1/';
+  let cfg: any = {};
+  try { cfg = JSON.parse(readFileSync(dockerConfigFile(), 'utf8')); } catch { /* missing or unreadable: anonymous, as the CLI does (it only warns) */ }
+  let username = '', password = '';
+  const helper = cfg.credHelpers?.[host] ?? cfg.credsStore;
+  if (helper) {
+    const r = await run(`docker-credential-${helper}`, ['get'], { input: host, timeoutMs: 10000 });
+    if (r.code === 0) { const c = JSON.parse(r.stdout); username = c.Username; password = c.Secret; }
+    // like the CLI: no stored login = anonymous; a broken/missing helper fails instead of a misleading "access denied" later
+    else if (!/credentials not found/i.test(r.stdout + r.stderr)) throw Object.assign(new Error(`error getting credentials from docker-credential-${helper}: ${(r.stderr || r.stdout).trim().slice(0, 300)}`), { statusCode: 500 });
+  } else if (cfg.auths?.[host]?.auth) {
+    const [u, ...p] = Buffer.from(cfg.auths[host].auth, 'base64').toString().split(':'); username = u; password = p.join(':');
+  } // shortcut: identitytoken-only entries (OAuth) are not sent; add when a registry needs it
+  // URL-safe *with* padding (Go's base64.URLEncoding): the Engine ignores an unpadded header and pushes anonymously
+  return Buffer.from(JSON.stringify(username ? { username, password, serveraddress: host } : {})).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
+}
+
 /** Pull with per-layer progress events. */
 export async function pull(image: string, ctx?: JobCtx, platform?: string) {
   const layers: Record<string, { status: string; current?: number; total?: number }> = {};
   let last = 0;
-  await streamJson('POST', '/images/create', { query: { ...splitRef(image), platform } }, (o) => {
+  await streamJson('POST', '/images/create', { query: { ...splitRef(image), platform }, headers: { 'X-Registry-Auth': await registryAuth(image) } }, (o) => {
     if (o.error) throw new DockerError(o.error, 500, 'pull_failed');
     if (o.id && o.status) layers[o.id] = { status: o.status, current: o.progressDetail?.current, total: o.progressDetail?.total };
     if (!o.progressDetail?.current) ctx?.log(`${o.id ? o.id + ': ' : ''}${o.status}${o.progress ? '' : ''}\n`);
@@ -100,6 +146,8 @@ export async function pull(image: string, ctx?: JobCtx, platform?: string) {
 export async function runContainer(a: A, ctx?: JobCtx) {
   need(a, 'image');
   const body = createBody(a);
+  const fg = a.detach === false; // `docker run` without -d: wait, show the output, return its exit code
+  if (fg) body.HostConfig.AutoRemove = false; // --rm is done below, after the output is read (it would vanish with the container)
   let c;
   try { c = await api('POST', '/containers/create', { query: { name: a.name }, body }); }
   catch (e) {
@@ -108,8 +156,27 @@ export async function runContainer(a: A, ctx?: JobCtx) {
     await pull(a.image, ctx, a.platform);
     c = await api('POST', '/containers/create', { query: { name: a.name }, body });
   }
+  (c.Warnings as string[] | undefined)?.forEach((w) => ctx?.log(`WARNING: ${w}\n`)); // e.g. ports ignored with --network host, as the CLI prints
   await api('POST', `/containers/${c.Id}/start`);
-  return { id: c.Id, warnings: c.Warnings };
+  if (!fg) return { id: c.Id, warnings: c.Warnings };
+  const w = await api('POST', `/containers/${c.Id}/wait`, { timeoutMs: 600000 });
+  const out = await logsOf(c.Id);
+  ctx?.log(out);
+  if (a.rm) await api('DELETE', `/containers/${c.Id}`, { query: { force: 1 } });
+  if (w.StatusCode) ctx?.fail(w.StatusCode, `container exited ${w.StatusCode}`);
+  return { id: c.Id, exitCode: w.StatusCode as number, output: out };
+}
+
+/** A finished container's output. Settles on close/error too (daemon gone), and an error reply (e.g. log-driver none) is an error, not output. */
+async function logsOf(id: string) {
+  const res = await request('GET', `/containers/${id}/logs`, { query: { stdout: 1, stderr: 1 } });
+  const chunks: Buffer[] = [];
+  await new Promise<void>((r, j) => { res.on('data', (d: Buffer) => chunks.push(d)); res.on('end', r); res.on('close', r); res.on('error', j); });
+  const raw = Buffer.concat(chunks);
+  if ((res.statusCode ?? 200) >= 400) throw new DockerError(`logs: ${raw.toString().trim() || res.statusCode}`, res.statusCode!, 'logs_failed');
+  let out = '';
+  demux((s) => (out += s))(raw);
+  return out;
 }
 
 /** Run a throwaway helper container and return its output (network test, volume browse/backup). */
@@ -122,23 +189,20 @@ export async function oneShot(image: string, cmd: string[], host: A = {}, lab = 
   try {
     await api('POST', `/containers/${c.Id}/start`);
     const w = await api('POST', `/containers/${c.Id}/wait`, { timeoutMs: 120000 });
-    const res = await request('GET', `/containers/${c.Id}/logs`, { query: { stdout: 1, stderr: 1 } });
-    let out = '';
-    const feed = demux((s) => (out += s));
-    await new Promise<void>((r) => { res.on('data', feed); res.on('end', r); });
-    return { code: w.StatusCode as number, out };
+    return { code: w.StatusCode as number, out: await logsOf(c.Id) };
   } finally { await api('DELETE', `/containers/${c.Id}`, { query: { force: 1 } }).catch(() => {}); }
 }
 
 /** docker CLI with argv array; streams into the job log. */
 export async function dockerCli(args: string[], ctx?: JobCtx, o: { cwd?: string; input?: string; allowFail?: boolean } = {}) {
-  const r = await run('docker', args, { cwd: o.cwd, input: o.input, onData: (s) => ctx?.log(s), signal: ctx?.signal, env: { DOCKER_CLI_HINTS: 'false' } });
+  // pin the CLI to the Engine the API calls use: a tcp/ssh context would otherwise send compose/build to another Engine
+  const r = await run('docker', args, { cwd: o.cwd, input: o.input, onData: (s) => ctx?.log(s), signal: ctx?.signal, env: { DOCKER_CLI_HINTS: 'false', ...(args[0] === 'context' ? {} : { DOCKER_HOST: `unix://${conn().socketPath}` }) } });
   if (r.code !== 0 && !o.allowFail) throw Object.assign(new Error((r.stderr || r.stdout).trim().split('\n').slice(-3).join('\n') || `docker exited ${r.code}`), { exitCode: r.code, stdout: r.stdout, stderr: r.stderr });
   return r;
 }
 
 const composeBase = async (a: A) => {
-  const dir = await projectPath(a.dir);
+  const dir = await projectDir(a.dir);
   return { dir, args: ['compose', ...(a.project ? ['-p', a.project] : []), ...[a.file ?? []].flat().flatMap((f: string) => ['-f', f]), ...(a.profiles ?? []).flatMap((p: string) => ['--profile', p])] };
 };
 
@@ -152,8 +216,10 @@ export const handlers: Record<string, Handler> = {
   'container.remove': (a) => api('DELETE', `/containers/${enc(a.id ?? a.name)}`, { query: { force: a.force ? 1 : 0, v: a.volumes ? 1 : 0 } }),
   'container.rename': (a) => api('POST', `/containers/${enc(a.id ?? a.name)}/rename`, { query: { name: a.newName } }),
   'container.update': (a) => {
-    const b = createBody({ image: 'x', memory: a.memory, cpus: a.cpus, restart: a.restart }).HostConfig;
-    return api('POST', `/containers/${enc(a.id ?? a.name)}/update`, { body: { Memory: b.Memory, MemorySwap: b.Memory, NanoCpus: b.NanoCpus, RestartPolicy: b.RestartPolicy } });
+    const b = createBody({ image: 'x', memory: a.memory, cpus: a.cpus }).HostConfig;
+    // createBody drops 'no' (nothing to set on create); update must send it, or switching back to 'no' silently does nothing
+    const [name, max] = String(a.restart ?? '').split(':');
+    return api('POST', `/containers/${enc(a.id ?? a.name)}/update`, { body: { Memory: b.Memory, MemorySwap: b.Memory, NanoCpus: b.NanoCpus, RestartPolicy: a.restart ? { Name: name, MaximumRetryCount: max ? +max : 0 } : undefined } });
   },
   'container.exec': async (a, ctx) => {
     need(a, 'cmd');
@@ -170,7 +236,7 @@ export const handlers: Record<string, Handler> = {
   'image.tag': (a) => { const { fromImage, tag } = splitRef(a.target); return api('POST', `/images/${enc(a.image)}/tag`, { query: { repo: fromImage, tag } }); },
   'image.push': async (a, ctx) => {
     const { fromImage, tag } = splitRef(a.image);
-    await streamJson('POST', `/images/${enc(fromImage)}/push`, { query: { tag }, headers: { 'X-Registry-Auth': Buffer.from('{}').toString('base64') } }, (o) => {
+    await streamJson('POST', `/images/${enc(fromImage)}/push`, { query: { tag }, headers: { 'X-Registry-Auth': await registryAuth(a.image) } }, (o) => {
       if (o.error) throw new DockerError(o.error, 500); if (o.status && !o.progressDetail?.current) ctx.log(`${o.id ? o.id + ': ' : ''}${o.status}\n`);
     }, ctx.signal);
   },
@@ -191,32 +257,40 @@ export const handlers: Record<string, Handler> = {
     // network = 'container:<name>' joins that container's network namespace, so DNS and routes are exactly what it sees
     const r = await oneShot('busybox', cmd, { NetworkMode: a.network });
     ctx.log(r.out);
+    if (r.code) ctx.fail(r.code, `probe exited ${r.code}`);
     return { ok: r.code === 0, ...r };
   },
   'volume.create': (a) => api('POST', '/volumes/create', { body: { Name: a.name, Driver: a.driver || 'local', Labels: labels(a), DriverOpts: a.driverOpts } }),
   'volume.remove': (a) => api('DELETE', `/volumes/${enc(a.name)}`, { query: { force: a.force ? 1 : 0 } }),
   'volume.prune': (a) => api('POST', '/volumes/prune', { query: a.all ? { filters: { all: ['true'] } } : undefined }),
   'volume.backup': async (a, ctx) => {
-    need(a, 'name');
+    need(a, 'name'); await existingVolume(a.name);
     const dir = join(WORKSPACE, 'backups'); mkdirSync(dir, { recursive: true });
     const file = `${a.name}-${new Date().toISOString().replace(/[:.]/g, '-')}.tar.gz`;
-    // run as the host user so the backup file is owned by them, not root
-    const r = await oneShot('busybox', ['tar', 'czf', `/backup/${file}`, '-C', '/data', '.'], { Binds: [`${a.name}:/data:ro`, `${dir}:/backup`] });
-    await oneShot('busybox', ['chown', `${os.userInfo().uid}:${os.userInfo().gid}`, `/backup/${file}`], { Binds: [`${dir}:/backup`] });
-    ctx.log(r.out + `\n→ ${join(dir, file)}\n`);
-    if (r.code) throw new Error('backup failed');
+    try {
+      const r = await oneShot('busybox', ['tar', 'czf', `/backup/${file}`, '-C', '/data', '.'], { Binds: [`${a.name}:/data:ro`, `${dir}:/backup`] });
+      ctx.log(r.out + `\n→ ${join(dir, file)}\n`);
+      if (r.code) throw new Error(`backup failed (tar exited ${r.code})`);
+      // hand the file to the host user, not root
+      const o = await oneShot('busybox', ['chown', `${os.userInfo().uid}:${os.userInfo().gid}`, `/backup/${file}`], { Binds: [`${dir}:/backup`] });
+      if (o.code) throw new Error(`backup written but not handed to the host user: ${o.out.trim()}`);
+    } catch (e) {
+      // a partial archive must not be listed as a backup (restoring it would be destructive)
+      await oneShot('busybox', ['rm', '-f', `/backup/${file}`], { Binds: [`${dir}:/backup`] }).catch(() => {});
+      throw e;
+    }
     return { file: join(dir, file) };
   },
   'volume.restore': async (a, ctx) => {
-    need(a, 'name', 'file');
+    need(a, 'name', 'file'); await existingVolume(a.name);
     if (!/^[\w.-]+\.tar\.gz$/.test(a.file)) throw bad('invalid backup file');
     const dir = join(WORKSPACE, 'backups');
     const r = await oneShot('busybox', ['tar', 'xzf', `/backup/${a.file}`, '-C', '/data'], { Binds: [`${a.name}:/data`, `${dir}:/backup:ro`] });
+    if (r.code) { ctx.log(r.out); throw new Error(`restore failed (tar exited ${r.code})`); }
     ctx.log(r.out || 'restored\n');
-    if (r.code) throw new Error('restore failed');
   },
   'build.run': async (a, ctx) => {
-    const cwd = await projectPath(a.dir);
+    const cwd = await projectDir(a.dir);
     const args = ['buildx', 'build', '--load', '--progress=plain', ...(a.tag ? ['-t', a.tag] : []), ...(a.file ? ['-f', a.file] : []), ...(a.target ? ['--target', a.target] : []),
       ...(a.platform ? ['--platform', a.platform] : []), ...(a.noCache ? ['--no-cache'] : []),
       ...Object.entries(a.buildArgs ?? {}).flatMap(([k, v]) => ['--build-arg', `${k}=${v}`]),
@@ -226,15 +300,16 @@ export const handlers: Record<string, Handler> = {
     return { ms: Date.now() - t0 };
   },
   'build.check': async (a, ctx) => {
-    const cwd = await projectPath(a.dir);
+    const cwd = await projectDir(a.dir);
     const r = await dockerCli(['build', '--check', ...(a.file ? ['-f', a.file] : []), '.'], ctx, { cwd, allowFail: true });
+    if (r.code) ctx.fail(r.code, 'docker build --check reported warnings or errors');
     return { code: r.code, output: r.stdout + r.stderr };
   },
   'builder.prune': (a, ctx) => dockerCli(['buildx', 'prune', '-f', ...(a.all ? ['--all'] : [])], ctx),
-  'compose.config': async (a) => {
+  'compose.config': async (a, ctx) => {
     const { dir, args } = await composeBase(a);
     const r = await dockerCli([...args, 'config', '--format', 'json'], undefined, { cwd: dir, allowFail: true });
-    if (r.code !== 0) return { ok: false, error: r.stderr || r.stdout };
+    if (r.code !== 0) { ctx.fail(r.code, (r.stderr || r.stdout).trim().split('\n').pop() || 'compose config failed'); return { ok: false, error: r.stderr || r.stdout }; }
     // `config --hash "*"` = the hash Compose compares with each container's com.docker.compose.config-hash label
     const h = await dockerCli([...args, 'config', '--hash', '*'], undefined, { cwd: dir, allowFail: true });
     const hashes = Object.fromEntries(h.stdout.split('\n').filter(Boolean).map((l) => l.trim().split(/\s+/)));
@@ -253,7 +328,7 @@ export const handlers: Record<string, Handler> = {
     out.containers = await api('POST', '/containers/prune');
     out.networks = await api('POST', '/networks/prune');
     out.images = await api('POST', '/images/prune', { query: a.all ? { filters: { dangling: ['false'] } } : undefined });
-    out.build = await api('POST', '/build/prune').catch(() => null);
+    out.build = await api('POST', '/build/prune'); // a failure fails the job, as `docker system prune` does
     if (a.volumes) out.volumes = await api('POST', '/volumes/prune');
     return out;
   },
@@ -262,11 +337,19 @@ export const handlers: Record<string, Handler> = {
     const cs = await api('GET', '/containers/json', { query: { all: 1, filters: f } });
     for (const c of cs) { ctx.log(`rm container ${c.Names[0]}\n`); await api('DELETE', `/containers/${c.Id}`, { query: { force: 1, v: 1 } }); }
     const ns = await api('GET', '/networks', { query: { filters: f } });
-    for (const n of ns) { ctx.log(`rm network ${n.Name}\n`); await api('DELETE', `/networks/${n.Id}`).catch((e) => ctx.log(`  skip: ${e.message}\n`)); }
-    if (a.volumes) { const vs = await api('GET', '/volumes', { query: { filters: f } }); for (const v of vs.Volumes ?? []) { ctx.log(`rm volume ${v.Name}\n`); await api('DELETE', `/volumes/${enc(v.Name)}`).catch((e) => ctx.log(`  skip: ${e.message}\n`)); } }
+    let left = 0; // a network/volume still in use (e.g. by a container started from a terminal) stays: report it, like `docker network rm` exiting 1
+    for (const n of ns) { ctx.log(`rm network ${n.Name}\n`); await api('DELETE', `/networks/${n.Id}`).catch((e) => { left++; ctx.log(`  not removed: ${e.message}\n`); }); }
+    if (a.volumes) { const vs = await api('GET', '/volumes', { query: { filters: f } }); for (const v of vs.Volumes ?? []) { ctx.log(`rm volume ${v.Name}\n`); await api('DELETE', `/volumes/${enc(v.Name)}`).catch((e) => { left++; ctx.log(`  not removed: ${e.message}\n`); }); } }
+    if (left) ctx.fail(1, `${left} lab resource(s) still in use and not removed`);
     return { containers: cs.length, networks: ns.length };
   },
-  'context.use': (a, ctx) => dockerCli(['context', 'use', a.name], ctx),
+  'context.use': async (a, ctx) => {
+    need(a, 'name');
+    // DAC reads one local Engine over its unix socket: switching the CLI to a tcp/ssh context would make the terminal and DAC show different Engines
+    const ep = await dockerCli(['context', 'inspect', a.name, '--format', '{{.Endpoints.docker.Host}}'], undefined, { allowFail: true });
+    if (ep.code === 0 && !ep.stdout.trim().startsWith('unix://')) throw bad(`DAC manages a local Engine (unix socket) only; context "${a.name}" points to ${ep.stdout.trim()}`);
+    return dockerCli(['context', 'use', a.name], ctx);
+  },
   // ── root actions via Privileged Helper
   'install.apt': async (a, ctx, pw) => {
     for (const s of INSTALL_STEPS) ctx.step({ id: s.id, status: 'pending', title: s.title.ko, cmd: s.id === 'packages' && a.version ? `sudo apt install docker-ce=${a.version} …` : s.cmd });
@@ -281,7 +364,8 @@ export const handlers: Record<string, Handler> = {
         else { const { negotiate } = await import('./adapters/docker.ts'); const v = await negotiate(); ctx.log(`GET /version → Engine ${v.Version}, API ${v.ApiVersion} (min ${v.MinAPIVersion})\n`); }
         ctx.step({ id: s.id, status: 'success', ms: Date.now() - t0 });
       } catch (e) {
-        if (s.id === 'dac') { ctx.log(`DAC가 아직 socket에 접근할 수 없습니다: ${(e as Error).message}\n→ docker 그룹은 새 로그인 세션부터 적용됩니다. DAC 재시작(sg docker) 버튼 또는 재로그인 후 다시 확인하세요.\n`); ctx.step({ id: s.id, status: 'failed', ms: Date.now() - t0 }); return { needsRelogin: true }; }
+        // only a permission error means "group not active in this session yet"; a dead daemon must fail the install, not ask for a re-login
+        if (s.id === 'dac' && (e as DockerError).code === 'no_permission') { ctx.log(`DAC가 아직 socket에 접근할 수 없습니다: ${(e as Error).message}\n→ docker 그룹은 새 로그인 세션부터 적용됩니다. DAC 재시작(sg docker) 버튼 또는 재로그인 후 다시 확인하세요.\n`); ctx.step({ id: s.id, status: 'failed', ms: Date.now() - t0 }); return { needsRelogin: true }; }
         ctx.step({ id: s.id, status: 'failed', ms: Date.now() - t0 }); throw e;
       }
     }
@@ -295,7 +379,8 @@ export const handlers: Record<string, Handler> = {
     const parsed = typeof a.json === 'string' ? JSON.parse(a.json) : a.json;
     for (const [k, v] of Object.entries(parsed['log-opts'] ?? {})) if (typeof v !== 'string') throw bad(`log-opts.${k} 값은 문자열이어야 합니다 (예: "${v}")`);
     const tmp = `/tmp/dac-daemon-${process.pid}-${Date.now()}.json`;
-    writeFileSync(tmp, JSON.stringify(parsed, null, 2) + '\n', { mode: 0o644 });
+    // 'wx' (O_CREAT|O_EXCL): a file or symlink another local user planted at this predictable path makes this fail instead of being written and later read by root
+    writeFileSync(tmp, JSON.stringify(parsed, null, 2) + '\n', { mode: 0o644, flag: 'wx' });
     try { return await runHelper('daemon.apply', tmp, pw, (d) => ctx.log(d), ctx.signal); } finally { try { unlinkSync(tmp); } catch { /* */ } }
   },
 };
@@ -311,6 +396,11 @@ export async function execute(id: string, args: A, password?: string) {
   const job = startJob({ action: id, title: def.title.ko, privilege: def.privilege, risk: def.risk, cli: def.cli(cleanArgs), api: def.api ? `${def.api(cleanArgs)}  (API v${conn().apiVersion ?? '?'})` : '', args: cleanArgs },
     (ctx) => h(args, ctx, password));
   if (def.job) return { jobId: job.id };
-  try { return { jobId: job.id, result: await job.done }; }
+  try {
+    const result = await job.done;
+    const row = getJob(job.id) as { status: string; error: string | null } | undefined;
+    // ctx.fail: the command ran but did not do everything (e.g. lab.cleanup left an in-use network) — say so, keep the result
+    return { jobId: job.id, result, ...(row?.status === 'failed' ? { failed: row.error ?? 'failed' } : {}) };
+  }
   catch (e) { throw Object.assign(e as Error, { jobId: job.id }); }
 }

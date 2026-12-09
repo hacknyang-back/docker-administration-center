@@ -6,8 +6,8 @@
 
 ```bash
 cd ~/dac-workspace/hello-world
-docker compose up -d --wait
-docker compose ps
+docker compose up       # 메시지를 출력하고 끝납니다 (--wait 는 계속 실행되는 서비스용이라 여기서는 실패로 끝납니다)
+docker compose ps -a
 ```
 
 ## 해 볼 것

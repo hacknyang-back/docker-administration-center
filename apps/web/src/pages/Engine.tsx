@@ -6,6 +6,7 @@ import { useStatus } from '../lib/state';
 import { PageHead, Card, Tabs, Badge, Callout, Cmd, KV, RealBadge, NeedDocker, Field } from '../components/ui';
 import { Editor } from '../components/Editor';
 import { runAction } from '../components/actions';
+import { ACTIONS } from '../../../../packages/actions/registry';
 
 type Tab = 'daemon' | 'logging' | 'security' | 'firewall' | 'context' | 'prune';
 
@@ -190,11 +191,14 @@ function Context() {
 function Prune() {
   const { data: df, reload } = useApi<any>('/docker/system/df');
   const { data: nets } = useApi<any[]>('/docker/networks');
-  const { data: lab } = useApi<any[]>('/docker/containers/json?all=1&filters=' + encodeURIComponent(JSON.stringify({ label: ['com.hacknyang.dac.managed=true'] })));
+  const labF = encodeURIComponent(JSON.stringify({ label: ['com.hacknyang.dac.managed=true'] }));
+  const { data: lab } = useApi<any[]>('/docker/containers/json?all=1&filters=' + labF);
+  const { data: labNets } = useApi<any[]>('/docker/networks?filters=' + labF);
   const [all, setAll] = useState(false);
   if (!df) return null;
-  const stopped = (df.Containers ?? []).filter((c: any) => c.State !== 'running');
-  const imgs = (df.Images ?? []).filter((i: any) => (all ? i.Containers === 0 : !i.RepoTags?.length || i.RepoTags[0] === '<none>:<none>'));
+  // same sets the Engine removes: prune skips paused containers and any image a container still uses
+  const stopped = (df.Containers ?? []).filter((c: any) => ['exited', 'created', 'dead'].includes(c.State));
+  const imgs = (df.Images ?? []).filter((i: any) => i.Containers === 0 && (all || !i.RepoTags?.length || i.RepoTags[0] === '<none>:<none>'));
   const vols = (df.Volumes ?? []).filter((v: any) => !v.UsageData?.RefCount && (all || /^[0-9a-f]{64}$/.test(v.Name)));
   const cache = (df.BuildCache ?? []).filter((b: any) => !b.InUse);
   const usedNets = new Set((df.Containers ?? []).flatMap((c: any) => Object.keys(c.NetworkSettings?.Networks ?? {})));
@@ -220,9 +224,9 @@ function Prune() {
       <div className="col" style={{ gap: 16 }}>
         <Card title="실습 자원만 정리" icon={<ShieldCheck size={16} />}>
           <p className="small">DAC 실습이 만든 자원(라벨 <code>com.hacknyang.dac.managed=true</code>)만 지웁니다. 내 다른 컨테이너는 건드리지 않습니다.</p>
-          <Field label="대상"><span className="small">컨테이너 {lab?.length ?? 0}개</span></Field>
-          <button className="btn primary" disabled={!lab?.length} onClick={() => runAction('lab.cleanup', {}).then(reload).catch(() => {})}><Trash2 />실습 자원 정리</button>
-          <Cmd cmd={'docker container rm -f $(docker ps -aq --filter label=com.hacknyang.dac.managed=true)'} />
+          <Field label="대상"><span className="small" data-testid="lab-targets">컨테이너 {lab?.length ?? 0}개 (익명 볼륨 포함) · 네트워크 {labNets?.length ?? 0}개</span></Field>
+          <button className="btn primary" disabled={!lab?.length && !labNets?.length} onClick={() => runAction('lab.cleanup', {}).catch(() => {}).then(reload)}><Trash2 />실습 자원 정리</button>
+          <Cmd cmd={ACTIONS['lab.cleanup'].cli({})} />
         </Card>
         <Card title="한 번에"><Cmd cmd={`docker system prune${all ? ' -a --volumes' : ''}`} /><p className="small muted">system prune 은 위 항목을 한꺼번에 지웁니다. 무엇이 지워질지 왼쪽 표로 먼저 확인하는 습관을 들이세요.</p></Card>
       </div>

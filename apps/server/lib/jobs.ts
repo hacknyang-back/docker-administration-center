@@ -4,14 +4,22 @@ import { db } from './store.ts';
 
 export type JobStatus = 'queued' | 'running' | 'success' | 'failed' | 'cancelled' | 'interrupted';
 export interface JobMeta { action: string; title: string; privilege?: string; risk?: string; cli?: string; api?: string; args?: unknown }
-export interface JobCtx { id: string; log: (s: string) => void; step: (s: StepEvent) => void; signal: AbortSignal }
+export interface JobCtx {
+  id: string; log: (s: string) => void; step: (s: StepEvent) => void; signal: AbortSignal;
+  /** The command ran and returned a result, but exited non-zero: record the job as failed with that code (History must match the CLI). */
+  fail: (code: number, message: string) => void;
+}
 export interface StepEvent { id: string; status: 'pending' | 'running' | 'success' | 'failed' | 'skipped'; title?: string; cmd?: string; ms?: number }
 
 type Listener = (ev: unknown) => void;
 const live = new Map<string, { listeners: Set<Listener>; buf: string; steps: Record<string, StepEvent>; abort: AbortController }>();
 
-const SECRET_RE = /((?:password|passwd|token|secret|PASSWORD|TOKEN|SECRET)[A-Z_]*"?\s*[=:]\s*"?)[^\s",]+/g;
-export const mask = (s: string) => s.replace(SECRET_RE, '$1••••••');
+// any case (Db_Password), and *_KEY names (API_KEY, ACCESS_KEY, PRIVATE_KEY) — found unmasked in History by the functional audit
+const SECRET_RE = /((?:(?:password|passwd|token|secret|credential|api[_-]?key|access[_-]?key|private[_-]?key)[\w-]*|auth)"?\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s",]+)/gi;
+export const mask = (s: string) => s
+  .replace(/(\bBearer\s+)[\w.~+/=-]+/gi, '$1••••••')
+  .replace(/(:\/\/[^\s:/@]+:)[^\s@/]+@/g, '$1••••••@') // scheme://user:password@host
+  .replace(SECRET_RE, (_m, k: string, v: string) => k + (/^["']/.test(v) ? `${v[0]}••••••${v[0]}` : '••••••'));
 
 export function startJob<T>(meta: JobMeta, fn: (ctx: JobCtx) => Promise<T>): { id: string; done: Promise<T> } {
   const id = randomUUID();
@@ -21,15 +29,17 @@ export function startJob<T>(meta: JobMeta, fn: (ctx: JobCtx) => Promise<T>): { i
   db.prepare(`insert into jobs(id,action,title,status,privilege,risk,cli,api,args,started_at) values(?,?,?,?,?,?,?,?,?,?)`)
     .run(id, meta.action, meta.title, 'running', meta.privilege ?? 'docker-socket', meta.risk ?? 'read', mask(meta.cli ?? ''), meta.api ?? '', mask(JSON.stringify(meta.args ?? {})), Date.now());
   const emit = (ev: unknown) => entry.listeners.forEach((l) => l(ev));
+  let failed = null as { code: number; message: string } | null; // cast: set inside ctx.fail, TS would narrow a plain null to never
   const ctx: JobCtx = {
     id, signal: abort.signal,
     log: (s) => { const m = mask(s); entry.buf += m; emit({ type: 'log', data: m }); },
     step: (s) => { entry.steps[s.id] = { ...entry.steps[s.id], ...s }; emit({ type: 'step', step: entry.steps[s.id] }); },
+    fail: (code, message) => { failed = { code, message }; },
   };
   const done = (async () => {
     try {
       const r = await fn(ctx);
-      finish(id, abort.signal.aborted ? 'cancelled' : 'success', 0, null);
+      finish(id, abort.signal.aborted ? 'cancelled' : failed ? 'failed' : 'success', failed?.code ?? 0, failed?.message ?? null);
       return r;
     } catch (e) {
       const err = e as Error & { exitCode?: number };
@@ -54,6 +64,8 @@ export function subscribe(id: string, l: Listener): (() => void) | null {
   e.listeners.add(l);
   return () => e.listeners.delete(l);
 }
+/** Server shutdown: abort every running job so its docker CLI child dies with DAC instead of running on as an orphan. */
+export const abortAll = () => live.forEach((e) => e.abort.abort());
 export const cancelJob = (id: string) => { const e = live.get(id); if (!e) return false; e.abort.abort(); return true; };
 export const getJob = (id: string) => db.prepare('select * from jobs where id=?').get(id);
 export const listJobs = (limit = 200, action?: string) =>

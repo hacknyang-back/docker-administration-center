@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Cpu, MemoryStick, HardDrive, Network, Clock, Box, Layers, Database, Boxes, ArrowRight, GraduationCap, Server, History as HistoryIcon, Radio } from 'lucide-react';
 import { ACTIONS } from '../../../../packages/actions/registry';
-import { useApi, get, fmtBytes, fmtAgo, fmtDur, useWs } from '../lib/api';
+import { useApi, get, fmtBytes, fmtAgo, fmtDur, useWs, resumeEvents } from '../lib/api';
 import { useStatus, go } from '../lib/state';
 import { L, tr, useT } from '../lib/i18n';
 import { PageHead, Card, Kpi, Meter, Spark, Badge, RealBadge, DockerGate, KV, Section } from '../components/ui';
@@ -70,7 +70,7 @@ function DockerSection() {
   const { data: jobs } = useApi<any[]>('/jobs?limit=8', 10000);
   const { data: nets } = useApi<any[]>('/docker/networks', 30000);
   const [events, setEvents] = useState<any[]>([]);
-  useWs('/events', (e) => e.Type && setEvents((x) => [e, ...x].slice(0, 30)));
+  useWs('/events', (e) => e.Type && setEvents((x) => [e, ...x].slice(0, 30)), resumeEvents);
   if (!info) return <div className="kpis">{[0, 1, 2, 3].map((i) => <div key={i} className="card kpi"><span className="skel" style={{ width: '50%', height: 12 }} /><span className="skel" style={{ width: '30%', height: 26 }} /></div>)}</div>;
   const sumSize = (xs: any[] = [], k = 'Size') => xs.reduce((a, x) => a + (x[k] ?? x.UsageData?.Size ?? 0), 0);
   const dfRows = df ? [

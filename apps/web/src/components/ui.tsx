@@ -220,9 +220,17 @@ export function NeedDocker({ children }: { children: ReactNode }) {
 }
 export function DockerGate({ s }: { s: Status }) {
   const [busy, setBusy] = useState(false);
+  // the group is already active in this process: the socket itself refuses (owner/mode changed, another socket) — re-login would not help
+  if (s.engine === 'no-permission' && s.group.activeInProcess) return (
+    <Card><div className="empty"><Cat mood="sad" /><h3>{t('noPerm.title')}</h3>
+      <p style={{ maxWidth: 620 }}>{t('noPerm.socket')}</p><p className="small mono">{s.detail}</p>
+      <div className="row"><button className="btn" onClick={() => go('troubleshooting/socket-permission')}><ShieldAlert />{tr('원인 알아보기', 'Why this happens')}</button><button className="btn" onClick={() => refreshStatus(true)}>{t('c.refresh')}</button></div>
+      <Cmd cmd={`ls -l ${s.socketPath}   # 보통 srw-rw---- root docker\nid -nG`} />
+    </div></Card>
+  );
   if (s.engine === 'no-permission') return (
     <Card><div className="empty"><Cat mood="sad" /><h3>{t('noPerm.title')}</h3>
-      <p style={{ maxWidth: 620 }}>{t('noPerm.body')} {tr('로그아웃 후 다시 로그인하거나, DAC를', 'Log out and back in, or restart DAC with')} <code>sg docker</code>{tr('로 다시 시작하면 됩니다.', '.')}</p>
+      <p style={{ maxWidth: 620 }}>{s.group.member ? <>{t('noPerm.body')} {tr('로그아웃 후 다시 로그인하거나, DAC를', 'Log out and back in, or restart DAC with')} <code>sg docker</code>{tr('로 다시 시작하면 됩니다.', '.')}</> : t('noPerm.notMember')}</p>
       <div className="row">
         {s.group.member && <button className="btn primary" disabled={busy} onClick={async () => { setBusy(true); await post('/system/relaunch').catch(() => {}); setTimeout(() => location.reload(), 3500); }}><Power />{tr('DAC 재시작 (sg docker)', 'Restart DAC (sg docker)')}</button>}
         <button className="btn" onClick={() => go('troubleshooting/socket-permission')}><ShieldAlert />{tr('원인 알아보기', 'Why this happens')}</button>

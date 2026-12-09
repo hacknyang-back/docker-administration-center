@@ -5,7 +5,7 @@
 //   verified communication (TCP probe from the source container's netns) — solid green / red on failure
 import { useEffect, useRef, useState } from 'react';
 import { Network, Radio, FileCode2 } from 'lucide-react';
-import { useApi, useWs } from '../lib/api';
+import { useApi, useWs, resumeEvents } from '../lib/api';
 import { go } from '../lib/state';
 import { Badge, Card, RealBadge, Cmd } from './ui';
 import { runAction } from './actions';
@@ -24,7 +24,7 @@ const stateColor = (c: C) => c.health === 'unhealthy' || c.state === 'dead' ? 'v
 export function Topology({ project, onOpen }: { project?: string; onOpen?: (c: C) => void }) {
   const { data, reload, error } = useApi<Topo>('/topology', 15000);
   const t = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useWs('/events', (e) => { if (['container', 'network', 'volume'].includes(e?.Type)) { clearTimeout(t.current); t.current = setTimeout(reload, 700); } });
+  useWs('/events', (e) => { if (['container', 'network', 'volume'].includes(e?.Type)) { clearTimeout(t.current); t.current = setTimeout(reload, 700); } }, resumeEvents);
   const [, bump] = useState(0);
   useEffect(() => () => clearTimeout(t.current), []);
   if (error) return <Card title="실제 토폴로지"><p className="small muted">{error.message}</p></Card>;

@@ -3,7 +3,7 @@
 // Hints are evidence only ("config"); they become "verified" only through the network.test tcp probe.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { api } from '../adapters/docker.ts';
+import { api, gone } from '../adapters/docker.ts';
 
 const P = 'com.docker.compose.';
 export interface Hint { from: string; to: string; host: string; port?: string; via: 'env' | 'file' | 'cmd'; where: string; text?: string }
@@ -46,7 +46,7 @@ export function findHints(c: { name: string; env: string[]; cmd: string[]; binds
 
 export async function topology() {
   const list: any[] = await api('GET', '/containers/json', { query: { all: 1 } });
-  const ins: any[] = (await Promise.all(list.map((c) => api('GET', `/containers/${c.Id}/json`).catch(() => null)))).filter(Boolean);
+  const ins: any[] = (await Promise.all(list.map((c) => api('GET', `/containers/${c.Id}/json`).catch(gone)))).filter(Boolean);
   const nets: any[] = await api('GET', '/networks');
   const containers = ins.map((i) => {
     const L = i.Config.Labels ?? {};

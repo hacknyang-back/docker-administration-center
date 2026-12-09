@@ -11,6 +11,10 @@ services:
       WORDPRESS_DB_NAME: wp
     volumes:
       - wp-data:/var/www/html
+    healthcheck:   # 첫 실행은 파일 복사 후에 Apache가 뜹니다: up --wait 가 응답할 때까지 기다립니다
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/wp-admin/install.php"]
+      interval: 3s
+      retries: 40
     depends_on:
       db:
         condition: service_healthy

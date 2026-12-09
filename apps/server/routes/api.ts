@@ -1,12 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync, existsSync, cpSync } from 'node:fs';
-import { join, dirname, relative } from 'node:path';
+import { join, dirname, relative, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
-import { api, engineState, conn, refreshContext, apiPath } from '../adapters/docker.ts';
+import { api, engineState, conn, refreshContext, apiPath, gone } from '../adapters/docker.ts';
 import { systemInfo, preflight, diagnostics, cpuPercent } from '../adapters/system.ts';
 import { run, sh } from '../lib/exec.ts';
 import { execute, wsPath, projectPath, dockerCli } from '../actions.ts';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import YAML from 'yaml';
 import { listJobs, getJob, cancelJob } from '../lib/jobs.ts';
 import { helperMode, checkPassword } from '../lib/privileged.ts';
 import { db, getSetting, setSetting, WORKSPACE, DATA_DIR, ROOT } from '../lib/store.ts';
@@ -114,13 +115,17 @@ export async function apiRoutes(app: FastifyInstance) {
   });
   app.get('/topology', async () => (await import('../lib/topology.ts')).topology());
   app.get('/cli/:name', async (req, reply) => {
-    const args = CLI_READ[(req.params as any).name];
+    const name = (req.params as any).name as string;
+    const args = CLI_READ[name];
     if (!args) return reply.code(404).send({ error: 'unknown' });
     const r = await dockerCli(args, undefined, { allowFail: true });
     const t = r.stdout.trim();
+    const perLine = () => t.split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return l; } });
+    // `context ls --format json` prints one object per line: always a list, even with a single context
     let data: unknown = t;
-    try { data = t.startsWith('[') || t.startsWith('{') ? JSON.parse(t) : t.split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return l; } }); } catch { /* text */ }
-    return { cmd: 'docker ' + args.join(' '), code: r.code, data, stderr: r.stderr };
+    try { data = name === 'context-ls' || !/^[[{]/.test(t) ? perLine() : JSON.parse(t); } catch { /* text */ }
+    // failed (daemon down, plugin missing): no data, so screens show "—" + stderr instead of an empty list ("0 projects")
+    return { cmd: 'docker ' + args.join(' '), code: r.code, data: r.code === 0 ? data : null, stderr: r.stderr };
   });
   // --format / --filter playground: fixed list commands only; template and filters are argv items (no shell).
   const FORMAT_CMDS: Record<string, string[]> = { ps: ['ps', '-a'], images: ['images'], networks: ['network', 'ls'], volumes: ['volume', 'ls'] };
@@ -146,8 +151,8 @@ export async function apiRoutes(app: FastifyInstance) {
     return execCollect((req.params as any).id, ['ls', '-la', p]);
   });
   app.get('/volumes/:name/browse', async (req) => {
-    const { oneShot } = await import('../actions.ts');
-    const name = (req.params as any).name;
+    const { oneShot, existingVolume } = await import('../actions.ts');
+    const name = await existingVolume((req.params as any).name);
     return oneShot('busybox', ['sh', '-c', 'cd /data && find . -maxdepth 3 | head -200 && echo --- && du -sh /data'], { Binds: [`${name}:/data:ro`] });
   });
   app.get('/backups', async () => {
@@ -190,7 +195,7 @@ export async function apiRoutes(app: FastifyInstance) {
     return { up: true, repos: tags };
   });
   app.get('/registry/auth', async () => {
-    const p = join(process.env.HOME ?? '', '.docker/config.json');
+    const p = (await import('../actions.ts')).dockerConfigFile();
     if (!existsSync(p)) return { exists: false };
     const c = JSON.parse(readFileSync(p, 'utf8'));
     return { exists: true, path: p, credsStore: c.credsStore ?? null, credHelpers: c.credHelpers ?? {}, registries: Object.keys(c.auths ?? {}), currentContext: c.currentContext ?? null };
@@ -252,6 +257,10 @@ export async function apiRoutes(app: FastifyInstance) {
     if (existsSync(target) && !(req.body as any)?.overwrite) return reply.code(409).send({ error: 'exists', message: `${name} 이미 있음`, path: name });
     cpSync(join(content.TEMPLATES, d), target, { recursive: true });
     if (existsSync(join(target, '.env.example')) && !existsSync(join(target, '.env'))) cpSync(join(target, '.env.example'), join(target, '.env'));
+    // secret files a template references but never ships (mariadb: db_root_password.txt): create once, owner-only, like its README's first-run step
+    const secrets: { file?: string }[] = Object.values(YAML.parse(readFileSync(join(target, 'compose.yaml'), 'utf8'))?.secrets ?? {});
+    for (const f of secrets.map((s) => s?.file && resolve(target, s.file)).filter((f): f is string => !!f && f.startsWith(target + '/') && !existsSync(f)))
+      writeFileSync(f, randomBytes(24).toString('hex') + '\n', { mode: 0o600 });
     return { ok: true, path: name };
   });
 
@@ -304,7 +313,7 @@ export async function apiRoutes(app: FastifyInstance) {
   });
   app.get('/engine/security', async () => {
     const cs = await api('GET', '/containers/json', { query: { all: 1 } });
-    const ins = await Promise.all(cs.map((c: any) => api('GET', `/containers/${c.Id}/json`).catch(() => null)));
+    const ins = await Promise.all(cs.map((c: any) => api('GET', `/containers/${c.Id}/json`).catch(gone)));
     return ins.filter(Boolean).map((i: any) => ({
       name: i.Name.slice(1), running: i.State.Running, user: i.Config.User || 'root', privileged: i.HostConfig.Privileged,
       capAdd: i.HostConfig.CapAdd ?? [], readOnly: i.HostConfig.ReadonlyRootfs, network: i.HostConfig.NetworkMode, pid: i.HostConfig.PidMode,
@@ -320,10 +329,10 @@ export async function apiRoutes(app: FastifyInstance) {
   });
 
   // ── Settings
-  app.get('/settings', async () => ({ lang: getSetting('lang', 'ko'), theme: getSetting('theme', 'system'), port: getSetting('port', 8002), host: getSetting('host', '127.0.0.1'), workspace: WORKSPACE, helper: await helperMode() }));
+  app.get('/settings', async () => ({ lang: getSetting('lang', 'ko'), theme: getSetting('theme', 'system'), port: getSetting('port', 8002), host: process.env.DAC_HOST || '127.0.0.1', workspace: WORKSPACE, helper: await helperMode() }));
   app.put('/settings', async (req) => {
     const b = req.body as Record<string, unknown>;
-    for (const k of ['lang', 'theme', 'port', 'host']) if (k in b) setSetting(k, b[k]);
+    for (const k of ['lang', 'theme', 'port']) if (k in b) setSetting(k, b[k]); // not 'host': see main.ts
     return { ok: true };
   });
   app.get('/progress/summary', async () => {

@@ -1,6 +1,6 @@
 // Easy Center verification: judged from real Docker/host state, never from "button was clicked".
 import { existsSync } from 'node:fs';
-import { api, engineState, execCollect } from '../adapters/docker.ts';
+import { api, engineState, execCollect, gone } from '../adapters/docker.ts';
 import { diagnostics } from '../adapters/system.ts';
 import { sh } from './exec.ts';
 import { WORKSPACE } from './store.ts';
@@ -9,27 +9,30 @@ import { join } from 'node:path';
 export interface Cond { [k: string]: any }
 export interface CondResult { cond: string; ok: boolean; detail?: string }
 
-const imgExists = async (ref: string) => {
-  try { await api('GET', `/images/${encodeURIComponent(ref.includes(':') || ref.includes('@') ? ref : ref + ':latest')}/json`); return true; } catch { return false; }
-};
-const ctr = async (name: string) => { try { return await api('GET', `/containers/${encodeURIComponent(name)}/json`); } catch { return null; } };
+// Only a 404 means "absent". Daemon down / no permission must fail the check, not pass "container.absent" (Easy cleanup).
+const found = (p: string) => api('GET', p).then(() => true, (e) => gone(e) ?? false);
+const imgExists = (ref: string) => found(`/images/${encodeURIComponent(ref.includes(':') || ref.includes('@') ? ref : ref + ':latest')}/json`);
+const ctr = async (name: string) => { try { return await api('GET', `/containers/${encodeURIComponent(name)}/json`); } catch (e) { return gone(e); } };
 
 export async function httpCheck(url: string, timeoutMs = 4000) {
   const u = new URL(url);
   if (!['127.0.0.1', 'localhost'].includes(u.hostname)) throw new Error('only localhost URLs');
   const t0 = Date.now();
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    // not followed, like `curl -I` in the labs: a redirect could otherwise lead past the localhost-only check above
+    const r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: 'manual' });
     const body = (await r.text()).slice(0, 4000);
     return { ok: true, status: r.status, ms: Date.now() - t0, body, headers: Object.fromEntries(r.headers) };
   } catch (e) { return { ok: false, status: 0, ms: Date.now() - t0, body: String((e as Error).cause ?? e), headers: {} }; }
 }
 
+const label = (c: Cond) => { if (typeof c === 'string') return c; const [k, v] = Object.entries(c)[0] ?? ['', '']; return `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`; };
+
 export async function evalCond(c: Cond): Promise<CondResult> {
   const [k, v] = Object.entries(c)[0] ?? ['', ''];
   const key = typeof c === 'string' ? c : k;
   const val = typeof c === 'string' ? undefined : v;
-  const R = (ok: boolean, detail?: string): CondResult => ({ cond: typeof c === 'string' ? c : `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`, ok, detail });
+  const R = (ok: boolean, detail?: string): CondResult => ({ cond: label(c), ok, detail });
   switch (key) {
     case 'docker.installed': return R(!!(await sh('which', ['docker'])));
     case 'docker.running': { const s = await engineState(); return R(s.state === 'ok', s.state); }
@@ -55,8 +58,8 @@ export async function evalCond(c: Cond): Promise<CondResult> {
       const r = await httpCheck(val.url);
       return R(r.ok && r.status === (val.expectStatus ?? 200) && (!val.contains || r.body.includes(val.contains)), `HTTP ${r.status}`);
     }
-    case 'volume.exists': { try { await api('GET', `/volumes/${encodeURIComponent(val)}`); return R(true); } catch { return R(false); } }
-    case 'network.exists': { try { await api('GET', `/networks/${encodeURIComponent(val)}`); return R(true); } catch { return R(false); } }
+    case 'volume.exists': return R(await found(`/volumes/${encodeURIComponent(val)}`));
+    case 'network.exists': return R(await found(`/networks/${encodeURIComponent(val)}`));
     case 'file.exists': return R(existsSync(join(WORKSPACE, val)));
     case 'compose.running': {
       const cs = await api('GET', '/containers/json', { query: { filters: { label: [`com.docker.compose.project=${val.project ?? val}`] } } });
@@ -65,7 +68,9 @@ export async function evalCond(c: Cond): Promise<CondResult> {
     }
     case 'registry.has': {
       const r = await httpCheck(`http://127.0.0.1:${val.port ?? 5000}/v2/_catalog`);
-      return R(r.ok && r.body.includes(val.repo), r.body.slice(0, 120));
+      // a real registry catalog (not any HTTP answer on that port); repo '' = the registry answers, possibly empty; exact name otherwise
+      let repos: unknown; try { repos = JSON.parse(r.body).repositories; } catch { /* not a catalog */ }
+      return R(r.status === 200 && Array.isArray(repos) && (!val.repo || repos.includes(val.repo)), r.body.slice(0, 120));
     }
     default: return R(false, 'unknown condition ' + key);
   }
@@ -73,6 +78,6 @@ export async function evalCond(c: Cond): Promise<CondResult> {
 
 export async function evalAll(conds: Cond[] = []) {
   const out: CondResult[] = [];
-  for (const c of conds) { try { out.push(await evalCond(c)); } catch (e) { out.push({ cond: JSON.stringify(c), ok: false, detail: (e as Error).message }); } }
+  for (const c of conds) { try { out.push(await evalCond(c)); } catch (e) { out.push({ cond: label(c), ok: false, detail: (e as Error).message }); } }
   return { ok: out.every((r) => r.ok), results: out };
 }

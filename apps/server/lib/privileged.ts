@@ -33,5 +33,6 @@ export async function runHelper(action: string, arg: string | undefined, passwor
 
 /** Verify a sudo password without running anything else. */
 export async function checkPassword(password: string) {
-  try { await runHelper('check', undefined, password); return true; } catch { return false; }
+  // only a rejected/missing password is "wrong password"; e.g. "not in the sudoers file" must surface as itself
+  try { await runHelper('check', undefined, password); return true; } catch (e) { if ((e as PrivError).exitCode === 401) return false; throw e; }
 }
