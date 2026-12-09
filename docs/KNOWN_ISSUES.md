@@ -10,8 +10,10 @@ DAC 0.1.0은 학생마다 별도의 Ubuntu VM과 Docker 엔진을 갖는 구성�
 | ~~P1~~ 해결 | 스트림 안 오류와 도중 연결 단절은 실패로 기록합니다. `docker login`으로 저장한 인증 정보(헬퍼 포함)를 push/pull에 보냅니다(DEF-03, 04, 28). | [스트림 처리](../apps/server/adapters/docker.ts), [레지스트리 작업](../apps/server/actions.ts) |
 | ~~P1~~ 해결 | 404만 "없음"으로 판정합니다(DEF-07). DAC의 CLI 호출은 API와 같은 소켓으로 고정하고, DAC에서 원격 Context로의 전환은 거부합니다(DEF-08). **남은 제한**: 터미널에서 원격 Context로 바꾸면 터미널과 DAC가 서로 다른 Engine을 봅니다. | [실습 검증](../apps/server/lib/verify.ts), [Context](../apps/server/actions.ts) |
 | ~~P2~~ 해결 | 마스킹 범위를 넓혔습니다(DEF-15). 경로는 심볼릭 링크를 따라간 실제 경로로 검사합니다(DEF-01, Critical). HTTP 확인은 리디렉션을 따라가지 않습니다(DEF-21). 스트림 중단은 실패로 기록합니다(DEF-33). **남은 제한**: 경로 검사와 쓰기 사이의 경합(TOCTOU)은 막지 않습니다. | [이력](../apps/server/lib/jobs.ts), [경로](../apps/server/actions.ts), [HTTP 검사](../apps/server/lib/verify.ts), [Engine 요청](../apps/server/adapters/docker.ts) |
-| P2 | root helper 작업(설치·서비스·daemon.json·방화벽·제거)은 2026-12-10 기능 감사에서 실행하지 않았습니다. 관련 수정(DEF-13, 32, 35)은 실제 sudo 환경에서 다시 확인해야 합니다. Engine 상태 조회가 4초를 넘으면 실행 중인 데몬도 `stopped`로 표시합니다. | [helper](../privileged/dac-helper.sh), [상태](../apps/server/adapters/docker.ts) |
+| P2 | root helper 작업(설치·서비스·daemon.json·방화벽·제거)은 실제 sudo로 실행하지 않았습니다(BLOCKED). 2026-12-10 보안 검증에서 helper를 네트워크 없는 컨테이너의 실제 root로 27개 검사했고(인자 검사 우회·버전 확인 오류·검사-사용 경쟁 조건 수정), DEF-13·32·35는 가짜 Engine·가짜 sudo로 실행 확인했습니다. 실제 sudo 확인 절차: [보안 검증 보고 §8.1](SECURITY_ASSURANCE_REPORT.md). Engine 상태 조회가 4초를 넘으면 실행 중인 데몬도 `stopped`로 표시합니다. | [helper](../privileged/dac-helper.sh), [상태](../apps/server/adapters/docker.ts) |
 | P3 | 아키텍처 개념도에서 CLI 경로와 DAC 직접 API 경로의 표기를 더 명확히 할 수 있습니다. 전체 정리 안내는 시스템 prune과 볼륨 prune 옵션의 범위를 구분해야 합니다. | [아키텍처 화면](../apps/web/src/pages/Architecture.tsx), [정리 화면](../apps/web/src/pages/Engine.tsx) |
+
+보안 검증(2026-12-10)의 도구별 결과, 수정 15건, 받아들인 위험과 미검증 항목은 [Security & Trust](SECURITY_AND_TRUST.md)에 있습니다.
 
 2026-12-10 실제 Engine 기능 감사의 결과와 결함 36건은 [기능 감사](verification/FUNCTIONAL_AUDIT.md)와 [수정 보고](verification/REMEDIATION_REPORT.md)에 있습니다.
 

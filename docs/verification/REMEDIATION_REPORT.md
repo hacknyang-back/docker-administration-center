@@ -31,7 +31,7 @@
 | DEF-10 | High | 템플릿 | 15종 중 5종(hello-world, java-tomcat, mariadb, node-app, wordpress)의 배포나 검증이 실패했습니다. | FIXED | 실측 |
 | DEF-11 | High | Engine · 실습 정리 | 사용 중이라 지우지 못한 네트워크가 남아도 "정리 완료"(success)로 기록됐습니다. | FIXED | 실측 |
 | DEF-12 | High | 설치 센터 · hello-world 실행 | `docker run --rm hello-world`를 시작만 하고 "완료"로 표시했습니다. 출력과 종료 코드를 반영하지 않았습니다. | FIXED | 실측 |
-| DEF-13 | High | 설치 센터 · 설치 | 설치 뒤 dockerd가 뜨지 않아도 success와 "다시 로그인" 안내를 냈습니다. | FIXED | 코드 (PARTIAL) |
+| DEF-13 | High | 설치 센터 · 설치 | 설치 뒤 dockerd가 뜨지 않아도 success와 "다시 로그인" 안내를 냈습니다. | FIXED | 실행: 가짜 Engine (보안 검증) · 실제 dockerd 중지 BLOCKED |
 | DEF-14 | Medium | 작업 실행기 | DAC를 재시작해도 실행 중이던 `docker buildx build` 자식 프로세스가 고아로 남았습니다. | FIXED | 실측 |
 | DEF-15 | Medium | 작업 기록 | `API_KEY=`, 따옴표 값, URL 비밀번호, `"auth"`, Bearer 토큰이 기록에 그대로 남았습니다. | FIXED | 단위·실측 |
 | DEF-16 | Medium | 컨테이너 · Inspect | 비밀번호 같은 환경 변수 값을 평문으로 바로 보여 줬습니다. | FIXED | 실측(UI) |
@@ -42,21 +42,21 @@
 | DEF-21 | Medium | HTTP 확인 | localhost 전용 검사가 리디렉션을 따라가 다른 호스트에 접속했습니다. | FIXED | 실측 |
 | DEF-22 | Medium | 빌드 · Compose | 없는 폴더를 지정하면 원인과 무관한 `spawn docker ENOENT`가 났습니다. | FIXED | 실측 |
 | DEF-23 | Medium | 대시보드 · 모니터링 · 토폴로지 | Engine 연결이 끊긴 뒤 이벤트 피드가 표시 없이 멈췄습니다. | FIXED | 실측 |
-| DEF-24 | Medium | 터미널 | exec 소켓에서 EPIPE/ECONNRESET이 나면 처리되지 않은 예외로 DAC가 종료될 수 있었습니다. | FIXED | 코드 (PARTIAL) |
+| DEF-24 | Medium | 터미널 | exec 소켓에서 EPIPE/ECONNRESET이 나면 처리되지 않은 예외로 DAC가 종료될 수 있었습니다. | FIXED | 실측 (보안 검증, 실제 Engine) |
 | DEF-25 | Medium | 대시보드 · Compose | `docker compose ls`가 실패해도 빈 목록이 와서 "프로젝트 0"으로 표시됐습니다. | FIXED | 실측 |
-| DEF-26 | Medium | 토폴로지 · 보안 점검 | 404가 아닌 inspect 오류에도 컨테이너가 목록에서 조용히 빠졌습니다. | FIXED | 코드 (PARTIAL) |
-| DEF-27 | Medium | 볼륨 · 백업 | 백업이 실패해도 불완전한 `.tar.gz`가 백업 목록에 남았습니다. | FIXED | 코드 (PARTIAL) |
+| DEF-26 | Medium | 토폴로지 · 보안 점검 | 404가 아닌 inspect 오류에도 컨테이너가 목록에서 조용히 빠졌습니다. | FIXED | 실행: 가짜 Engine (보안 검증) |
+| DEF-27 | Medium | 볼륨 · 백업 | 백업이 실패해도 불완전한 `.tar.gz`가 백업 목록에 남았습니다. | FIXED | 실행: 가짜 Engine (보안 검증) |
 | DEF-28 | Medium | 레지스트리 · 인증 | 자격 증명 헬퍼가 없거나 깨지면 익명 요청으로 넘어가, 엉뚱한 "access denied"가 났습니다(CLI는 바로 실패). | FIXED | 실측·단위 |
-| DEF-29 | Medium | Engine · 시스템 정리 | `system.prune`이 빌드 캐시 정리 실패를 무시했습니다. | FIXED | 코드 (PARTIAL) |
+| DEF-29 | Medium | Engine · 시스템 정리 | `system.prune`이 빌드 캐시 정리 실패를 무시했습니다. | FIXED | 실행: 가짜 Engine (보안 검증) |
 | DEF-30 | Medium | 템플릿 · Easy 검증 | `registry.has`가 아무 HTTP 응답이나, 이름 일부만 맞아도 통과시켰습니다. | FIXED | 실측 |
 | DEF-31 | Low | 컨테이너 · 실행 | Engine 경고(예: host 네트워크에서 포트 무시)를 버렸습니다. | FIXED | 실측 |
-| DEF-32 | Low | root 작업 | helper의 모든 실패를 "sudo 비밀번호가 올바르지 않습니다"로 표시했습니다. | FIXED | 코드 (PARTIAL) |
-| DEF-33 | Low | 작업 기록 | Engine 연결이 스트림 도중 끊기면 사용자 취소처럼 보이는 "aborted"만 남았습니다. | FIXED | 코드 (PARTIAL) |
+| DEF-32 | Low | root 작업 | helper의 모든 실패를 "sudo 비밀번호가 올바르지 않습니다"로 표시했습니다. | FIXED | 실행: 가짜 sudo (보안 검증) · 실제 sudo BLOCKED |
+| DEF-33 | Low | 작업 기록 | Engine 연결이 스트림 도중 끊기면 사용자 취소처럼 보이는 "aborted"만 남았습니다. | FIXED | 실행: 가짜 Engine (보안 검증) |
 | DEF-34 | Low | 레지스트리 · 인증 상태 | `/registry/auth`가 `DOCKER_CONFIG`를 무시하고 `~/.docker`만 읽어 CLI와 달랐습니다. | FIXED | 실측 |
 | DEF-36 | Medium | 공통 · Engine 연결 안내 | 소켓 권한 오류의 원인을 항상 "그룹이 아직 적용되지 않음"으로 안내했습니다. 그룹이 이미 적용됐거나 그룹이 아닌 경우에도 같은 안내였습니다. | FIXED | 실측(UI) |
-| DEF-35 | Medium | Engine · daemon.json 적용 | root가 읽는 임시 파일을 예측 가능한 `/tmp` 경로에 덮어쓰기 방식으로 만들었습니다. | FIXED | 코드 (PARTIAL) |
+| DEF-35 | Medium | Engine · daemon.json 적용 | root가 읽는 임시 파일을 예측 가능한 `/tmp` 경로에 덮어쓰기 방식으로 만들었습니다. | FIXED | 실행: 단위 테스트·컨테이너 root (보안 검증) · 실제 sudo BLOCKED |
 
-FIXED 36건 중 실측으로 재검증한 것은 28건입니다. 나머지 8건(DEF-13, 24, 26, 27, 29, 32, 33, 35)은 코드만 확인했습니다. 실제 재현에는 root 권한, Docker 서비스 중단, 호스트 전체 정리, 데몬 장애 유도가 필요해, 요청서 §20에 따라 실행하지 않았습니다.
+FIXED 36건 중 실측으로 재검증한 것은 28건입니다. 나머지 8건(DEF-13, 24, 26, 27, 29, 32, 33, 35)은 코드만 확인했습니다. **2026-12-10 보안 검증에서 이 8건을 실행으로 다시 확인했습니다** (DEF-24는 실제 Engine, 나머지는 장애를 주입하는 가짜 Engine·가짜 sudo·컨테이너 root). 실제 dockerd 중지(DEF-13)와 실제 sudo(DEF-32·35)는 BLOCKED입니다. 상세: `docs/SECURITY_ASSURANCE_REPORT.md` §6.3. 실제 재현에는 root 권한, Docker 서비스 중단, 호스트 전체 정리, 데몬 장애 유도가 필요해, 요청서 §20에 따라 실행하지 않았습니다.
 
 ## 상세
 

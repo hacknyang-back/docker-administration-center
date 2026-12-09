@@ -1,0 +1,265 @@
+# Security Assurance Report — DAC Dock (내부용)
+
+> 공개용 요약은 `docs/SECURITY_AND_TRUST.md`와 DAC 화면 **기타 → 보안 검증**(`#/trust`)입니다. 둘 다 `content/security/assurance.json` 하나에서 나옵니다.
+> 이 문서는 검사 방법과 판단 근거를 적은 내부 기록입니다. 인증정보·토큰·원본 로그는 넣지 않았습니다. 원본은 저장소 밖으로 내보내지 않는 `.security/raw/<날짜>/`(git 무시)에 있습니다.
+> 요청서가 언급한 첨부 "GUIDE 02 — Security Assurance"는 받지 못했습니다. 요청서 본문의 10개 분야·상태 정의·분류 기준을 따랐습니다.
+
+## 1. 대상과 범위
+
+| 항목 | 값 |
+|---|---|
+| 제품 | DAC Dock (Docker Administration Center) 0.1.0 |
+| 검증 대상 커밋 | `b7f5d88` (`content/security/assurance.json`의 `verifiedCommit`). 067ac33 위의 보안 수정 751770b + helper 보완 b7f5d88. 서버·웹 코드는 두 커밋이 같음 |
+| 검사일 | 2026-12-10 (KST) |
+| 환경 | Ubuntu 22.04.5 LTS VM, Linux 6.8, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1, Node.js 26.14.0, npm 11.21.3 |
+| 검사 인스턴스 | 사용자 인스턴스(8002)와 데이터를 공유하지 않는 별도 DAC: 실제 Engine 연결(데이터 폴더·워크스페이스·DOCKER_CONFIG 분리), 장애 주입용 가짜 Engine 연결, 수정 전 코드(`git archive 067ac33`) |
+| 범위 밖 | Docker Engine·containerd 자체, 운영체제, 사용자가 실행한 이미지, 원격 노드 |
+
+이전 기능 실증 감사(067ac33: 기능 102개, `e2e:functional` 248/248, 결함 36건, 템플릿 15/15, Easy 20/20, 시나리오 6/6)는 다시 하지 않았습니다. 그 결과 중 "코드로만 확인"한 8건(DEF-13·24·26·27·29·32·33·35)만 실행으로 다시 확인했습니다(§6.3).
+
+## 2. 위협 모델과 공격 표면
+
+DAC의 접속 토큰은 Docker 소켓 접근과 같고, Docker 소켓 접근은 그 호스트의 root와 같습니다. 그래서 보안 경계는 "토큰 보유자가 무엇을 할 수 있나"가 아니라 **토큰이 없는 쪽이 토큰 보유자의 권한에 닿을 수 있나**입니다.
+
+| # | 공격 표면 | 신뢰 경계 | 공격자 |
+|---|---|---|---|
+| S1 | HTTP API 59개 (`/api/*`) | 토큰(쿠키·Bearer), Host 허용 목록, Origin 검사 | 같은 PC의 다른 사용자, 사용자가 연 악성 웹 페이지(CSRF·DNS rebinding) |
+| S2 | WebSocket 5개 (logs·stats·events·exec·jobs) — exec는 컨테이너 셸 | 위와 같음 | 교차 사이트 WebSocket |
+| S3 | 웹 화면 | CSP, 출력 이스케이프 | 컨테이너 이름·로그·레이블·파일 내용에 심은 마크업(XSS → 토큰 세션 탈취) |
+| S4 | Engine 읽기 전용 프록시 (`/api/docker/*`) | GET만, 위험 경로 차단 | 토큰 보유자의 실수, XSS |
+| S5 | Action Registry → docker CLI·Engine API | 고정 ID, `need()` 인자 검증, 배열 인자(셸 미경유) | CLI 옵션 주입, 프로토타입 키 |
+| S6 | Studio 파일 읽기·쓰기, 템플릿 복사, 볼륨 탐색·백업·복원 | `projectPath()`·`wsPath()` 격리, 해시 충돌 검사 | 악성 프로젝트 내용(심볼릭 링크), 경로 순회 |
+| S7 | root helper (`privileged/dac-helper.sh`) | 비밀번호 방식: `sudo -S`, 고정 작업 ID. NOPASSWD 방식: 사용자의 모든 프로세스가 호출 가능 | 같은 사용자 권한의 악성 프로세스 → root |
+| S8 | 데이터 폴더(토큰·DB·서버 로그) | 파일 권한 0700/0600 | 같은 PC의 다른 사용자 |
+| S9 | 작업 로그·기록 | `mask()`, args의 password 삭제 | 비밀번호·토큰 기록, 긴 입력으로 인한 정지 |
+| S10 | 외부 연결 (Docker Hub, get.docker.com, nvm 설치) | 사용자가 누를 때만, 설치 스크립트 해시 | 공급망 |
+| S11 | 리슨 주소 | 127.0.0.1, `DAC_HOST`는 환경 변수만 | 네트워크의 다른 호스트 |
+
+## 3. 적용한 검사와 제외한 검사
+
+| # | 분야 | 적용 | 제외·대체 | 이유 |
+|---|---|---|---|---|
+| 01 | SAST | Semgrep(TS/JS·React·Node·OWASP·명령 주입·Dockerfile·Compose), ShellCheck, 정규식 시간 측정 | Bandit은 저장소의 Python 2개 파일에만 | TS/Node 제품에 Python 전용 도구를 억지로 쓰지 않음 |
+| 02 | SCA | npm audit(전체·운영), npm audit signatures, Trivy fs | trivy image(템플릿 베이스 이미지) | 사용자가 고르는 이미지, 범위 밖으로 기록 |
+| 03 | Secret | Gitleaks(이력·빌드 결과물), Trivy secret(작업 트리), 실행 중 토큰 노출 검사 | — | |
+| 04 | DAST | ZAP 능동 스캔(가짜 Engine), ZAP 수동 스캔(실제 Engine) | 작업 실행·sudo·재시작·원격 스크립트·Hub·WebSocket 경로는 능동 스캔에서 제외 | 실제 자원 변경·외부 요청. 인증·입력 검증은 security-check와 기능 감사로 확인 |
+| 05 | Malware | ClamAV(저장소 전체, node_modules·빌드 포함) | 이미지 | |
+| 06 | Network | TShark 루프백 캡처 | 외부 인터페이스 캡처 → strace connect로 대체 | 127.0.0.1 바인딩 |
+| 07 | Behavior | strace(execve·connect·bind·파일 쓰기·삭제·권한) | 실제 sudo 작업 | BLOCKED |
+| 08 | Integrity | 파일별 SHA-256 목록 + 실행 중 대조, 레지스트리 서명, 설치 스크립트 해시 | 서명 릴리스 | 공개 단계(STEP 06) |
+| 09 | Input | security-check 입력 36개, 단위 테스트, ZAP 퍼징 | — | |
+| 10 | Access | security-check 접근 32개·헤더 5개, helper 실제 root 검사 27개 | 실제 sudo | BLOCKED |
+
+## 4. 도구·버전·명령
+
+`$OUT` = `.security/raw/2026-12-10`. 같은 정적 검사는 `scripts/security-scan.sh`로 다시 실행할 수 있습니다(설치되지 않은 도구는 "not-run"으로 기록, 통과로 치지 않음).
+
+| 도구 | 버전 | 명령 (요지) | 종료 코드 |
+|---|---|---|---|
+| Gitleaks | 8.30.1 | `gitleaks git --redact .` / `gitleaks dir --redact dist/web` | 0 / 0 |
+| Semgrep | 1.188.0 | `semgrep scan --metrics=off --config p/javascript p/typescript p/react p/nodejsscan p/owasp-top-ten p/command-injection p/secrets p/dockerfile p/docker-compose` | 0 (경고는 결과 파일에, `--error` 미사용) |
+| ShellCheck | 0.12.0 | `shellcheck -f json1 install.sh run.sh privileged/*.sh scripts/*.sh tests/e2e/helper-root-check.sh` | 1 (경고 있음) |
+| Bandit | 1.9.4 | `bandit -f json scripts/gen-reference-mapping.py templates/python-app/app.py` | 1 (경고 있음) |
+| npm audit | npm 11.21.3 | `npm audit --json`, `npm audit --omit=dev --json`, `npm audit signatures` | 0 |
+| Trivy | 0.77.0 | `trivy fs --scanners vuln,secret,misconfig --skip-dirs node_modules,dist,.security .` | 0 |
+| ClamAV | 1.5.5, DB 28206 | `clamav/clamav:stable` 컨테이너, 저장소 읽기 전용 마운트, `freshclam; clamscan -r -i` | 0 |
+| OWASP ZAP | 2.17.1 | `zaproxy/zap-stable` 컨테이너, Automation Framework: replacer(Authorization) → requestor(시드) → spider → passiveScan-wait → activeScan(가짜 Engine만) → 보고서 | 0 |
+| TShark | 4.6.10 | `alpine` 컨테이너(`--net=host`, NET_RAW·NET_ADMIN), `tshark -i lo -f 'tcp port <port>'` | 0 |
+| strace | 5.16 | `strace -f -tt -e trace=execve,connect,bind,listen,openat,unlinkat,unlink,renameat2,rename,chmod,fchmodat,mkdir,mkdirat node apps/server/main.ts` | — |
+| security-check | 저장소 | `node tests/e2e/security-check.ts --base <url> --data <DATA_DIR> --ws <WORKSPACE> --out <json>` | 0 |
+| helper-root-check | 저장소 | `bash tests/e2e/helper-root-check.sh` (네트워크 없는 컨테이너의 실제 root, apt·systemctl 등은 가짜) | 0 |
+| Vitest | 5.1.2 | `npm test` (보안 단위 테스트 `tests/unit/security.test.ts` 포함) | 0 |
+
+검사용 컨테이너에는 `com.hacknyang.dac.audit=security` 레이블을 붙였고, 끝난 뒤 모두 지웠습니다.
+
+## 5. 발견 사항과 위험 평가
+
+분류: **실제 취약점** / **결함** / **강화** / **오탐·해당 없음** / **환경 의존** / **미검증**.
+
+### 5.1 실제 취약점·결함 (모두 수정)
+
+| ID | 분류 | 심각도 | 내용 | 영향 범위 | 찾은 방법 |
+|---|---|---|---|---|---|
+| SEC-01 | 결함(가용성) | Low | helper의 버전 확인이 `grep -q`로 일찍 끝나면 앞 단계가 SIGPIPE를 받고 `pipefail` 때문에 제공된 버전도 거부 | 설치 실패(무작위) | ShellCheck SC2337(warning 3건: helper 1, run.sh 2) → 컨테이너 실제 root, 5,000줄 목록 10회 → 10회 거부 |
+| SEC-02 | 실제 취약점 | Medium | `daemon.apply`의 경로 검사가 상위 디렉터리 표기를 걸러내지 못함 | NOPASSWD 설치에서 사용자 권한 프로세스가 root만 읽는 파일 내용을 Engine 설정 위치로 옮길 수 있음. 비밀번호 방식에서는 사용자가 비밀번호를 넣어야 함 | 수동 검토 → 컨테이너 실제 root로 재현 |
+| SEC-03 | 실제 취약점(DoS) | Medium | 작업 로그 마스킹 정규식이 키워드 반복 입력에서 역추적 폭증 | 빌드 로그 한 줄로 이벤트 루프 수 초 정지 | 100 KB 입력 측정 2905 ms |
+| SEC-04 | 실제 취약점(가용성) | Medium | 자식 프로세스가 stdin을 읽기 전에 끝나면 EPIPE가 처리되지 않아 DAC 종료 | sudo 거부·잘못된 로그인 인자로 DAC 전체 정지 | 단위 테스트의 처리되지 않은 오류 → 실제 인스턴스 재현 |
+| SEC-05 | 실제 취약점(심층 방어) | Medium | CSP·nosniff·Referrer-Policy·X-Frame-Options 없음 | XSS가 생기면 토큰 세션으로 Docker(=root) 작업 가능, 프레임 삽입 | security-check, TShark |
+| SEC-06 | 결함 | Low | `constructor`·`__proto__`·`toString` 작업 ID가 500 | 오류 경로 | security-check |
+| SEC-07 | 실제 취약점(옵션 주입) | Low | 이미지 매니페스트 조회의 참조가 `-`로 시작하면 CLI 옵션으로 전달 | 토큰 보유자 한정, 조회 명령 | security-check |
+| SEC-08 | 강화 | Info | `--format` 연습의 필터 키가 `-`로 시작 가능 | 값 뒤에 붙어 악용 불가 확인 | security-check |
+| SEC-09 | 강화 | Low | 이미 있던 데이터 폴더의 권한을 고치지 않음(775) | 작업 기록·서버 로그 노출(토큰 파일은 0600) | security-check(수정 전 코드) |
+| SEC-10 | 강화 | Low | 토큰 비교가 상수 시간이 아님 | 이론적 시간 측정 | 수동 검토 |
+| SEC-11 | 결함 | Info | 로컬 HTTP 확인 거부가 500 | 없음 | TShark 상태 코드 분석 |
+| SEC-12 | 결함 | Low | 작업 기록 `limit`에 숫자가 아닌 값이 SQLite까지 가서 500과 드라이버 메시지 | 정보 노출(쿼리는 매개변수화, 주입 불가) | ZAP(SQL Injection 경고) |
+| SEC-13 | 공급망 강화 | Low | 설치 스크립트가 nvm 설치 스크립트를 태그로만 고정해 바로 실행 | 태그 이동·다운로드 변조 시 실행 | 수동 검토 |
+| SEC-14 | 결함 | Low | 파일시스템 오류(없는 폴더 등)가 500 | 없음 | ZAP 수동 스캔(Application Error Disclosure, 실제 Engine) |
+| SEC-15 | 실제 취약점(심층 방어) | Low | `daemon.apply`가 경로를 검사한 뒤 `--validate`와 `install`에서 다시 열어, 그 사이에 링크나 다른 내용으로 바꿔치기할 틈 | 기본 Ubuntu(`fs.protected_symlinks`·`protected_hardlinks`=1)에서는 링크·하드링크 방식이 막힘. 내용 바꿔치기는 검증 안 된 설정 설치(실패 시 백업 복구) | 751770b 커밋 후 자동 보안 리뷰 |
+
+### 5.2 오탐·해당 없음
+
+| 도구 | 경고 | 판단 | 근거 |
+|---|---|---|---|
+| Semgrep | regex_dos 8건 | 오탐 | 각 정규식을 100 KB 입력으로 측정, 선형. 단위 테스트에 시간 예산(250 ms) |
+| Semgrep·Bandit | 템플릿 앱의 0.0.0.0 바인딩 | 해당 없음 | 컨테이너 내부 주소. 호스트 게시는 127.0.0.1 |
+| Semgrep | YAML 10개 파싱 오류(첫 검사에서는 장면 파일 1개 시간 초과도) | 미검사로 기록 | 데이터 파일 |
+| ShellCheck | SC2086·SC1091·SC2012 (info) | 오탐(의도) | 의도된 단어 분리, 런타임 source 경로, 사람용 출력. warning SC2337은 실제 결함 → SEC-01 |
+| Trivy | java-tomcat 템플릿 root 실행(HIGH), HEALTHCHECK 없음(LOW) | 받아들인 위험 | 학습용, 127.0.0.1 게시 |
+| ZAP | SQL Injection — `/api/jobs` | 오탐(→ SEC-12 결함은 수정) | 매개변수화 쿼리 |
+| ZAP | SQL Injection — `/api/http-check` | 오탐 | 이 경로는 DB를 쓰지 않음. 응답의 응답 시간(ms) 값이 매번 달라 참/거짓 비교가 흔들림 |
+| ZAP | Server Side Template Injection — `/api/cli-format` | 의도된 기능 | Go 템플릿을 docker CLI가 렌더링. 템플릿 함수에 명령 실행·파일 접근 없음, 결과는 토큰 보유자가 이미 보는 목록, 형식 길이 300자 |
+| ZAP | CSP style-src unsafe-inline | 받아들인 위험 | CodeMirror·xterm.js가 실행 중 `<style>` 삽입. script-src는 self |
+| ZAP | SRI 속성 없음 | 해당 없음 | 모든 스크립트가 같은 출처, CDN 없음 |
+| ZAP | Private IP·Timestamp 노출 | 해당 없음 | 컨테이너 IP·생성 시각 표시가 제품 기능 |
+| ZAP | Suspicious Comments — `/api/files` | 해당 없음 | ZAP이 퍼징으로 만든 파일 이름. 300개 모두 격리 워크스페이스 안에만 생김(밖 0개) |
+
+## 6. 수정과 재검사
+
+### 6.1 수정 내용
+
+| ID | 파일 | 수정 |
+|---|---|---|
+| SEC-01 | `privileged/dac-helper.sh`, `run.sh` | `grep -q` 대신 끝까지 읽는 `grep -xF … >/dev/null` |
+| SEC-02 | `privileged/dac-helper.sh` | 경로를 고정 형식 정규식(`/tmp/dac-daemon-<숫자>-<숫자>.json`)으로 검사, 일반 파일이고 링크가 아닐 것 |
+| SEC-03 | `apps/server/lib/jobs.ts` | 키워드 뒤 반복을 `{0,64}`로 제한 |
+| SEC-04 | `apps/server/lib/exec.ts` | 자식 stdin의 error 처리(종료 코드가 실패를 보고) |
+| SEC-05 | `apps/server/main.ts` | 모든 응답에 CSP(`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'` 등), nosniff, no-referrer, X-Frame-Options DENY, COOP·CORP, API는 `Cache-Control: no-store` |
+| SEC-06 | `apps/server/actions.ts` | 자기 속성(`Object.hasOwn`)만 작업으로 인정 → 404 |
+| SEC-07·08 | `apps/server/routes/api.ts` | 첫 글자가 `-`가 아닐 것 → 400 |
+| SEC-09 | `apps/server/lib/store.ts` | 시작할 때 데이터 폴더 0700 |
+| SEC-10 | `apps/server/main.ts` | `timingSafeEqual` |
+| SEC-11 | `apps/server/lib/verify.ts` | 파싱 불가·비로컬 URL → 400 |
+| SEC-12 | `apps/server/routes/api.ts` | 양의 정수만, 최대 1000 → 그 외 400 |
+| SEC-13 | `install.sh` | 내려받은 nvm 설치 스크립트의 SHA-256 확인 후 실행 |
+| SEC-14 | `apps/server/main.ts` | 공통 오류 처리기: 파일시스템 오류 ENOENT·ENOTDIR → 404, EACCES·EPERM → 403 (spawn 오류 제외) |
+| SEC-15 | `privileged/dac-helper.sh` | 후보 파일을 디스크립터 하나로 열고, 그 디스크립터가 검사한 일반 파일(같은 device:inode)이며 sudo 호출자(SUDO_UID) 소유인지 확인한 뒤 root 소유 임시 사본으로 검증·설치 |
+
+### 6.2 재검사 결과 (수정 전 → 후)
+
+| 검사 | 수정 전 코드 | 최종 코드 | 환경 |
+|---|---|---|---|
+| security-check | 57/68 (접근 31/32, 헤더 0/5, 입력 26/31) | **73/73** (접근 32/32, 헤더 5/5, 입력 36/36) | 실제 Engine |
+| helper-root-check | 13/24 | **27/27** (SEC-15 검사 3개 추가) | 컨테이너 실제 root |
+| 마스킹 정규식 100 KB | 2905 ms | 9 ms | — |
+| EPIPE 재현 | DAC 프로세스 종료 | 계속 동작, 500과 메시지 | 실제 인스턴스 + 가짜 sudo |
+| ZAP 능동(가짜 Engine) | High 2 (SQLi `/api/jobs`, SSTI) | 최종: High 1 (SSTI, 의도된 기능), Medium 2종(CSP unsafe-inline, SRI), Low 2종. 중간 재스캔 한 번에서만 `/api/http-check` SQLi 오탐 | 가짜 Engine |
+| ZAP 수동(실제 Engine) | Application Error Disclosure 1 (SEC-14) | 최종: 사라짐. Medium 1종(CSP unsafe-inline), Low 2종(해당 없음) | 실제 Engine |
+| nvm 스크립트 | 검사 없이 실행 | 정상본 통과, 1바이트 바꾼 사본 거부 | — |
+
+### 6.3 이전 감사 "코드로만 확인" 8건의 실행 재검증
+
+| DEF | 내용 | 이번 검증 | 환경 | 결과 |
+|---|---|---|---|---|
+| DEF-13 | dockerd가 안 떠도 설치 성공 표시 | 소켓을 치우고 연결을 끊은 뒤 확인 → "Cannot connect"로 실패, 권한 000 → 재로그인 필요 | 가짜 Engine (단위 테스트) | PASS · 실제 dockerd 중지는 **BLOCKED** |
+| DEF-24 | 터미널 소켓 오류로 DAC 종료 | 실제 컨테이너 셸 연결 중 Engine 연결을 끊음(소켓 프록시 종료) | **실제 Engine** | PASS — 터미널에 `read ECONNRESET`과 종료 표시, DAC는 200 응답 계속 |
+| DEF-26 | inspect 오류에 컨테이너가 조용히 빠짐 | inspect 500 주입 → 오류 표시, 404는 제외 | 가짜 Engine | PASS |
+| DEF-27 | 실패한 백업 파일이 남음 | 백업 실패 주입 → 같은 파일 `rm -f` | 가짜 Engine | PASS |
+| DEF-29 | 빌드 캐시 정리 실패 무시 | build prune 500 주입 → 작업 실패 | 가짜 Engine | PASS |
+| DEF-32 | helper 실패를 모두 비밀번호 오류로 표시 | 가짜 sudo: "Sorry, try again" → 비밀번호 오류, "not in sudoers" → 다른 오류 | 가짜 sudo | PASS · 실제 sudo **BLOCKED** |
+| DEF-33 | 스트림 끊김이 "aborted"로만 남음 | 스트림 중간 절단 주입 → "connection lost" | 가짜 Engine | PASS |
+| DEF-35 | 예측 가능한 /tmp 임시 파일 | 같은 이름의 링크를 미리 심음 → EEXIST, 대상 파일 안 생김. helper는 링크·상위 경로 거부(컨테이너 root) | 단위 테스트 + 컨테이너 root | PASS · 실제 sudo **BLOCKED** |
+
+이전에 고친 심볼릭 링크(DEF-01)와 볼륨 마운트 범위 수정은 실제 Engine 인스턴스에서 security-check로 다시 확인했습니다: 링크를 통한 읽기, 끊긴 링크로 밖에 쓰기, `../` 쓰기, 인코딩된 상위 경로, 볼륨 탐색·백업·복원의 호스트 경로 → 모두 400, 밖에 파일 생성 없음.
+
+## 7. 회귀 검사 (최종 코드)
+
+| 검사 | 결과 | 환경 |
+|---|---|---|
+| `npm test` | 8 파일, 35 테스트 통과 | — |
+| `npm run typecheck` / `npm run build` | 오류 0 / 성공 | — |
+| `npm run check-references` | 126 URL 실접속 OK | 인터넷 |
+| `npm run e2e:real` | **49/49** (CSP 적용 상태) | 실제 Engine |
+| security-check | **73/73** | 실제 Engine |
+| helper-root-check | **27/27** | 컨테이너 실제 root |
+| 전 화면 감사 | §7.1 | 가짜 Engine |
+| 보안 검증 화면 감사 | 8 화면(1440·390 × 라이트·다크 × ko·en) 문제 0, 콘솔 오류 0 | 실제 Engine |
+| ZAP 최종 재스캔 | §7.1 | 가짜·실제 Engine |
+| 정적 검사 재실행(`scripts/security-scan.sh`) | §7.1 | 커밋된 최종 코드 |
+
+### 7.1 최종 재실행 결과
+
+정적 검사는 최종 코드 커밋 b7f5d88에서 `scripts/security-scan.sh`로 다시 실행했습니다(`runs.jsonl`에 도구별 버전·종료 코드·시각). 서버·웹 코드는 751770b와 b7f5d88이 같으므로(b7f5d88은 helper와 검사 스크립트만 바꿈) 동적 검사는 751770b 코드로 한 결과입니다.
+
+| 검사 | 최종 결과 | 첫 검사 |
+|---|---|---|
+| Gitleaks 이력 / 빌드 결과물 | 커밋 17개 0건 / 0건 | 커밋 15개 0건 / 0건 |
+| Semgrep | 9건(regex_dos 8 오탐, 0.0.0.0 1 해당 없음), YAML 파싱 오류 10 | 같음(+ 시간 초과 1) |
+| ShellCheck | 10건, 모두 info | 13건(warning 3 = SEC-01) |
+| Bandit | 1건(템플릿 0.0.0.0, 해당 없음) | 같음 |
+| npm audit 전체·운영 | 0 / 0 | 0 / 0 |
+| npm audit signatures | 서명 177개, 출처 증명 65개 검증 | 같음 |
+| Trivy fs | 취약점 0, 비밀 0, 템플릿 설정 경고(java-tomcat HIGH 1·MEDIUM 1, HEALTHCHECK LOW 3) | 같음 |
+| ClamAV 1.5.5 (DB 28206) | 16,103개 파일, 감염 0 | 15,992개, 감염 0 |
+| helper-root-check | 27/27 | 13/24 |
+| ZAP 능동 (가짜 Engine, 751770b) | High 1(SSTI 의도), Medium 2종, Low 2종 | High 2, Medium 2종, Low 2종 |
+| ZAP 수동 (실제 Engine, 751770b) | Medium 1종(CSP), Low 2종 | + Application Error Disclosure(SEC-14) |
+| 전 화면 감사 (가짜 Engine, 25경로 × 1440·390 × 라이트·다크 × ko·en) | 200 화면, 콘솔 오류 0, CSP 위반 0. 경고 4화면 = 390px 설치 관리 표 줄바꿈(수정 전 코드 067ac33에서도 같음, 기존 문제) | — |
+| 전 화면 감사 (실제 Engine, 1440·420, 이전 UI 감사와 같은 폭) | 200 화면, 콘솔 오류 0. 경고 2화면(모니터링 420px의 숫자 칸) → 다시 실행하면 수정 전·후 코드 모두 통과(실행 중 값에 따른 일시적 경고) | — |
+
+
+## 8. 미검증 항목과 잔여 위험
+
+| 상태 | 항목 | 이유·대체 검증 |
+|---|---|---|
+| BLOCKED | root helper를 실제 sudo로 실행(설치·daemon.json 적용·복원·DEF-32·DEF-35) | 실제 sudo와 되돌릴 수 있는 VM 필요. 컨테이너 실제 root + 가짜 sudo로 대체 |
+| BLOCKED | 실제 dockerd 중지·재시작(DEF-13) | 호스트 Docker 서비스를 멈춰야 함. 가짜 Engine으로 대체 |
+| ACCEPTED RISK | NOPASSWD helper = root 권한 | docker 그룹과 같은 신뢰 수준. 작업 ID·인자 검사 강화 |
+| ACCEPTED RISK | 비밀번호 방식에서 사용자 소유 helper를 root로 실행 | 파일을 바꿀 수 있는 프로세스는 이미 그 사용자 권한(sudo 별칭 바꿔치기와 같은 수준). 고정 설치는 root 소유 사본 |
+| ACCEPTED RISK | CSP `style-src 'unsafe-inline'` | 라이브러리 요구. 스크립트 실행은 막힘 |
+| ACCEPTED RISK | 로그인 링크의 토큰, 쿠키 1년, 로그아웃·교체 기능 없음 | 로컬 전용. 링크는 곧바로 쿠키로 바뀌고 no-referrer. 토큰 파일을 지우고 재시작하면 새 토큰(24바이트 난수) |
+| ACCEPTED RISK | 파일 저장 검사-쓰기 경쟁 조건 | 이미 프로젝트 폴더 쓰기 권한이 있어야 함 |
+| ACCEPTED RISK | 빌드 API가 프로젝트 밖 컨텍스트 허용 | UI는 보내지 않음. 토큰 = Docker 권한 |
+| ACCEPTED RISK | `DAC_HOST`로 다른 주소에 노출 | 운영자 환경 변수만. 평문 HTTP이므로 권장하지 않음 |
+| ACCEPTED RISK | java-tomcat 템플릿 root 실행 | 학습용, 127.0.0.1 |
+| DEFERRED | 빌드 컨텍스트 미리보기의 민감 파일 경고 | 새 기능. 이번 단계 범위 밖 |
+| DEFERRED | 서명된 릴리스·태그 | STEP 06 |
+| NOT TESTED | 템플릿 베이스 이미지 OS 패키지 취약점 | trivy image 미실행 |
+| NOT TESTED | 작업 실행·sudo·WebSocket 경로 퍼징 | 실제 자원 변경. 인증·입력 검증은 다른 검사로 확인 |
+| NOT TESTED | Chromium 외 브라우저, Ubuntu 22.04 외 OS | 단일 환경 |
+
+미해결 중대 위험(인증 우회·임의 명령 실행·비밀 유출·데이터 파괴): **확인된 것 없음**. 다만 BLOCKED 항목이 남아 있어 **정식 배포 가능 판정은 하지 않았습니다**.
+
+### 8.1 BLOCKED 항목의 최소 실행 절차 (되돌릴 수 있는 VM 스냅샷에서)
+
+실제 운영 호스트에서 하지 마세요. 아래는 Docker 서비스를 멈추고 `/etc/docker/daemon.json`을 바꿉니다.
+
+```bash
+# 0) 스냅샷을 만든 뒤, DAC를 별도 데이터 폴더로 실행
+DAC_PORT=8012 DAC_DATA_DIR=/tmp/dac-sec/data DAC_WORKSPACE=/tmp/dac-sec/ws ./run.sh
+
+# 1) helper 인자 검사 (실제 sudo). 기대값: 3 (거부)
+sudo bash privileged/dac-helper.sh daemon.apply /tmp/dac-daemon-1-1/../../etc/hostname; echo "exit=$?"
+ln -s /etc/hostname /tmp/dac-daemon-2-2.json; sudo bash privileged/dac-helper.sh daemon.apply /tmp/dac-daemon-2-2.json; echo "exit=$?"; rm -f /tmp/dac-daemon-2-2.json
+sudo bash privileged/dac-helper.sh install.packages 'no-such-version'; echo "exit=$?"
+sudo bash privileged/dac-helper.sh service.restart 'docker;id'; echo "exit=$?"
+
+# 2) DEF-32: DAC 화면에서 읽기 전용 root 작업(Engine → 방화벽 규칙 보기, firewall.inspect)을 틀린 비밀번호로 실행 → "비밀번호가 올바르지 않습니다",
+#    sudo 권한이 없는 사용자로 DAC 실행 → 다른 오류 메시지(비밀번호 오류로 표시되지 않아야 함)
+
+# 3) DEF-35·daemon.json: Engine → daemon.json에서 log-level만 바꿔 적용 → 적용·재시작 성공 → 복원
+#    적용 직후 ls -l /tmp/dac-daemon-* 에 남은 파일이 없어야 함
+
+# 4) DEF-13: DAC 대시보드를 연 상태로
+sudo systemctl stop docker docker.socket   # → "Engine 중지" 표시, DAC 계속 동작
+sudo systemctl start docker                 # → 자동 복구
+
+# 5) NOPASSWD 설치 후 1)을 sudo -n 으로 반복, 끝나면 제거
+sudo ./privileged/setup-helper.sh && sudo -n /usr/local/lib/dac/dac-helper.sh check
+sudo ./privileged/setup-helper.sh --remove
+```
+
+## 9. 내부 증거 위치 (git 무시, 저장소 밖으로 내보내지 않음)
+
+| 파일 (`.security/raw/2026-12-10/`) | 내용 |
+|---|---|
+| `gitleaks-git.json`, `gitleaks-dist.json` | Gitleaks 결과(마스킹) |
+| `semgrep.json`, `shellcheck.json`, `bandit.json` | SAST 원본 |
+| `npm-audit-*.json`, `npm-audit-signatures.txt`, `trivy-fs.json` | SCA·secret·설정 |
+| `clamav.log` | ClamAV 요약 |
+| `security-check-before.json`, `security-check-after.json`, `security-check-final.json` | 수정 전·후·최종 |
+| `helper-root-before.jsonl`, `helper-root-after.jsonl`, `helper-root-final.jsonl` | helper 실제 root 검사 |
+| `strace-8012.log`, `strace-summary.json` | 행위 추적(원본은 경로 포함, 공개 금지) |
+| `tshark-summary.json` | 트래픽 요약(pcap 원본은 토큰 포함 → 임시 폴더에만 두고 삭제) |
+| `def24-exec-drop.txt` | DEF-24 실제 Engine 결과 |
+| `zap-*.json`, `zap-*.html` | ZAP 보고서(토큰은 헤더 치환 규칙에만 있고 보고서에는 없음) |
+| `runs.jsonl` | `scripts/security-scan.sh`의 도구별 버전·종료 코드·시각 |

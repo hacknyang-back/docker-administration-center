@@ -1,6 +1,6 @@
 # 테스트 보고 (TEST_REPORT)
 
-실행일: 2026-12-05 (가짜 Engine) · **2026-12-09 (실제 Engine)** · **2026-12-10 (기능 실증 감사, 실제 Engine)** · Ubuntu 22.04.5 (VMware), Node 26, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1
+실행일: 2026-12-05 (가짜 Engine) · **2026-12-09 (실제 Engine)** · **2026-12-10 (기능 실증 감사, 실제 Engine)** · **2026-12-10 (보안 검증, §9)** · Ubuntu 22.04.5 (VMware), Node 26, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1
 
 > 2·3절은 **가짜 Engine** 결과, **4절과 8절이 실제 Docker Engine 실측**입니다. 4절에서 "미검증"으로 적은 항목은 아직 실제 환경에서 확인하지 않은 것입니다. 8절(2026-12-10 기능 감사)이 확인한 항목은 4.4·4.5보다 우선합니다.
 
@@ -8,10 +8,10 @@
 
 | 종류 | 명령 | 결과 |
 |---|---|---|
-| 단위 테스트 (Vitest) | `npm test` | **15/15 통과** — Dockerfile lint, 빌드 로그 파서, Compose lint, 비밀 마스킹, line diff, 토폴로지 통신 근거 추출 |
+| 단위 테스트 (Vitest) | `npm test` | **35/35 통과** (8 파일, 2026-12-10) — Dockerfile lint, 빌드 로그 파서, Compose lint, 비밀 마스킹, line diff, 토폴로지 통신 근거 추출, 보안(§9) |
 | 타입 검사 | `npm run typecheck` | 오류 0 |
 | 웹 빌드 | `npm run build` | 성공 |
-| 레퍼런스 | `npm run check-references` | 115 URL 실접속 OK, ID 무결성 OK |
+| 레퍼런스 | `npm run check-references` | 126 URL 실접속 OK, ID 무결성 OK (2026-12-10) |
 | 템플릿 이미지 태그 | Docker Hub API | 14/14 존재 |
 
 ## 2. 전 화면 감사 (Playwright Chromium, `tests/e2e/audit.ts`)
@@ -116,7 +116,7 @@ DAC 밖(일반 터미널)에서 `docker compose up`으로 띄운 3-Tier(nginx �
 | 비밀번호 | sudo `-S` stdin 1회, 작업 args에서 삭제, 로그 마스킹 |
 | 사용자 입력 → CLI | 배열 인자로만 실행(셸 미경유). `--format` 실습은 고정 명령 4개 + 길이·형식 제한 |
 | 실습 자원 정리 | 라벨 필터 한정 |
-| CSP | **헤더 없음** (2026-12-09 UI 작업 중 확인). 약화·변경하지 않음. 추가하려면 인라인 `style` 정리 또는 `style-src 'unsafe-inline'` 필요 → 별도 작업 |
+| CSP | 2026-12-10 보안 검증에서 추가: `script-src 'self'`, `style-src 'self' 'unsafe-inline'`(CodeMirror·xterm.js), `frame-ancestors 'none'` 외 보안 헤더. 상세 §9 |
 
 ## 7. 재현 방법
 
@@ -155,4 +155,21 @@ npm run e2e:mock -- --widths 1024,1280,1440,1920 --langs ko,en --out /tmp/dac-au
 - Easy 20단계
 - Context 전환
 - 볼륨 백업·복원
+
+## 9. 보안 검증 (2026-12-10)
+
+상세: `docs/SECURITY_ASSURANCE_REPORT.md`(내부), 공개 요약: `docs/SECURITY_AND_TRUST.md`와 화면 **기타 → 보안 검증**(`#/trust`). 둘 다 `content/security/assurance.json`에서 나옵니다.
+
+| 검사 | 결과 | 구분 |
+|---|---|---|
+| `tests/e2e/security-check.ts` (접근 32·헤더 5·입력 36) | 수정 전 57/68 → **73/73** | **실측** (실제 Engine, 격리 인스턴스) |
+| `tests/e2e/helper-root-check.sh` (helper 27개) | 수정 전 13/24 → **27/27** (리뷰 후 3개 추가) | 실측 (네트워크 없는 컨테이너의 실제 root, apt·systemctl은 가짜) |
+| `tests/unit/security.test.ts` (10개: 작업 ID, 경로·링크, 정규식 시간, DEF-13·26·27·29·32·33·35) | 통과 | **가짜 Engine·가짜 sudo** |
+| DEF-24 터미널 중 Engine 연결 끊기 | DAC 계속 동작, 터미널에 오류 표시 | 실측 (실제 Engine) |
+| `npm run e2e:real` (CSP 적용 상태) | 49/49 | 실측 |
+| OWASP ZAP 2.17.1 능동 스캔 | High 2건 모두 오탐·의도된 기능으로 판단, 결함 1건(SEC-12) 수정 | 가짜 Engine |
+| OWASP ZAP 수동 스캔 | 결함 1건(SEC-14) 수정 | 실측 (실제 Engine) |
+| Gitleaks·Semgrep·ShellCheck·Bandit·npm audit·Trivy·ClamAV | 비밀 0, 의존성 취약점 0, 악성코드 0, 정적 경고는 오탐·해당 없음 | 정적 |
+| TShark·strace | 루프백만, 인증 없는 200 없음, 외부 연결은 사용자가 누른 Hub·설치 스크립트만, sudo 0회 | 실측 |
+| **미검증** | root helper 실제 sudo 실행, 실제 dockerd 중지(DEF-13), 템플릿 이미지 취약점, 작업·sudo·WebSocket 경로 퍼징 | BLOCKED · NOT TESTED |
 

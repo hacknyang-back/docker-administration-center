@@ -6,6 +6,15 @@
 
 실제 Docker Engine 29.10.1에서 실측하며 추가·수정 (`docs/TEST_REPORT.md` §4).
 
+### Security — 보안 검증 (2026-12-10, `docs/SECURITY_ASSURANCE_REPORT.md`)
+- **보안 검증 화면**(기타 → 보안 검증, `#/trust`): 10개 분야의 도구·버전·결과·수정·미검증 부분, DAC 특화 검사, 발견·보완 이력, 남은 위험. `content/security/assurance.json` 한 곳에서 화면과 `docs/SECURITY_AND_TRUST.md`를 만듭니다. 실행 중인 코드의 SHA-256을 검증 기록과 대조해 코드가 바뀌면 경고합니다. 화면에서 스캐너를 실행하지 않습니다.
+- CSP(`script-src 'self'`, `frame-ancestors 'none'` 등)와 nosniff·no-referrer·X-Frame-Options·COOP·CORP 헤더, API 응답 `no-store` (SEC-05).
+- root helper: 상위 경로 표기로 daemon.json 경로 검사를 우회할 수 있던 문제(SEC-02), 버전 목록이 길면 제공된 버전도 거부하던 문제(SEC-01), 검사 뒤 파일을 바꿔치기할 수 있던 틈(SEC-15: 디스크립터 하나로 열어 호출자 소유인지 확인하고 root 소유 사본을 검증·설치).
+- 작업 로그 마스킹 정규식의 처리 시간 폭증(SEC-03), 권한 자식 프로세스가 먼저 끝날 때 DAC가 종료되던 문제(SEC-04).
+- 입력 검증: 프로토타입 작업 ID, CLI 옵션 형태의 이미지 참조·필터, 비로컬 HTTP 확인, 작업 기록 limit, 파일시스템 오류를 500 대신 400·403·404로 (SEC-06·07·08·11·12·14).
+- 데이터 폴더를 시작할 때 0700으로(SEC-09), 토큰 상수 시간 비교(SEC-10), install.sh의 nvm 설치 스크립트 SHA-256 확인(SEC-13).
+- 검사 도구: `tests/e2e/security-check.ts`(73개), `tests/e2e/helper-root-check.sh`(컨테이너 실제 root 27개), `tests/unit/security.test.ts`, `scripts/security-scan.sh`, `scripts/security-record.ts`.
+
 ### Added
 - **실제 토폴로지** (아키텍처 → 실제 구성, Compose Studio 구성도): Engine에서 읽은 컨테이너를 Compose 프로젝트 경계로 묶고 서비스(레플리카)·네트워크·볼륨/bind mount·실제 포트를 표시. Docker 이벤트로 자동 갱신(scale·stop 반영). DAC 밖에서 만든 자원 포함.
 - 통신 **설정 근거**(환경 변수 키·bind mount 설정 파일·명령)와 **TCP 확인**(`network.test` kind=tcp, 원본 컨테이너의 네트워크 네임스페이스에서 `nc -z`)을 구분 표시.

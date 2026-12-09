@@ -215,6 +215,7 @@ VM IP 확인부터 브라우저 접속까지의 과정은 [학생용 설치 가�
   - `npm run typecheck`
   - `npm run e2e:mock`: 전 화면 레이아웃 감사
   - `npm run e2e:functional`: 실제 Engine 기능 감사
+  - `node tests/e2e/security-check.ts`, `bash tests/e2e/helper-root-check.sh`, `scripts/security-scan.sh`: 보안 검사
 
   결과와 실측 범위는 [테스트 보고서](docs/TEST_REPORT.md)와 [기능 실증 감사](docs/verification/FUNCTIONAL_AUDIT.md)에 있습니다.
 
@@ -224,6 +225,7 @@ VM IP 확인부터 브라우저 접속까지의 과정은 [학생용 설치 가�
 | [아키텍처](docs/ARCHITECTURE.md) | 서버·웹·Action Registry·helper 구조 |
 | [테스트 보고서](docs/TEST_REPORT.md) · [알려진 제한](docs/KNOWN_ISSUES.md) | 자동 테스트, 화면 감사, 남은 과제 |
 | [기능 감사](docs/verification/FUNCTIONAL_AUDIT.md) · [수정](docs/verification/REMEDIATION_REPORT.md) · [회귀](docs/verification/REGRESSION_REPORT.md) | 실제 Engine 기능 102개 감사, 결함 36건 수정 기록 |
+| [Security & Trust](docs/SECURITY_AND_TRUST.md) · [보안 검증 보고](docs/SECURITY_ASSURANCE_REPORT.md) | 10개 분야 보안 검사 결과, 수정·재검사, 받아들인 위험과 미검증 항목. 앱의 **기타 → 보안 검증** 화면과 같은 기록 |
 | [교육 콘텐츠 검증](docs/CONTENT_VERIFICATION.md) · [레퍼런스 매핑](docs/REFERENCE_MAPPING.md) | 학습 콘텐츠와 공식 문서 대응 |
 | [프로젝트 상태](PROJECT_STATUS.md) · [변경 이력](CHANGELOG.md) | 구현 현황과 버전 기록 |
 
