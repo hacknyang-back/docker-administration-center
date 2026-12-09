@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getLang } from './i18n';
 
 export class ApiError extends Error { status: number; code: string; jobId?: string; constructor(m: string, s: number, c: string, j?: string) { super(m); this.status = s; this.code = c; this.jobId = j; } }
 
@@ -55,10 +56,11 @@ export const fmtBytes = (b?: number | null) => {
 };
 export const fmtAgo = (t: number) => {
   const s = Math.round((Date.now() - t) / 1000);
+  if (getLang() === 'en') { if (s < 60) return `${s}s ago`; if (s < 3600) return `${Math.round(s / 60)}m ago`; if (s < 86400) return `${Math.round(s / 3600)}h ago`; return `${Math.round(s / 86400)}d ago`; }
   if (s < 60) return `${s}초 전`; if (s < 3600) return `${Math.round(s / 60)}분 전`; if (s < 86400) return `${Math.round(s / 3600)}시간 전`; return `${Math.round(s / 86400)}일 전`;
 };
 export const shortId = (id = '') => id.replace(/^sha256:/, '').slice(0, 12);
-export const fmtDur = (s: number) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d ? `${d}일 ${h}시간` : h ? `${h}시간 ${m}분` : `${m}분`; };
+export const fmtDur = (s: number) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return getLang() === 'en' ? (d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`) : d ? `${d}일 ${h}시간` : h ? `${h}시간 ${m}분` : `${m}분`; };
 
 /** Text of a GET /cli/:name result (stdout lines, or stderr on failure). */
 export const cliText = (r: any): string => !r ? '' : r.code !== 0 ? (r.stderr || `exit ${r.code}`) : typeof r.data === 'string' ? r.data : (r.data ?? []).map((x: unknown) => (typeof x === 'string' ? x : JSON.stringify(x))).join('\n');

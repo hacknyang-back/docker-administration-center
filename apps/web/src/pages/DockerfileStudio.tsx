@@ -38,7 +38,7 @@ export default function DockerfileStudio({ route }: { route: { parts: string[] }
   const dir = route.parts[1];
   return (
     <div className="page">
-      <PageHead title="Dockerfile Studio" desc="Dockerfile을 쓰고, 지시사항을 배우고, Build Checks로 검사한 뒤 바로 빌드합니다. 파일은 ~/dac-workspace 에 저장됩니다." learn={['dockerfile', 'build-checks', 'build-cache', 'multi-stage']} />
+      <PageHead page="dockerfile" learn={['dockerfile', 'build-checks', 'build-cache', 'multi-stage']} />
       {dir ? <Studio key={dir} dir={dir} /> : <div className="grid g2"><ProjectPicker page="dockerfile" file="Dockerfile" starter={STARTER} /><Card title="시작하기"><p className="small">Easy Center 10단계가 <code>easy-app</code> 예제를 만들어 줍니다. 또는 프로젝트 템플릿에서 완성된 예제를 복사할 수 있어요.</p><div className="row"><button className="btn" onClick={() => go('easy/easy-10-dockerfile')}>Easy 10단계</button><button className="btn" onClick={() => go('templates')}>프로젝트 템플릿</button></div></Card></div>}
     </div>
   );

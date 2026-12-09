@@ -23,7 +23,7 @@ function Index({ list }: { list: Trouble[] }) {
   const shown = list.filter((t) => !q || (L(t.title) + t.symptom).toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      <PageHead title="트러블슈팅" desc="증상 → 가능한 원인 → 확인 명령 → 해결 방법 → 공식 문서. DAC 작업이 실패하면 오류 메시지로 자동 추천됩니다." learn={['exit-codes', 'docker-daemon']} />
+      <PageHead page="troubleshooting" learn={['exit-codes', 'docker-daemon']} />
       <Card title="오류 메시지로 찾기" icon={<Stethoscope size={16} />}>
         <textarea className="input mono" rows={3} placeholder="터미널에서 본 오류 메시지를 붙여 넣으세요. 예: permission denied while trying to connect to the Docker daemon socket" value={msg} onChange={(e) => setMsg(e.target.value)} />
         {msg && (hit.length ? <div className="col mt" style={{ gap: 6 }}>{hit.map((t) => <a key={t.id} className="btn" style={{ justifyContent: 'flex-start' }} href={'#/troubleshooting/' + t.id}>→ {L(t.title)}</a>)}</div>

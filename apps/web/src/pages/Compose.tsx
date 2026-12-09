@@ -28,7 +28,7 @@ export default function Compose({ route }: { route: { parts: string[]; query?: R
   const imported = localStorage.getItem('dac.composeImport');
   return (
     <div className="page">
-      <PageHead title="Compose Studio" desc="compose.yaml 을 작성·검증하고, 실제로 배포한 뒤 선언(YAML)과 실행 상태를 비교합니다." learn={['compose-model', 'docker-dns', 'volumes']} />
+      <PageHead page="compose" learn={['compose-model', 'docker-dns', 'volumes']} />
       {dir ? <Studio key={dir + q.file} dir={dir} files={q.file?.split(',')} project={q.project} /> : <div className="grid g2">
         <ProjectPicker page="compose" file="compose.yaml" starter={imported ?? STARTER} />
         <div className="col" style={{ gap: 16 }}>
@@ -158,22 +158,22 @@ function ComposeGraph({ model, running }: { model: any; running: any[] }) {
   return (
     <Card title="선언 구성도 (YAML 기준)" extra={<span className="row"><Badge>선언</Badge></span>}>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%' }} role="img" aria-label="Compose 구성도">
-        <defs><marker id="dep" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#64748B" /></marker></defs>
-        {nets.map((n, i) => <g key={n}><rect x={colX(i, nets.length) - 75} y={14} width={150} height={34} rx={17} fill="#FEF3C7" stroke="#D97706" /><text x={colX(i, nets.length)} y={36} textAnchor="middle" style={{ fontSize: 13.5, fontWeight: 650, fill: '#0F1B2D' }}>net: {n}{model.networks?.[n]?.internal ? ' 🔒' : ''}</text></g>)}
+        <defs><marker id="dep" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="var(--dg-slate)" /></marker></defs>
+        {nets.map((n, i) => <g key={n}><rect x={colX(i, nets.length) - 75} y={14} width={150} height={34} rx={17} fill="var(--dg-amber-bg)" stroke="var(--dg-amber)" /><text x={colX(i, nets.length)} y={36} textAnchor="middle" style={{ fontSize: 13.5, fontWeight: 650, fill: 'var(--text)' }}>net: {n}{model.networks?.[n]?.internal ? ' 🔒' : ''}</text></g>)}
         {svcs.map(([name, v], i) => {
           const x = colX(i, svcs.length); const c = st(name); const up = c?.State === 'running';
           const myNets = v?.networks ? (Array.isArray(v.networks) ? v.networks : Object.keys(v.networks)) : ['default'];
           const deps = v?.depends_on ? (Array.isArray(v.depends_on) ? v.depends_on : Object.keys(v.depends_on)) : [];
           const ports = (v?.ports ?? []).map((p: any) => (typeof p === 'object' ? `${p.published}→${p.target}` : String(p).split(':').slice(-2).join('→')));
           return <g key={name}>
-            {myNets.map((n: string) => nets.includes(n) && <line key={n} x1={x} y1={sy - 43} x2={colX(nets.indexOf(n), nets.length)} y2={48} stroke="#D97706" strokeDasharray="4 3" />)}
-            {deps.map((d: string) => { const j = svcs.findIndex(([k]) => k === d); const x2 = colX(j, svcs.length); return j >= 0 && <path key={d} d={`M${x + (x2 > x ? 30 : -30)} ${sy + 43} C ${x} ${sy + 80}, ${x2} ${sy + 80}, ${x2 + (x2 > x ? -30 : 30)} ${sy + 45}`} fill="none" stroke="#64748B" strokeWidth={1.5} markerEnd="url(#dep)" />; })}
-            <rect x={x - 76} y={sy - 43} width={152} height={86} rx={12} fill={up ? '#DCFCE7' : c ? '#FEE2E2' : '#F1F5F9'} stroke={up ? '#16A34A' : c ? '#DC2626' : '#94A3B8'} strokeWidth={2} />
-            <text x={x} y={sy - 20} textAnchor="middle" style={{ fontSize: 15, fontWeight: 700, fill: '#0F1B2D' }}>{name}</text>
-            <text x={x} y={sy - 2} textAnchor="middle" style={{ fontSize: 11.5, fill: '#334155', fontFamily: 'var(--mono)' }}>{String(v?.image ?? (v?.build ? 'build: ' + (typeof v.build === 'string' ? v.build : v.build.context ?? '.') : '')).slice(0, 19)}</text>
-            <text x={x} y={sy + 16} textAnchor="middle" style={{ fontSize: 11.5, fontWeight: 600, fill: up ? '#166534' : c ? '#B91C1C' : '#64748B' }}>{c ? c.State + (/\((\w+)\)/.exec(c.Status)?.[0] ?? '') : '미실행'}</text>
-            {ports.length > 0 && <text x={x} y={sy + 33} textAnchor="middle" style={{ fontSize: 11.5, fill: '#1A73BD', fontFamily: 'var(--mono)' }}>:{ports.join(' ')}</text>}
-            {(v?.volumes ?? []).map((m: any, k: number) => { const src = typeof m === 'string' ? m.split(':')[0] : m.source; return <text key={k} x={x} y={sy + 100 + k * 18} textAnchor="middle" style={{ fontSize: 11.5, fill: vols.includes(src) ? '#7E22CE' : '#475569', fontFamily: 'var(--mono)' }}>{vols.includes(src) ? '◆ ' : '▸ '}{String(src).slice(0, 20)}</text>; })}
+            {myNets.map((n: string) => nets.includes(n) && <line key={n} x1={x} y1={sy - 43} x2={colX(nets.indexOf(n), nets.length)} y2={48} stroke="var(--dg-amber)" strokeDasharray="4 3" />)}
+            {deps.map((d: string) => { const j = svcs.findIndex(([k]) => k === d); const x2 = colX(j, svcs.length); return j >= 0 && <path key={d} d={`M${x + (x2 > x ? 30 : -30)} ${sy + 43} C ${x} ${sy + 80}, ${x2} ${sy + 80}, ${x2 + (x2 > x ? -30 : 30)} ${sy + 45}`} fill="none" stroke="var(--dg-slate)" strokeWidth={1.5} markerEnd="url(#dep)" />; })}
+            <rect x={x - 76} y={sy - 43} width={152} height={86} rx={12} fill={up ? 'var(--dg-green-bg)' : c ? '#FEE2E2' : '#F1F5F9'} stroke={up ? 'var(--dg-green)' : c ? '#DC2626' : 'var(--dg-line)'} strokeWidth={2} />
+            <text x={x} y={sy - 20} textAnchor="middle" style={{ fontSize: 15, fontWeight: 700, fill: 'var(--text)' }}>{name}</text>
+            <text x={x} y={sy - 2} textAnchor="middle" style={{ fontSize: 11.5, fill: 'var(--text-2)', fontFamily: 'var(--mono)' }}>{String(v?.image ?? (v?.build ? 'build: ' + (typeof v.build === 'string' ? v.build : v.build.context ?? '.') : '')).slice(0, 19)}</text>
+            <text x={x} y={sy + 16} textAnchor="middle" style={{ fontSize: 11.5, fontWeight: 600, fill: up ? 'var(--dg-green-tx)' : c ? '#B91C1C' : 'var(--dg-slate)' }}>{c ? c.State + (/\((\w+)\)/.exec(c.Status)?.[0] ?? '') : '미실행'}</text>
+            {ports.length > 0 && <text x={x} y={sy + 33} textAnchor="middle" style={{ fontSize: 11.5, fill: 'var(--accent-text)', fontFamily: 'var(--mono)' }}>:{ports.join(' ')}</text>}
+            {(v?.volumes ?? []).map((m: any, k: number) => { const src = typeof m === 'string' ? m.split(':')[0] : m.source; return <text key={k} x={x} y={sy + 100 + k * 18} textAnchor="middle" style={{ fontSize: 11.5, fill: vols.includes(src) ? '#7E22CE' : 'var(--text-2)', fontFamily: 'var(--mono)' }}>{vols.includes(src) ? '◆ ' : '▸ '}{String(src).slice(0, 20)}</text>; })}
           </g>;
         })}
       </svg>

@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react';
 import {
   LayoutDashboard, Download, GraduationCap, Network as NetIcon, Box, Layers, Share2, HardDrive, Library, FileCode2, Hammer, Boxes, LayoutTemplate,
-  SquareTerminal, Activity, LifeBuoy, ShieldCheck, BookOpen, History, Settings, Info, Search, Sun, Moon, Monitor, PanelLeftClose, PanelLeft, Languages, RefreshCw, X, Lock,
+  SquareTerminal, Activity, LifeBuoy, ShieldCheck, BookOpen, History, Settings, Info, Search, Sun, Moon, Monitor, PanelLeftClose, PanelLeft, Languages, RefreshCw, X, Lock, Menu,
+  CheckCircle2, XCircle, AlertTriangle, CornerDownLeft, ArrowUpDown,
 } from 'lucide-react';
-import { useRoute, go, useStatus, refreshStatus, toastStore, themeStore, setTheme, applyTheme, paletteOpen, learnPanel, sidebarCollapsed, type Status } from './lib/state';
+import { useRoute, go, useStatus, refreshStatus, toastStore, themeStore, setTheme, applyTheme, paletteOpen, learnPanel, sidebarCollapsed, navOpen, type Status } from './lib/state';
 import { useT, setLang, L } from './lib/i18n';
 import { get, useApi } from './lib/api';
-import { Logo, Badge, Cmd } from './components/ui';
+import { Logo, Badge, Cmd, PageSkeleton } from './components/ui';
 import { ActionHost, JobDrawer } from './components/actions';
 import { loadTrouble } from './components/trouble';
 
@@ -41,22 +42,28 @@ export default function App() {
   const route = useRoute();
   const status = useStatus();
   const collapsed = sidebarCollapsed.use();
+  const drawer = navOpen.use();
   useEffect(() => { applyTheme(); loadTrouble(); const i = setInterval(() => refreshStatus(), 10000); return () => clearInterval(i); }, []);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); paletteOpen.set(!paletteOpen.get()); } };
+    const k = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); paletteOpen.set(!paletteOpen.get()); }
+      else if (e.key === 'Escape' && navOpen.get()) navOpen.set(false);
+    };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   }, []);
   const page = PAGES.find((p) => p.id === route.parts[0]) ?? PAGES[0];
   const { data: prog } = useApi<{ done: number; total: number }>('/progress/summary', 30000);
+  const { data: meta } = useApi<{ version: string }>('/meta');
   useEffect(() => { document.title = `${t(('nav.' + page.id) as any)} · DAC`; }, [page.id, lang]);
+  const toggleCollapse = () => { const v = !collapsed; localStorage.setItem('dac.collapsed', v ? '1' : '0'); sidebarCollapsed.set(v); };
 
   return (
-    <div className={'shell' + (collapsed ? ' collapsed' : '')}>
-      <aside className="sidebar">
-        <a className="brand" href="#/dashboard" aria-label="DAC home" style={{ color: 'inherit', textDecoration: 'none' }}>
+    <div className={'shell' + (collapsed ? ' collapsed' : '') + (drawer ? ' nav-open' : '')}>
+      <aside className="sidebar" id="sidebar">
+        <a className="brand" href="#/dashboard" aria-label={t('c.home')} style={{ color: 'inherit', textDecoration: 'none' }}>
           <Logo /><div><b>DAC</b><small>Docker Administration Center</small></div>
         </a>
-        <nav className="nav" aria-label="main">
+        <nav className="nav" aria-label={lang === 'en' ? 'Main menu' : '주 메뉴'}>
           {GROUPS.map((g) => (
             <div key={g}>
               <h6>{t(('grp.' + g) as any)}</h6>
@@ -64,25 +71,28 @@ export default function App() {
                 <a key={p.id} href={'#/' + p.id} className={p.id === page.id ? 'active' : ''} title={t(('nav.' + p.id) as any)} aria-current={p.id === page.id ? 'page' : undefined}>
                   <p.icon aria-hidden="true" /><span>{t(('nav.' + p.id) as any)}</span>
                   {p.id === 'easy' && prog && <span className="pill">{prog.done}/{prog.total}</span>}
-                  {p.docker && status && status.engine !== 'ok' && <Lock className="pill" style={{ width: 14, height: 14, marginLeft: 'auto', opacity: .5, background: 'none' }} aria-label="Docker 필요" />}
+                  {p.docker && status && status.engine !== 'ok' && <Lock className="lock" aria-label={t('c.dockerNeeded')} />}
                 </a>
               ))}
             </div>
           ))}
         </nav>
         <div className="side-foot">
-          <button className="btn ghost icon" onClick={() => { const v = !collapsed; localStorage.setItem('dac.collapsed', v ? '1' : '0'); sidebarCollapsed.set(v); }} aria-label="사이드바 접기">{collapsed ? <PanelLeft /> : <PanelLeftClose />}</button>
+          <button className="btn ghost icon collapse-btn" onClick={toggleCollapse} aria-label={collapsed ? t('c.expand') : t('c.collapse')} title={collapsed ? t('c.expand') : t('c.collapse')}>{collapsed ? <PanelLeft /> : <PanelLeftClose />}</button>
+          {meta && <span className="ver">HackNyang DAC v{meta.version}</span>}
         </div>
       </aside>
+      <div className="scrim" onClick={() => navOpen.set(false)} aria-hidden="true" />
       <header className="topbar">
-        <StatusChips s={status} />
+        <button className="btn ghost icon menu-btn" onClick={() => navOpen.set(!drawer)} aria-label={t('c.menu')} aria-expanded={drawer} aria-controls="sidebar"><Menu /></button>
+        <HostStrip s={status} />
         <span className="grow" />
-        <button className="btn sm" onClick={() => paletteOpen.set(true)} aria-label="검색"><Search />{!collapsed && <span className="muted">검색</span>}<kbd>Ctrl K</kbd></button>
-        <button className="btn ghost icon" onClick={() => setLang(lang === 'ko' ? 'en' : 'ko')} aria-label="Language" title={lang === 'ko' ? 'English' : '한국어'}><Languages /></button>
+        <button className="btn sm search-btn" onClick={() => paletteOpen.set(true)} aria-label={t('c.search')}><Search /><span className="muted">{t('c.search')}</span><kbd>Ctrl K</kbd></button>
+        <button className="btn ghost icon" onClick={() => setLang(lang === 'ko' ? 'en' : 'ko')} aria-label={t('c.lang')} title={t('c.lang')}><Languages /></button>
         <ThemeBtn />
       </header>
       <main className="main" id="main">
-        <Suspense fallback={<div className="page muted">{t('c.loading')}</div>}>
+        <Suspense fallback={<PageSkeleton />}>
           <page.C key={page.id} route={route} />
         </Suspense>
       </main>
@@ -95,33 +105,42 @@ export default function App() {
   );
 }
 
-function StatusChips({ s }: { s: Status | null }) {
+/** Host status strip: engine health first (colour + text), then versions as label/value pairs. */
+function HostStrip({ s }: { s: Status | null }) {
   const { t } = useT();
-  if (!s) return <span className="muted small">…</span>;
-  const eng = { 'not-installed': ['err', t('st.notInstalled'), 'install'], stopped: ['err', t('st.stopped'), 'install/manage'], 'no-permission': ['warn', t('st.noPerm'), 'troubleshooting/socket-permission'], ok: ['ok', t('st.ok'), 'architecture/real'] }[s.engine] as [any, string, string];
+  if (!s) return <span className="skel" style={{ width: 220, height: 26 }} aria-label={t('c.loading')} />;
+  const eng = { 'not-installed': ['err', t('st.notInstalled'), 'install', XCircle], stopped: ['err', t('st.stopped'), 'install/manage', XCircle], 'no-permission': ['warn', t('st.noPerm'), 'troubleshooting/socket-permission', AlertTriangle], ok: ['ok', t('st.ok'), 'architecture/real', CheckCircle2] }[s.engine] as [string, string, string, ComponentType<any>];
+  const I = eng[3];
+  const grp = s.group.activeInProcess ? ['ok', t('hs.applied')] : s.group.member ? ['warn', t('hs.relogin')] : ['', t('hs.none')];
   return (
-    <div className="status-chips" role="status">
-      <a href={'#/' + eng[2]}><Badge kind={eng[0]}><span className={'dot ' + eng[0]} style={{ width: 7, height: 7, boxShadow: 'none' }} />{eng[1]}</Badge></a>
-      {s.version && <a href="#/install/manage"><Badge>Engine {s.version.Version} · API {s.apiVersion}</Badge></a>}
-      {s.compose && <Badge>Compose {s.compose}</Badge>}
-      {s.buildx && <Badge>Buildx {s.buildx}</Badge>}
-      {s.engine !== 'not-installed' && <a href="#/engine/context"><Badge kind={s.contextName !== 'default' ? 'warn' : undefined}>context: {s.contextName}</Badge></a>}
-      {s.engine !== 'not-installed' && <Badge kind={s.group.activeInProcess ? 'ok' : s.group.member ? 'warn' : undefined}>docker 그룹: {s.group.activeInProcess ? '적용됨' : s.group.member ? '재로그인 필요' : '미소속'}</Badge>}
-      <button className="btn ghost sm icon" onClick={() => refreshStatus(true)} aria-label="상태 새로 고침"><RefreshCw /></button>
+    <div className="hoststrip" role="status">
+      <a className={'hs-engine ' + eng[0]} href={'#/' + eng[2]}><I size={15} aria-hidden="true" />{eng[1]}</a>
+      {s.version && <a className="hs-item" href="#/install/manage"><small>{t('hs.engine')}</small><b>{s.version.Version}</b></a>}
+      {s.apiVersion && <span className="hs-item"><small>{t('hs.api')}</small><b>{s.apiVersion}</b></span>}
+      {s.compose && <span className="hs-item"><small>{t('hs.compose')}</small><b>{s.compose}</b></span>}
+      {s.buildx && <span className="hs-item"><small>{t('hs.buildx')}</small><b>{s.buildx}</b></span>}
+      {s.engine !== 'not-installed' && <a className={'hs-item' + (s.contextName !== 'default' ? ' warn' : '')} href="#/engine/context"><small>{t('hs.context')}</small><b>{s.contextName}</b></a>}
+      {s.engine !== 'not-installed' && <span className={'hs-item ' + grp[0]}><small>{t('hs.group')}</small><b>{grp[1]}</b></span>}
+      <button className="btn ghost sm icon" onClick={() => refreshStatus(true)} aria-label={t('hs.refresh')} title={t('hs.refresh')}><RefreshCw /></button>
     </div>
   );
 }
 
 function ThemeBtn() {
   const th = themeStore.use();
+  const { t } = useT();
   const next = th === 'system' ? 'light' : th === 'light' ? 'dark' : 'system';
   const I = th === 'light' ? Sun : th === 'dark' ? Moon : Monitor;
-  return <button className="btn ghost icon" onClick={() => setTheme(next)} aria-label={`테마: ${th}`} title={`테마: ${th}`}><I /></button>;
+  const label = `${t('c.theme')}: ${t(('th.' + th) as any)}`;
+  return <button className="btn ghost icon" onClick={() => setTheme(next)} aria-label={label} title={label}><I /></button>;
 }
 
 function Toasts() {
   const ts = toastStore.use();
-  return <div className="toasts" aria-live="polite">{ts.map((x) => <div key={x.id} className={'toast ' + x.kind}>{x.text}{x.cmd && <code>$ {x.cmd.split('\n')[0]}</code>}</div>)}</div>;
+  const { t } = useT();
+  return <div className="toasts" aria-live="polite">{ts.map((x) => { const I = x.kind === 'ok' ? CheckCircle2 : x.kind === 'err' ? XCircle : Info; return (
+    <div key={x.id} className={'toast ' + x.kind} role={x.kind === 'err' ? 'alert' : undefined}><I aria-hidden="true" /><div>{x.text}{x.cmd && <code>$ {x.cmd.split('\n')[0]}</code>}</div>
+      <button className="btn ghost sm icon" onClick={() => toastStore.set((all) => all.filter((y) => y.id !== x.id))} aria-label={t('c.close')}><X /></button></div>); })}</div>;
 }
 
 /** Ctrl+K: menus, resources, commands (actions), learn modules. */
@@ -147,7 +166,7 @@ function Palette() {
     })();
   }, [open]);
   const items = useMemo(() => {
-    const base = PAGES.map((p) => ({ label: t(('nav.' + p.id) as any), sub: 'menu', href: p.id }));
+    const base = PAGES.map((p) => ({ label: t(('nav.' + p.id) as any), sub: t('pal.menu'), href: p.id }));
     const all = [...base, ...extra];
     const s = q.trim().toLowerCase();
     return (s ? all.filter((i) => (i.label + ' ' + i.sub).toLowerCase().includes(s)) : base).slice(0, 40);
@@ -156,11 +175,12 @@ function Palette() {
   const pick = (i: number) => { const it = items[i]; if (it) { go(it.href); paletteOpen.set(false); } };
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && paletteOpen.set(false)}>
-      <div className="palette" role="dialog" aria-label="검색">
-        <input autoFocus placeholder="메뉴, 컨테이너, 이미지, 명령어, 학습 콘텐츠 검색…" value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }}
-          onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(items.length - 1, s + 1)); } else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); } else if (e.key === 'Enter') pick(sel); else if (e.key === 'Escape') paletteOpen.set(false); }} />
+      <div className="palette" role="dialog" aria-modal="true" aria-label={t('pal.label')}>
+        <div className="pin"><Search aria-hidden="true" /><input autoFocus aria-label={t('pal.label')} placeholder={t('pal.placeholder')} value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }}
+          onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(items.length - 1, s + 1)); } else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); } else if (e.key === 'Enter') pick(sel); else if (e.key === 'Escape') paletteOpen.set(false); }} /></div>
         <ul>{items.map((it, i) => <li key={i} className={i === sel ? 'on' : ''} onMouseEnter={() => setSel(i)} onClick={() => pick(i)}><span className="ellipsis">{it.label}</span><small className="ellipsis" style={{ maxWidth: 280 }}>{it.sub}</small></li>)}
-          {!items.length && <li className="muted">결과 없음</li>}</ul>
+          {!items.length && <li className="muted">{t('pal.none')}</li>}</ul>
+        <div className="pfoot"><span><ArrowUpDown size={12} /> {t('pal.move')}</span><span><CornerDownLeft size={12} /> {t('pal.open')}</span><span><kbd>Esc</kbd> {t('pal.close')}</span></div>
       </div>
     </div>
   );
@@ -169,17 +189,18 @@ function Palette() {
 /** "이 화면에서 배우기" side panel: learn modules + official references. */
 function LearnPanel() {
   const ids = learnPanel.use();
+  const { t } = useT();
   const [mods, setMods] = useState<any[]>([]);
   const [refs, setRefs] = useState<any[]>([]);
   useEffect(() => { if (ids) Promise.all([get('/content/learn'), get('/content/references')]).then(([l, r]) => { setMods(l.filter((m: any) => ids.includes(m.id))); setRefs(r.filter((x: any) => l.filter((m: any) => ids.includes(m.id)).flatMap((m: any) => m.refs ?? []).includes(x.id))); }); }, [ids]);
   if (!ids) return null;
   return (
-    <aside className="drawer" aria-label="이 화면에서 배우기">
-      <div className="dh"><BookOpen /><b style={{ flex: 1 }}>이 화면에서 배우기</b><button className="btn ghost icon" onClick={() => learnPanel.set(null)} aria-label="닫기"><X /></button></div>
+    <aside className="drawer" aria-label={t('c.learnHere')}>
+      <div className="dh"><BookOpen /><b style={{ flex: 1 }}>{t('c.learnHere')}</b><button className="btn ghost icon" onClick={() => learnPanel.set(null)} aria-label={t('c.close')}><X /></button></div>
       <div className="db">
         {mods.map((m) => <a key={m.id} className="card" style={{ padding: 14, display: 'block', color: 'inherit' }} href={'#/learn/' + m.id} onClick={() => learnPanel.set(null)}>
           <div className="row"><b>{L(m.title)}</b><span className="spacer" /><Badge>{m.level}</Badge></div><div className="small muted">{L(m.oneLiner)}</div></a>)}
-        {refs.length > 0 && <><h3>공식 레퍼런스</h3>{refs.map((r) => <a key={r.id} href={r.url} target="_blank" rel="noreferrer" className="small">{L(r.title)} ↗</a>)}</>}
+        {refs.length > 0 && <><h3>{t('lp.refs')}</h3>{refs.map((r) => <a key={r.id} href={r.url} target="_blank" rel="noreferrer" className="small">{L(r.title)} ↗</a>)}</>}
         <Cmd cmd="docker --help" />
       </div>
     </aside>

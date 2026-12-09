@@ -119,13 +119,13 @@ function Block({ project, cs, topo, onProbe, onOpen }: { project: string; cs: C[
           })}
         </svg>
       </div>
-      {edges.length > 0 && <table className="t mt"><thead><tr><th>통신 (설정 근거)</th><th>근거</th><th>상태</th><th /></tr></thead><tbody>
+      {edges.length > 0 && <div className="table-wrap mt"><table className="t stack"><thead><tr><th>통신 (설정 근거)</th><th>근거</th><th>상태</th><th><span className="sr-only">TCP 확인</span></th></tr></thead><tbody>
         {edges.map(({ h, a, b }, k) => { const p = status(h); return <tr key={k}>
-          <td className="mono small">{a} → {b} <span className="muted">({h.host}:{h.port ?? '?'})</span></td>
-          <td className="small" title={h.text}>{h.via === 'env' ? <>환경 변수 <code>{h.where}</code></> : h.via === 'cmd' ? '실행 명령' : <code className="ellipsis" style={{ display: 'inline-block', maxWidth: 260, verticalAlign: 'bottom' }}>{h.where.split('/').slice(-2).join('/')}</code>}</td>
-          <td>{p?.running ? <Badge>확인 중…</Badge> : p ? (p.ok ? <Badge kind="ok">연결 확인됨</Badge> : <Badge kind="err">연결 실패</Badge>) : <Badge kind="warn">미검증</Badge>}</td>
-          <td><button className="btn sm" disabled={!h.port || p?.running} title={h.port ? '' : '포트를 알 수 없음'} onClick={() => onProbe(h)}><Radio />TCP 확인</button></td></tr>; })}
-      </tbody></table>}
+          <td className="mono small cell-name">{a} → {b} <span className="muted">({h.host}:{h.port ?? '?'})</span></td>
+          <td className="small" title={h.text} data-label="근거">{h.via === 'env' ? <>환경 변수 <code>{h.where}</code></> : h.via === 'cmd' ? '실행 명령' : <code className="ellipsis" style={{ display: 'inline-block', maxWidth: 260, verticalAlign: 'bottom' }}>{h.where.split('/').slice(-2).join('/')}</code>}</td>
+          <td data-label="상태">{p?.running ? <Badge>확인 중…</Badge> : p ? (p.ok ? <Badge kind="ok">연결 확인됨</Badge> : <Badge kind="err">연결 실패</Badge>) : <Badge kind="warn">미검증</Badge>}</td>
+          <td className="actions"><button className="btn sm" disabled={!h.port || p?.running} title={h.port ? '' : '포트를 알 수 없음'} onClick={() => onProbe(h)}><Radio />TCP 확인</button></td></tr>; })}
+      </tbody></table></div>}
       {edges.length > 0 && <Cmd cmd={`docker run --rm --network container:${edges[0].h.from} busybox nc -z -w 3 ${edges[0].h.host} ${edges[0].h.port ?? '<port>'}`} />}
     </Card>
   );

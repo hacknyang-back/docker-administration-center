@@ -20,7 +20,7 @@ export default function Registry() {
   const loadTags = async (r = repo) => { setRepo(r); setTags({ loading: true }); try { setTags(await get('/hub/tags?repo=' + encodeURIComponent(r))); } catch (e) { setTags({ error: (e as Error).message }); } };
   return (
     <div className="page">
-      <PageHead title="레지스트리 · Docker Hub" desc="이미지를 찾고, 태그를 고르고, 내 레지스트리에 push/pull 합니다." learn={['registry', 'tag-digest']}
+      <PageHead page="registry" learn={['registry', 'tag-digest']}
         actions={auth?.registries?.length ? <button className="btn" disabled={!ok} onClick={() => runAction('registry.logout', {}).then(reloadAuth).catch(() => {})}><LogOut />로그아웃</button> : <button className="btn primary" disabled={!ok} onClick={() => setLogin(true)}><LogIn />Docker Hub 로그인</button>} />
       <div className="grid g-side">
         <div className="col" style={{ gap: 16, minWidth: 0 }}>

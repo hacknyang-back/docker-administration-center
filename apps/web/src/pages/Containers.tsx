@@ -4,7 +4,8 @@ import { runCli } from '../../../../packages/actions/registry';
 import { SCENES } from '../../../../packages/visual/scenes/index';
 import { useApi, get, post, shortId, fmtBytes, fmtAgo } from '../lib/api';
 import { go, toast } from '../lib/state';
-import { PageHead, Card, NeedDocker, StateBadge, Cmd, Dialog, Field, Tabs, KV, JsonView, Badge, Callout, Empty, RealBadge } from '../components/ui';
+import { PageHead, Card, NeedDocker, StateBadge, Cmd, Dialog, Field, Tabs, KV, JsonView, Badge, Callout, Empty, RealBadge, SearchBox, FilterChips, usePaged, ErrorState } from '../components/ui';
+import { t, tr, useT } from '../lib/i18n';
 import { runAction, LogBox } from '../components/actions';
 import { ScenePlayer } from '../components/ScenePlayer';
 import { XTerm } from '../components/XTerm';
@@ -15,55 +16,75 @@ export default function Containers({ route }: { route: { parts: string[] } }) {
   return <div className="page"><NeedDocker>{route.parts[1] ? <Detail id={route.parts[1]} tab={route.parts[2]} /> : <List />}</NeedDocker></div>;
 }
 
+type CFilter = 'all' | 'running' | 'stopped' | 'compose' | 'dac';
 function List() {
-  const { data, reload } = useApi<any[]>('/docker/containers/json?all=1', 5000);
+  useT();
+  const { data, error, reload } = useApi<any[]>('/docker/containers/json?all=1', 5000);
   const [q, setQ] = useState('');
+  const [f, setF] = useState<CFilter>('all');
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [create, setCreate] = useState(false);
-  const rows = useMemo(() => (data ?? []).filter((c) => (c.Names[0] + c.Image + c.State).toLowerCase().includes(q.toLowerCase())), [data, q]);
+  const all = data ?? [];
+  const is = (c: any, k: CFilter) => k === 'all' || (k === 'running' ? c.State === 'running' : k === 'stopped' ? c.State !== 'running' : k === 'compose' ? !!c.Labels?.['com.docker.compose.project'] : !!c.Labels?.['com.hacknyang.dac.managed']);
+  const rows = useMemo(() => all.filter((c) => is(c, f) && (c.Names[0] + c.Image + c.State + (c.Labels?.['com.docker.compose.project'] ?? '')).toLowerCase().includes(q.toLowerCase())), [data, q, f]);
+  const { view, pager } = usePaged(rows, 25);
   const act = async (id: string, a: string, args: any = {}) => { await runAction('container.' + a, { id, name: id, ...args }).catch(() => {}); reload(); };
   const bulk = async (a: string) => { for (const id of sel) await runAction('container.' + a, { id, name: id, force: true }).catch(() => {}); setSel(new Set()); reload(); };
+  const count = (k: CFilter) => all.filter((c) => is(c, k)).length;
   return (
     <>
-      <PageHead title="컨테이너" desc="실행 중인 프로세스와 그 격리 환경. 모든 버튼은 실제 docker 명령(Engine API)으로 실행됩니다." learn={['container-lifecycle', 'port-mapping']}
-        actions={<><button className="btn primary" onClick={() => setCreate(true)}><Plus />컨테이너 실행</button></>} />
+      <PageHead page="containers" learn={['container-lifecycle', 'port-mapping']}
+        actions={<button className="btn primary" onClick={() => setCreate(true)}><Plus />{tr('컨테이너 실행', 'Run container')}</button>} />
       <Card pad={false}>
-        <div className="row" style={{ padding: 12 }}>
-          <div className="row" style={{ flex: 1, maxWidth: 360, position: 'relative' }}><Search size={16} style={{ position: 'absolute', left: 10, color: 'var(--muted)' }} /><input className="input" style={{ paddingLeft: 32 }} placeholder="이름, 이미지, 상태로 필터" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="toolbar">
+          <SearchBox value={q} onChange={setQ} placeholder={tr('이름, 이미지, 상태, Compose 프로젝트로 검색', 'Search name, image, state or project')} />
+          <FilterChips value={f} onChange={setF} label={tr('상태 필터', 'State filter')} options={[
+            { k: 'all', label: t('f.all'), n: all.length }, { k: 'running', label: t('f.running'), n: count('running'), tone: 'ok' }, { k: 'stopped', label: t('f.stopped'), n: count('stopped') },
+            { k: 'compose', label: 'Compose', n: count('compose') }, { k: 'dac', label: t('f.dac'), n: count('dac') }]} />
+        </div>
+        <div className="toolbar" style={{ paddingTop: 0 }}>
+          {sel.size > 0 ? <><b className="small">{tr(`${sel.size}개 선택됨`, `${sel.size} selected`)}</b><button className="btn sm" onClick={() => bulk('start')}><Play />{tr('시작', 'Start')}</button><button className="btn sm" onClick={() => bulk('stop')}><Square />{tr('중지', 'Stop')}</button><button className="btn sm danger" onClick={() => bulk('remove')}><Trash2 />{tr('삭제', 'Remove')}</button><button className="btn sm ghost" onClick={() => setSel(new Set())}>{tr('선택 해제', 'Clear')}</button></>
+            : <span className="small muted hide-sm">{tr('행을 선택하면 일괄 시작·중지·삭제할 수 있습니다.', 'Select rows to start, stop or remove them together.')}</span>}
+          <label className="check show-sm"><input type="checkbox" checked={rows.length > 0 && rows.every((r) => sel.has(r.Names[0].slice(1)))} onChange={(e) => setSel(e.target.checked ? new Set(rows.map((r) => r.Names[0].slice(1))) : new Set())} />{tr('검색·필터 결과 전체 선택', 'Select all filtered')}</label>
           <span className="spacer" />
-          {sel.size > 0 && <><span className="small muted">{sel.size}개 선택</span><button className="btn sm" onClick={() => bulk('start')}><Play />시작</button><button className="btn sm" onClick={() => bulk('stop')}><Square />중지</button><button className="btn sm danger" onClick={() => bulk('remove')}><Trash2 />삭제</button></>}
-          <button className="btn sm" onClick={() => runAction('container.prune').then(reload).catch(() => {})}>중지된 컨테이너 정리</button>
+          <button className="btn sm" onClick={() => runAction('container.prune').then(reload).catch(() => {})}><Trash2 />{tr('중지된 컨테이너 정리', 'Prune stopped')}</button>
           <RealBadge />
         </div>
-        <div className="table-wrap" style={{ border: 0, borderTop: '1px solid var(--border)', borderRadius: 0 }}>
-          <table className="t">
-            <thead><tr><th style={{ width: 30 }}><input type="checkbox" aria-label="전체 선택" checked={rows.length > 0 && sel.size === rows.length} onChange={(e) => setSel(e.target.checked ? new Set(rows.map((r) => r.Names[0].slice(1))) : new Set())} /></th><th>이름</th><th>상태</th><th>이미지</th><th>포트</th><th>생성</th><th /></tr></thead>
+        {error && !data ? <ErrorState error={error} onRetry={reload} /> : <div className="table-wrap flush">
+          <table className="t stack">
+            <thead><tr><th style={{ width: 30 }}><input type="checkbox" aria-label={tr('검색·필터 결과 전체 선택', 'Select all filtered')} checked={rows.length > 0 && rows.every((r) => sel.has(r.Names[0].slice(1)))} onChange={(e) => setSel(e.target.checked ? new Set(rows.map((r) => r.Names[0].slice(1))) : new Set())} /></th>
+              <th>{tr('이름', 'Name')}</th><th>{tr('상태', 'State')}</th><th>{tr('이미지', 'Image')}</th><th>{tr('포트', 'Ports')}</th><th className="hide-sm">{tr('생성', 'Created')}</th><th><span className="sr-only">{tr('작업', 'Actions')}</span></th></tr></thead>
             <tbody>
-              {rows.map((c) => {
+              {!data && [0, 1, 2].map((i) => <tr key={i}><td colSpan={7}><span className="skel" style={{ height: 16, width: `${70 - i * 12}%` }} /></td></tr>)}
+              {view.map((c) => {
                 const name = c.Names[0].slice(1); const running = c.State === 'running';
                 const health = /\((healthy|unhealthy|health: starting)\)/.exec(c.Status)?.[1];
+                const proj = c.Labels?.['com.docker.compose.project'];
                 return (
                   <tr key={c.Id} className={sel.has(name) ? 'sel' : ''}>
-                    <td><input type="checkbox" aria-label={name} checked={sel.has(name)} onChange={(e) => { const s = new Set(sel); e.target.checked ? s.add(name) : s.delete(name); setSel(s); }} /></td>
-                    <td><a href={'#/containers/' + name}><b>{name}</b></a><div className="small muted mono">{shortId(c.Id)}{c.Labels?.['com.docker.compose.project'] && <> · compose: {c.Labels['com.docker.compose.project']}</>}{c.Labels?.['com.hacknyang.dac.managed'] && <> · <Badge>DAC 실습</Badge></>}</div></td>
-                    <td><StateBadge state={c.State} health={health} /><div className="small muted">{c.Status}</div></td>
-                    <td><span className="ellipsis mono small" title={c.Image}>{c.Image}</span></td>
-                    <td className="small mono">{(c.Ports ?? []).filter((p: any) => p.PublicPort).map((p: any) => <div key={p.IP + p.PublicPort}>{p.IP === '0.0.0.0' || p.IP === '::' ? '' : p.IP + ':'}{p.PublicPort}→{p.PrivatePort}/{p.Type} {p.IP !== '::' && <a href={`http://127.0.0.1:${p.PublicPort}`} target="_blank" rel="noreferrer" aria-label="열기"><ExternalLink size={12} /></a>}</div>)}</td>
-                    <td className="small muted nowrap">{fmtAgo(c.Created * 1000)}</td>
+                    <td className="cell-check"><input type="checkbox" aria-label={name} checked={sel.has(name)} onChange={(e) => { const s = new Set(sel); e.target.checked ? s.add(name) : s.delete(name); setSel(s); }} /></td>
+                    <td className="cell-name"><a href={'#/containers/' + name}><b>{name}</b></a>
+                      <div className="row small muted" style={{ gap: 6, marginTop: 2 }}><code>{shortId(c.Id)}</code>{proj && <span title="com.docker.compose.project">compose: {proj}</span>}{c.Labels?.['com.hacknyang.dac.managed'] && <Badge>{tr('DAC 실습', 'DAC lab')}</Badge>}</div></td>
+                    <td data-label={tr('상태', 'State')}><StateBadge state={c.State} health={health} /><div className="small muted nowrap">{c.Status}</div></td>
+                    <td data-label={tr('이미지', 'Image')}><span className="ellipsis mono small" title={c.Image}>{c.Image}</span></td>
+                    <td className="small mono" data-label={tr('포트', 'Ports')}>{(c.Ports ?? []).filter((p: any) => p.PublicPort).map((p: any) => <div key={p.IP + p.PublicPort} className="nowrap">{p.IP === '0.0.0.0' || p.IP === '::' ? '' : p.IP + ':'}{p.PublicPort}→{p.PrivatePort}/{p.Type} {p.IP !== '::' && <a href={`http://127.0.0.1:${p.PublicPort}`} target="_blank" rel="noreferrer" aria-label={tr(`포트 ${p.PublicPort} 열기`, `Open port ${p.PublicPort}`)}><ExternalLink size={12} /></a>}</div>)}</td>
+                    <td className="small muted nowrap hide-sm">{fmtAgo(c.Created * 1000)}</td>
                     <td className="actions">
-                      {running ? <button className="btn sm icon" title="중지" aria-label="중지" onClick={() => act(name, 'stop')}><Square /></button> : <button className="btn sm icon" title="시작" aria-label="시작" onClick={() => act(name, 'start')}><Play /></button>}{' '}
-                      <button className="btn sm icon" title="재시작" aria-label="재시작" onClick={() => act(name, 'restart')}><RotateCw /></button>{' '}
-                      <button className="btn sm icon" title="로그" aria-label="로그" onClick={() => go(`containers/${name}/logs`)}><ScrollText /></button>{' '}
-                      <button className="btn sm icon" title="터미널" aria-label="터미널" disabled={!running} onClick={() => go(`containers/${name}/terminal`)}><TerminalSquare /></button>{' '}
-                      <button className="btn sm icon danger" title="삭제" aria-label="삭제" onClick={() => act(name, 'remove', { force: running })}><Trash2 /></button>
+                      {running ? <button className="btn sm icon" title={tr('중지', 'Stop')} aria-label={tr(`${name} 중지`, `Stop ${name}`)} onClick={() => act(name, 'stop')}><Square /></button> : <button className="btn sm icon" title={tr('시작', 'Start')} aria-label={tr(`${name} 시작`, `Start ${name}`)} onClick={() => act(name, 'start')}><Play /></button>}{' '}
+                      <button className="btn sm icon" title={tr('재시작', 'Restart')} aria-label={tr(`${name} 재시작`, `Restart ${name}`)} onClick={() => act(name, 'restart')}><RotateCw /></button>{' '}
+                      <button className="btn sm icon" title={tr('로그', 'Logs')} aria-label={tr(`${name} 로그`, `${name} logs`)} onClick={() => go(`containers/${name}/logs`)}><ScrollText /></button>{' '}
+                      <button className="btn sm icon" title={tr('터미널', 'Terminal')} aria-label={tr(`${name} 터미널`, `${name} terminal`)} disabled={!running} onClick={() => go(`containers/${name}/terminal`)}><TerminalSquare /></button>{' '}
+                      <button className="btn sm icon danger" title={tr('삭제', 'Remove')} aria-label={tr(`${name} 삭제`, `Remove ${name}`)} onClick={() => act(name, 'remove', { force: running })}><Trash2 /></button>
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          {data && !rows.length && <Empty title="컨테이너가 없습니다" mood="think"><p>nginx를 실행해 볼까요? <button className="btn sm primary" onClick={() => setCreate(true)}>컨테이너 실행</button></p></Empty>}
-        </div>
+          {data && !all.length && <Empty title={tr('컨테이너가 없습니다', 'No containers')} mood="think"><p>{tr('이미지를 골라 첫 컨테이너를 실행해 보세요.', 'Pick an image and run your first container.')}</p><button className="btn primary" onClick={() => setCreate(true)}><Plus />{tr('컨테이너 실행', 'Run container')}</button></Empty>}
+          {data && all.length > 0 && !rows.length && <div className="state"><h3>{tr('조건에 맞는 컨테이너가 없습니다', 'No containers match')}</h3><button className="btn sm" onClick={() => { setQ(''); setF('all'); }}>{tr('검색·필터 초기화', 'Reset search and filter')}</button></div>}
+        </div>}
+        {pager}
       </Card>
       <div className="grid g2 mt"><ScenePlayer scene={SCENES['scene-lifecycle']} /><ScenePlayer scene={SCENES['scene-architecture']} /></div>
       {create && <RunDialog onClose={() => { setCreate(false); reload(); }} />}
@@ -253,15 +274,15 @@ function Relation({ c }: { c: any }) {
   const rowY = (i: number, n: number) => cy - (n * 62 - 10) / 2 + i * 62;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', maxWidth: W * 1.25 }} role="img" aria-label="컨테이너 관계도">
-      <rect x={195} y={8} width={170} height={48} rx={8} fill="#E0F2FE" stroke="#0284C7" /><text x={280} y={30} textAnchor="middle" style={{ fontSize: 13, fill: '#0F1B2D', fontFamily: 'var(--mono)' }}>{c.Config.Image.slice(0, 20)}</text><text x={280} y={47} textAnchor="middle" style={{ fontSize: 11, fill: '#0369A1' }}>image</text>
-      <line x1={280} y1={56} x2={280} y2={cy - 36} stroke="#94A3B8" strokeDasharray="4 3" />
-      <rect x={195} y={cy - 36} width={170} height={72} rx={12} fill="#DCFCE7" stroke="#16A34A" strokeWidth={2} />
-      <text x={280} y={cy - 4} textAnchor="middle" style={{ fontSize: 15, fontWeight: 700, fill: '#0F1B2D' }}>{c.Name.slice(1).slice(0, 18)}</text>
-      <text x={280} y={cy + 18} textAnchor="middle" style={{ fontSize: 12, fill: '#166534', fontFamily: 'var(--mono)' }}>{c.State.Status}</text>
-      {nets.map(([n, v]: any, i) => { const y = rowY(i, nets.length); return <g key={n}><rect x={4} y={y} width={150} height={52} rx={8} fill="#FEF3C7" stroke="#D97706" /><text x={79} y={y + 22} textAnchor="middle" style={{ fontSize: 13, fontWeight: 600, fill: '#0F1B2D' }}>{n.slice(0, 18)}</text><text x={79} y={y + 40} textAnchor="middle" style={{ fontSize: 11.5, fill: '#92400E', fontFamily: 'var(--mono)' }}>{v.IPAddress || '—'}</text><line x1={154} y1={y + 26} x2={195} y2={cy} stroke="#D97706" /></g>; })}
-      {mounts.map((m: any, i: number) => { const y = rowY(i, mounts.length); return <g key={i}><rect x={406} y={y} width={150} height={52} rx={8} fill={m.Type === 'volume' ? '#F3E8FF' : '#F1F5F9'} stroke={m.Type === 'volume' ? '#9333EA' : '#64748B'} /><text x={481} y={y + 22} textAnchor="middle" style={{ fontSize: 13, fontWeight: 600, fill: '#0F1B2D' }}>{(m.Name ?? m.Source).slice(0, 18)}</text><text x={481} y={y + 40} textAnchor="middle" style={{ fontSize: 11, fill: '#475569', fontFamily: 'var(--mono)' }}>{m.Type} → {m.Destination.slice(0, 14)}</text><line x1={365} y1={cy} x2={406} y2={y + 26} stroke="#9333EA" /></g>; })}
-      {!mounts.length && <text x={481} y={cy + 4} textAnchor="middle" style={{ fontSize: 12, fill: '#64748B' }}>볼륨 없음</text>}
-      {ports.length > 0 && <text x={280} y={H - 16} textAnchor="middle" style={{ fontSize: 13, fill: '#1A73BD', fontFamily: 'var(--mono)' }}>host:{ports.join(', ')}</text>}
+      <rect x={195} y={8} width={170} height={48} rx={8} fill="var(--dg-blue-bg)" stroke="var(--dg-blue)" /><text x={280} y={30} textAnchor="middle" style={{ fontSize: 13, fill: 'var(--text)', fontFamily: 'var(--mono)' }}>{c.Config.Image.slice(0, 20)}</text><text x={280} y={47} textAnchor="middle" style={{ fontSize: 11, fill: 'var(--dg-blue-tx)' }}>image</text>
+      <line x1={280} y1={56} x2={280} y2={cy - 36} stroke="var(--dg-line)" strokeDasharray="4 3" />
+      <rect x={195} y={cy - 36} width={170} height={72} rx={12} fill="var(--dg-green-bg)" stroke="var(--dg-green)" strokeWidth={2} />
+      <text x={280} y={cy - 4} textAnchor="middle" style={{ fontSize: 15, fontWeight: 700, fill: 'var(--text)' }}>{c.Name.slice(1).slice(0, 18)}</text>
+      <text x={280} y={cy + 18} textAnchor="middle" style={{ fontSize: 12, fill: 'var(--dg-green-tx)', fontFamily: 'var(--mono)' }}>{c.State.Status}</text>
+      {nets.map(([n, v]: any, i) => { const y = rowY(i, nets.length); return <g key={n}><rect x={4} y={y} width={150} height={52} rx={8} fill="var(--dg-amber-bg)" stroke="var(--dg-amber)" /><text x={79} y={y + 22} textAnchor="middle" style={{ fontSize: 13, fontWeight: 600, fill: 'var(--text)' }}>{n.slice(0, 18)}</text><text x={79} y={y + 40} textAnchor="middle" style={{ fontSize: 11.5, fill: 'var(--dg-amber-tx)', fontFamily: 'var(--mono)' }}>{v.IPAddress || '—'}</text><line x1={154} y1={y + 26} x2={195} y2={cy} stroke="var(--dg-amber)" /></g>; })}
+      {mounts.map((m: any, i: number) => { const y = rowY(i, mounts.length); return <g key={i}><rect x={406} y={y} width={150} height={52} rx={8} fill={m.Type === 'volume' ? '#F3E8FF' : '#F1F5F9'} stroke={m.Type === 'volume' ? 'var(--dg-violet)' : 'var(--dg-slate)'} /><text x={481} y={y + 22} textAnchor="middle" style={{ fontSize: 13, fontWeight: 600, fill: 'var(--text)' }}>{(m.Name ?? m.Source).slice(0, 18)}</text><text x={481} y={y + 40} textAnchor="middle" style={{ fontSize: 11, fill: 'var(--text-2)', fontFamily: 'var(--mono)' }}>{m.Type} → {m.Destination.slice(0, 14)}</text><line x1={365} y1={cy} x2={406} y2={y + 26} stroke="var(--dg-violet)" /></g>; })}
+      {!mounts.length && <text x={481} y={cy + 4} textAnchor="middle" style={{ fontSize: 12, fill: 'var(--dg-slate)' }}>볼륨 없음</text>}
+      {ports.length > 0 && <text x={280} y={H - 16} textAnchor="middle" style={{ fontSize: 13, fill: 'var(--accent-text)', fontFamily: 'var(--mono)' }}>host:{ports.join(', ')}</text>}
     </svg>
   );
 }

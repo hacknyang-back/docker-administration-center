@@ -12,7 +12,7 @@ export default function Terminal() {
   const [tab, setTab] = useState<Tab>('term');
   return (
     <div className="page">
-      <PageHead title="터미널 & 로그" desc="컨테이너 안의 셸, 여러 컨테이너 로그 동시 보기, Docker CLI 가이드와 --format 실습. 호스트 셸은 보안상 제공하지 않습니다." learn={['docker-cli', 'container-lifecycle']} />
+      <PageHead page="terminal" learn={['docker-cli', 'container-lifecycle']} />
       <Tabs value={tab} onChange={setTab} tabs={[['term', '컨테이너 터미널'], ['logs', '다중 로그'], ['guide', 'CLI 가이드'], ['format', '--format · --filter']]} />
       <div className="mt">
         {tab === 'term' && <NeedDocker><TermTab /></NeedDocker>}

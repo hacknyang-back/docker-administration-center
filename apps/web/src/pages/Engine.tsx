@@ -13,7 +13,7 @@ export default function Engine() {
   const [tab, setTab] = useState<Tab>('daemon');
   return (
     <div className="page">
-      <PageHead title="Engine & 보안" desc="daemon.json 설정, 로그 회전, 컨테이너 보안 점검, 방화벽 정보, Context, 시스템 자원 정리." learn={['daemon-json', 'docker-daemon', 'security-overview']} />
+      <PageHead page="engine" learn={['daemon-json', 'docker-daemon', 'security-overview']} />
       <Tabs value={tab} onChange={setTab} tabs={[['daemon', 'daemon.json'], ['logging', '로깅'], ['security', '보안 점검'], ['firewall', '방화벽'], ['context', 'Context'], ['prune', '시스템 정리']]} />
       <div className="mt">
         {tab === 'daemon' && <Daemon />}

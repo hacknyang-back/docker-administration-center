@@ -17,7 +17,7 @@ export default function Build({ route }: { route: { parts: string[] } }) {
   const [tab, setTab] = useState<'build' | 'cache' | 'builders'>('build');
   return (
     <div className="page"><NeedDocker>
-      <PageHead title="Build Center" desc="BuildKit이 Dockerfile을 단계별로 실행하는 과정을 보고, 캐시가 얼마나 재사용되는지 비교합니다." learn={['build-cache', 'multi-stage', 'multi-platform', 'dockerfile']} />
+      <PageHead page="build" learn={['build-cache', 'multi-stage', 'multi-platform', 'dockerfile']} />
       <Tabs tabs={[['build', '빌드'], ['cache', '빌드 캐시'], ['builders', 'Builder · 플랫폼']]} value={tab} onChange={setTab} />
       {tab === 'build' && (dir ? <BuildRun key={dir} dir={dir} /> : <div className="grid g2"><ProjectPicker page="build" dir={dir} file="Dockerfile" starter={'FROM nginx:alpine\n'} /><ScenePlayer scene={SCENES['scene-build-cache']} /></div>)}
       {tab === 'cache' && <CacheTab />}

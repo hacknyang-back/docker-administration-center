@@ -86,10 +86,10 @@ export function ScenePlayer({ scene, compact, onStep, autoPlay = false }: { scen
           if (n.kind === 'note') return <text key={n.id} x={n.x} y={n.y + 14} className="vis-sub" opacity={dim(n.id) ? 0.4 : 1}>{n.label}</text>;
           return (
             <g key={n.id} className="node" opacity={dim(n.id) ? 0.38 : 1} style={{ transition: 'opacity .4s' }}>
-              <rect x={n.x} y={n.y} width={w} height={h} rx={n.kind === 'layer' ? 4 : 10} fill={k.fill} stroke={mark ? MARK[mark as keyof typeof MARK] : on ? '#2496ED' : k.stroke} strokeWidth={on || mark ? 2.5 : 1.3} />
+              <rect className={k.ink ? undefined : 'tint'} style={{ ['--k' as any]: k.stroke }} x={n.x} y={n.y} width={w} height={h} rx={n.kind === 'layer' ? 4 : 10} fill={k.fill} stroke={mark ? MARK[mark as keyof typeof MARK] : on ? '#2496ED' : k.stroke} strokeWidth={on || mark ? 2.5 : 1.3} />
               {on && !reduced && <rect x={n.x - 4} y={n.y - 4} width={w + 8} height={h + 8} rx="13" fill="none" stroke="#2496ED" strokeOpacity=".35" strokeWidth="2"><animate attributeName="stroke-opacity" values=".5;0;.5" dur="1.6s" repeatCount="indefinite" /></rect>}
-              <text x={n.x + w / 2} y={n.y + (n.sub ? h / 2 - 2 : h / 2 + 5)} textAnchor="middle" style={{ fontSize: fit(n.label, w, 15), fontWeight: 650, fill: k.ink ?? '#0F1B2D' }}>{n.label}</text>
-              {n.sub && <text x={n.x + w / 2} y={n.y + h / 2 + 14} textAnchor="middle" style={{ fontSize: fit(n.sub, w, 11.5), fill: k.ink ? k.ink : '#475569', fontFamily: 'var(--mono)', opacity: .85 }}>{n.sub}</text>}
+              <text x={n.x + w / 2} y={n.y + (n.sub ? h / 2 - 2 : h / 2 + 5)} textAnchor="middle" className={k.ink ? undefined : 'ink'} style={{ fontSize: fit(n.label, w, 15), fontWeight: 650, fill: k.ink ?? '#0F1B2D' }}>{n.label}</text>
+              {n.sub && <text x={n.x + w / 2} y={n.y + h / 2 + 14} textAnchor="middle" className={k.ink ? undefined : 'ink-2'} style={{ fontSize: fit(n.sub, w, 11.5), fill: k.ink ? k.ink : '#475569', fontFamily: 'var(--mono)', opacity: .85 }}>{n.sub}</text>}
               {mark && <circle cx={n.x + w - 4} cy={n.y + 4} r="7" fill={MARK[mark as keyof typeof MARK]} />}
             </g>
           );

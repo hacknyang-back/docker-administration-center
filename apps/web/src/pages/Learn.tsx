@@ -24,7 +24,7 @@ function Index() {
   const shown = (mods ?? []).filter((m) => !q || f(m.title + m.oneLiner + m.id));
   return (
     <>
-      <PageHead title="Learning Center" desc="Docker 공식 문서를 바탕으로 한 개념 모듈. 짧은 설명 + 그림 + 직접 해 보는 명령으로 구성됩니다." />
+      <PageHead page="learn" />
       <div className="row mb"><Tabs tabs={[['modules', `모듈 (${mods?.length ?? 0})`], ['map', '학습 지도'], ['glossary', `용어집 (${gl?.length ?? 0})`]]} value={tab} onChange={setTab} /><span className="spacer" />
         <div className="row" style={{ position: 'relative' }}><Search size={16} style={{ position: 'absolute', left: 10, color: 'var(--muted)' }} /><input className="input" style={{ paddingLeft: 32, width: 240 }} placeholder="검색" value={q} onChange={(e) => setQ(e.target.value)} /></div></div>
       {tab === 'modules' && Object.entries(AREAS).map(([a, name]) => {

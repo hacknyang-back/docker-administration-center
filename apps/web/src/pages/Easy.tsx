@@ -4,8 +4,8 @@ import { ACTIONS } from '../../../../packages/actions/registry';
 import { SCENES } from '../../../../packages/visual/scenes/index';
 import { useApi, post, put } from '../lib/api';
 import { go, refreshStatus } from '../lib/state';
-import { L } from '../lib/i18n';
-import { PageHead, Card, Cmd, Badge, Callout, Cat, RealBadge, ConceptBadge } from '../components/ui';
+import { L, tr } from '../lib/i18n';
+import { PageHead, Card, Cmd, Badge, Callout, Cat, RealBadge, ConceptBadge, Meter } from '../components/ui';
 import { runAction, waitJob } from '../components/actions';
 import { ScenePlayer } from '../components/ScenePlayer';
 
@@ -31,8 +31,8 @@ export default function Easy({ route }: { route: { parts: string[] } }) {
   const done = steps?.filter((s) => s.progress?.status === 'done').length ?? 0;
   return (
     <div className="page">
-      <PageHead title="Easy Center" desc="설치부터 3-Tier 배포까지, 하나의 프로젝트를 이어 가며 Docker를 직접 체험합니다. 완료 여부는 실제 Docker 상태로 판정해요." learn={['docker-overview']}
-        actions={<span className="row small"><b>{done}</b>/{steps?.length ?? 20} 완료<div className="meter" style={{ width: 140 }}><i style={{ width: `${(100 * done) / (steps?.length || 20)}%` }} /></div></span>} />
+      <PageHead page="easy" learn={['docker-overview']}
+        actions={<span className="row small" style={{ flexWrap: 'nowrap' }}><span className="num"><b>{done}</b> / {steps?.length ?? 20} {tr('완료', 'done')}</span><Meter pct={(100 * done) / (steps?.length || 20)} label={tr('Easy Center 진행률', 'Easy Center progress')} /></span>} />
       <div className="easy-layout">
         <nav className="easy-nav card" aria-label="Easy Center 단계">
           {CHAPTERS.map((ch, ci) => (

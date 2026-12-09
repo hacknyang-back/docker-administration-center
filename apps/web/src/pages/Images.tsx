@@ -3,7 +3,8 @@ import { Download, Trash2, Tag, Upload, Play, ArrowLeft, Search, Layers } from '
 import { SCENES } from '../../../../packages/visual/scenes/index';
 import { useApi, get, fmtBytes, fmtAgo, shortId } from '../lib/api';
 import { go } from '../lib/state';
-import { PageHead, Card, NeedDocker, Cmd, Badge, KV, Tabs, JsonView, Callout, Empty, RealBadge, Dialog } from '../components/ui';
+import { PageHead, Card, NeedDocker, Cmd, Badge, KV, Tabs, JsonView, Callout, Empty, RealBadge, Dialog, SearchBox, FilterChips, usePaged, ErrorState } from '../components/ui';
+import { t, tr, useT } from '../lib/i18n';
 import { runAction } from '../components/actions';
 import { ScenePlayer } from '../components/ScenePlayer';
 import { RunDialog } from './Containers';
@@ -12,43 +13,60 @@ export default function Images({ route }: { route: { parts: string[] } }) {
   return <div className="page"><NeedDocker>{route.parts[1] ? <Detail ref_={decodeURIComponent(route.parts[1])} /> : <List />}</NeedDocker></div>;
 }
 
+type IFilter = 'all' | 'used' | 'unused' | 'dangling';
 function List() {
-  const { data, reload } = useApi<any[]>('/docker/images/json', 8000);
+  useT();
+  const { data, error, reload } = useApi<any[]>('/docker/images/json', 8000);
   const { data: cs } = useApi<any[]>('/docker/containers/json?all=1');
   const [pull, setPull] = useState('');
   const [q, setQ] = useState('');
+  const [f, setF] = useState<IFilter>('all');
   const [prune, setPrune] = useState(false);
   const used = useMemo(() => new Set((cs ?? []).map((c) => c.ImageID)), [cs]);
-  const rows = (data ?? []).flatMap((i) => (i.RepoTags?.length ? i.RepoTags : ['<none>:<none>']).map((t: string) => ({ ...i, tag: t }))).filter((r) => r.tag.includes(q));
+  const all = (data ?? []).flatMap((i) => (i.RepoTags?.length ? i.RepoTags : ['<none>:<none>']).map((t: string) => ({ ...i, tag: t })));
+  const is = (r: any, k: IFilter) => k === 'all' || (k === 'used' ? used.has(r.Id) : k === 'unused' ? !used.has(r.Id) : r.tag === '<none>:<none>');
+  const rows = all.filter((r) => is(r, f) && (r.tag + r.Id).toLowerCase().includes(q.toLowerCase()));
+  const { view, pager } = usePaged(rows, 25);
   const total = (data ?? []).reduce((a, i) => a + i.Size, 0);
   const doPull = () => pull && runAction('image.pull', { image: pull.trim() }).then(() => setTimeout(reload, 1500)).catch(() => {});
   return (
     <>
-      <PageHead title="이미지" desc="컨테이너의 설계도. 읽기 전용 레이어가 쌓인 묶음이며, 같은 레이어는 여러 이미지가 공유합니다." learn={['image-layers', 'tag-digest']} />
+      <PageHead page="images" learn={['image-layers', 'tag-digest']} />
       <div className="grid g-side">
         <Card pad={false}>
-          <div className="row" style={{ padding: 12 }}>
-            <div className="row" style={{ flex: 1, maxWidth: 420 }}><input className="input mono" placeholder="nginx:alpine · redis:7 · busybox" value={pull} onChange={(e) => setPull(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && doPull()} /><button className="btn primary" onClick={doPull} disabled={!pull}><Download />Pull</button></div>
+          <div className="toolbar">
+            <form className="row" style={{ flex: '1 1 320px', maxWidth: 460, flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); doPull(); }}>
+              <input className="input mono" aria-label={tr('받을 이미지 이름', 'Image to pull')} placeholder="nginx:alpine, redis:7, busybox" value={pull} onChange={(e) => setPull(e.target.value)} />
+              <button className="btn primary" type="submit" disabled={!pull}><Download />Pull</button></form>
             <span className="spacer" />
-            <input className="input" style={{ maxWidth: 180 }} placeholder="필터" value={q} onChange={(e) => setQ(e.target.value)} />
-            <button className="btn sm" onClick={() => setPrune(true)}>정리(prune)</button>
+            <button className="btn sm" onClick={() => setPrune(true)}><Trash2 />{tr('정리 (prune)', 'Prune')}</button>
           </div>
-          <div className="table-wrap" style={{ border: 0, borderTop: '1px solid var(--border)', borderRadius: 0 }}>
-            <table className="t"><thead><tr><th>Repository:Tag</th><th>Image ID</th><th>크기</th><th>생성</th><th>사용</th><th /></tr></thead>
-              <tbody>{rows.map((r) => (
+          <div className="toolbar" style={{ paddingTop: 0 }}>
+            <SearchBox value={q} onChange={setQ} placeholder={tr('태그 또는 ID로 검색', 'Search tag or ID')} />
+            <FilterChips value={f} onChange={setF} label={tr('이미지 필터', 'Image filter')} options={[
+              { k: 'all', label: t('f.all'), n: all.length }, { k: 'used', label: t('f.inUse'), n: all.filter((r) => is(r, 'used')).length, tone: 'ok' },
+              { k: 'unused', label: t('f.unused'), n: all.filter((r) => is(r, 'unused')).length }, { k: 'dangling', label: t('f.dangling'), n: all.filter((r) => is(r, 'dangling')).length, tone: 'warn' }]} />
+          </div>
+          {error && !data ? <ErrorState error={error} onRetry={reload} /> : <div className="table-wrap flush">
+            <table className="t stack"><thead><tr><th>Repository:Tag</th><th>Image ID</th><th className="num">{tr('크기', 'Size')}</th><th>{tr('생성', 'Created')}</th><th>{tr('사용', 'Usage')}</th><th><span className="sr-only">{tr('작업', 'Actions')}</span></th></tr></thead>
+              <tbody>
+                {!data && [0, 1, 2].map((i) => <tr key={i}><td colSpan={6}><span className="skel" style={{ height: 16, width: `${70 - i * 12}%` }} /></td></tr>)}
+                {view.map((r) => (
                 <tr key={r.Id + r.tag}>
-                  <td><a href={'#/images/' + encodeURIComponent(r.tag === '<none>:<none>' ? r.Id : r.tag)} className="mono"><b>{r.tag}</b></a>{r.tag === '<none>:<none>' && <> <Badge kind="warn">dangling</Badge></>}{r.Labels?.['com.hacknyang.dac.managed'] && <> <Badge>DAC</Badge></>}</td>
-                  <td className="mono small">{shortId(r.Id)}</td><td className="nowrap">{fmtBytes(r.Size)}</td><td className="small muted nowrap">{fmtAgo(r.Created * 1000)}</td>
-                  <td>{used.has(r.Id) ? <Badge kind="ok">사용 중</Badge> : <span className="small muted">—</span>}</td>
-                  <td className="actions"><button className="btn sm icon danger" aria-label="삭제" title="삭제" onClick={() => runAction('image.remove', { image: r.tag === '<none>:<none>' ? r.Id : r.tag }).then(reload).catch(() => {})}><Trash2 /></button></td>
+                  <td className="cell-name"><a href={'#/images/' + encodeURIComponent(r.tag === '<none>:<none>' ? r.Id : r.tag)} className="mono"><b>{r.tag}</b></a>{r.tag === '<none>:<none>' && <> <Badge kind="warn">dangling</Badge></>}{r.Labels?.['com.hacknyang.dac.managed'] && <> <Badge>DAC</Badge></>}</td>
+                  <td className="mono small" data-label="ID">{shortId(r.Id)}</td><td className="nowrap num" data-label={tr('크기', 'Size')}>{fmtBytes(r.Size)}</td><td className="small muted nowrap" data-label={tr('생성', 'Created')}>{fmtAgo(r.Created * 1000)}</td>
+                  <td data-label={tr('사용', 'Usage')}>{used.has(r.Id) ? <Badge kind="ok">{tr('사용 중', 'In use')}</Badge> : <span className="small muted">{tr('미사용', 'Unused')}</span>}</td>
+                  <td className="actions"><button className="btn sm icon danger" aria-label={tr(`${r.tag} 삭제`, `Remove ${r.tag}`)} title={tr('삭제', 'Remove')} onClick={() => runAction('image.remove', { image: r.tag === '<none>:<none>' ? r.Id : r.tag }).then(reload).catch(() => {})}><Trash2 /></button></td>
                 </tr>))}</tbody></table>
-            {data && !rows.length && <Empty title="이미지가 없습니다"><p>위 입력창에 <code>nginx:alpine</code>을 넣고 Pull 해 보세요.</p></Empty>}
-          </div>
-          <div className="small muted" style={{ padding: 12 }}>합계 {fmtBytes(total)} (공유 레이어 포함 — 실제 디스크 사용은 대시보드의 system df 참고) · <RealBadge /></div>
+            {data && !all.length && <Empty title={tr('이미지가 없습니다', 'No images')}><p>{tr('위 입력창에', 'Type')} <code>nginx:alpine</code>{tr('을 넣고 Pull 해 보세요.', ' above and press Pull.')}</p></Empty>}
+            {data && all.length > 0 && !rows.length && <div className="state"><h3>{tr('조건에 맞는 이미지가 없습니다', 'No images match')}</h3><button className="btn sm" onClick={() => { setQ(''); setF('all'); }}>{tr('검색·필터 초기화', 'Reset search and filter')}</button></div>}
+          </div>}
+          {pager}
+          <div className="row small muted" style={{ padding: '10px 12px', borderTop: '1px solid var(--border)' }}><span>{tr(`합계 ${fmtBytes(total)} (공유 레이어 포함 — 실제 디스크 사용은 대시보드의 system df 참고)`, `Total ${fmtBytes(total)} (shared layers counted per image; see system df on the dashboard for real disk use)`)}</span><span className="spacer" /><RealBadge /></div>
         </Card>
         <div className="col" style={{ gap: 16 }}>
           <HubSearch onPick={(n) => setPull(n)} />
-          <Card title="이미지 이름의 구조"><Cmd cmd={'[registry/][namespace/]repository[:tag][@digest]\nnginx  =  docker.io/library/nginx:latest'} prompt={false} wrap={false} /></Card>
+          <Card title={tr('이미지 이름의 구조', 'Anatomy of an image name')}><Cmd cmd={'[registry/][namespace/]repository[:tag][@digest]\nnginx  =  docker.io/library/nginx:latest'} prompt={false} wrap={false} /></Card>
         </div>
       </div>
       <div className="grid g2 mt"><ScenePlayer scene={SCENES['scene-pull']} /><ScenePlayer scene={SCENES['scene-layers']} /></div>
@@ -76,16 +94,16 @@ export function HubSearch({ onPick }: { onPick: (name: string) => void }) {
   const [err, setErr] = useState('');
   const search = async () => { setErr(''); try { setRes(await get('/hub/search?q=' + encodeURIComponent(q))); } catch (e) { setErr((e as Error).message); } };
   return (
-    <Card title="Docker Hub 검색" icon={<Search size={16} />}>
-      <div className="row"><input className="input" placeholder="예: nginx, postgres" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && search()} /><button className="btn" onClick={search}>검색</button></div>
-      {err && <Callout kind="err">{err} — 네트워크가 없으면 Hub 검색은 쓸 수 없습니다.</Callout>}
+    <Card title={tr('Docker Hub 검색', 'Search Docker Hub')} icon={<Search size={16} />}>
+      <form className="row" style={{ flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); search(); }}><input className="input" aria-label={tr('Docker Hub 검색어', 'Docker Hub query')} placeholder={tr('예: nginx, postgres', 'e.g. nginx, postgres')} value={q} onChange={(e) => setQ(e.target.value)} /><button className="btn" type="submit" disabled={!q.trim()}><Search />{t('c.search')}</button></form>
+      {err && <Callout kind="err">{err} — {tr('네트워크가 없으면 Hub 검색은 쓸 수 없습니다.', 'Hub search needs network access.')}</Callout>}
       <div className="col mt" style={{ gap: 6, maxHeight: 320, overflowY: 'auto' }}>
         {res?.results?.map((r: any) => (
           <button key={r.repo_name} className="btn ghost" style={{ height: 'auto', padding: 8, justifyContent: 'flex-start', textAlign: 'left', whiteSpace: 'normal' }} onClick={() => onPick(r.repo_name)}>
             <div style={{ minWidth: 0 }}><div className="row"><b className="mono">{r.repo_name}</b>{r.is_official && <Badge kind="ok">Official</Badge>}<span className="small muted">★{r.star_count}</span></div><div className="small muted ellipsis" style={{ maxWidth: 300 }}>{r.short_description}</div></div>
           </button>))}
       </div>
-      {res && <div className="small muted">조회 시각 {new Date(res.at).toLocaleString()} · hub.docker.com</div>}
+      {res && <div className="small muted">{tr('조회 시각', 'Fetched')} {new Date(res.at).toLocaleString()} · hub.docker.com</div>}
     </Card>
   );
 }

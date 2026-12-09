@@ -4,7 +4,7 @@ import { Lock, ShieldAlert, Terminal, X, Square, CheckCircle2, XCircle, Loader2,
 import { ACTIONS, type A } from '../../../../packages/actions/registry';
 import { get, post, useWs, ApiError } from '../lib/api';
 import { toast, jobDrawer, statusStore, go } from '../lib/state';
-import { L } from '../lib/i18n';
+import { L, tr } from '../lib/i18n';
 import { Badge, Cmd, Dialog, Callout } from './ui';
 import { matchTrouble } from './trouble';
 
@@ -26,12 +26,12 @@ async function exec(id: string, args: A, password: string | undefined, opts: Opt
   try {
     const r = await post(`/actions/${id}`, { args, password });
     if (def.job && opts.drawer !== false) jobDrawer.set(r.jobId);
-    if (!opts.quiet) toast('ok', `${L(def.title)}${def.job ? ' 시작' : ' 완료'}`, def.cli(args));
+    if (!opts.quiet) toast('ok', `${L(def.title)}${def.job ? tr(' 시작', ' started') : tr(' 완료', ' done')}`, def.cli(args));
     return r.result ?? r;
   } catch (e) {
     const err = e as ApiError;
     const hint = matchTrouble(err.message);
-    toast('err', `${L(def.title)} 실패: ${err.message}${hint ? `  → 트러블슈팅: ${L(hint.title)}` : ''}`, def.cli(args));
+    toast('err', `${L(def.title)} ${tr('실패', 'failed')}: ${err.message}${hint ? `  → ${tr('트러블슈팅', 'Troubleshooting')}: ${L(hint.title)}` : ''}`, def.cli(args));
     throw e;
   }
 }
@@ -57,19 +57,19 @@ export function ActionHost() {
   };
   return (
     <Dialog title={L(def.title)} onClose={close} footer={<>
-      <button className="btn" onClick={close}>취소</button>
-      <button className={'btn ' + (def.risk === 'destructive' ? 'danger solid' : 'primary')} disabled={!ok || busy} onClick={go_}>{busy ? <Loader2 className="spin" /> : null}{def.risk === 'destructive' ? '삭제 실행' : '실행'}</button>
+      <button className="btn" onClick={close}>{tr('취소', 'Cancel')}</button>
+      <button className={'btn ' + (def.risk === 'destructive' ? 'danger solid' : 'primary')} disabled={!ok || busy} onClick={go_}>{busy ? <Loader2 className="spin" /> : null}{def.risk === 'destructive' ? tr('삭제 실행', 'Delete') : tr('실행', 'Run')}</button>
     </>}>
       <div className="row">
-        <Badge kind={def.privilege === 'root' ? 'warn' : 'info'} icon={def.privilege === 'root' ? <Lock /> : <Terminal />}>{def.privilege === 'root' ? '관리자(root) 권한' : 'Docker socket'}</Badge>
-        <Badge kind={def.risk === 'destructive' ? 'err' : def.risk === 'change' ? 'warn' : undefined}>{{ read: '조회', change: '상태 변경', destructive: '데이터 삭제 · 되돌릴 수 없음' }[def.risk]}</Badge>
+        <Badge kind={def.privilege === 'root' ? 'warn' : 'info'} icon={def.privilege === 'root' ? <Lock /> : <Terminal />}>{def.privilege === 'root' ? tr('관리자(root) 권한', 'Administrator (root)') : 'Docker socket'}</Badge>
+        <Badge kind={def.risk === 'destructive' ? 'err' : def.risk === 'change' ? 'warn' : undefined}>{{ read: tr('조회', 'Read only'), change: tr('상태 변경', 'Changes state'), destructive: tr('데이터 삭제 · 되돌릴 수 없음', 'Deletes data, cannot be undone') }[def.risk]}</Badge>
       </div>
       {p.opts.warning && <Callout kind="warn">{p.opts.warning}</Callout>}
-      {def.impact && <div><div className="small muted">영향 범위</div><div className="row mt" style={{ marginTop: 4 }}>{def.impact.map((i) => <Badge key={i}>{i}</Badge>)}</div></div>}
-      <div><div className="small muted" style={{ marginBottom: 4 }}>실행될 명령</div><Cmd cmd={def.cli(p.args)} api={def.api?.(p.args)} /></div>
-      {needPw && <label className="field">sudo 비밀번호<input className="input" type="password" autoFocus autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ok && go_()} />
-        <span className="hint">이 작업 한 번에만 사용하고 즉시 폐기합니다. 저장·기록하지 않습니다. (설정 → 권한 방식에서 helper 설치 시 생략 가능)</span></label>}
-      {p.opts.typeConfirm && <label className="field">확인을 위해 <code>{p.opts.typeConfirm}</code> 를 입력하세요<input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} /></label>}
+      {def.impact && <div><div className="small muted">{tr('영향 범위', 'Affects')}</div><div className="row mt" style={{ marginTop: 4 }}>{def.impact.map((i) => <Badge key={i}>{i}</Badge>)}</div></div>}
+      <div><div className="small muted" style={{ marginBottom: 4 }}>{tr('실행될 명령', 'Command to run')}</div><Cmd cmd={def.cli(p.args)} api={def.api?.(p.args)} /></div>
+      {needPw && <label className="field">{tr('sudo 비밀번호', 'sudo password')}<input className="input" type="password" autoFocus autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ok && go_()} />
+        <span className="hint">{tr('이 작업 한 번에만 사용하고 즉시 폐기합니다. 저장·기록하지 않습니다. (설정 → 권한 방식에서 helper 설치 시 생략 가능)', 'Used for this action only and discarded right away; never stored or logged. (Not needed once the helper is installed under Settings → Privileges.)')}</span></label>}
+      {p.opts.typeConfirm && <label className="field">{tr('확인을 위해 다음을 입력하세요:', 'To confirm, type:')} <code>{p.opts.typeConfirm}</code><input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} /></label>}
       {err && <Callout kind="err">{err}</Callout>}
     </Dialog>
   );
@@ -104,18 +104,18 @@ export function JobDrawer() {
   const layers = steps.layers?.title ? (() => { try { return JSON.parse(steps.layers.title!); } catch { return null; } })() : null;
   const hint = end?.status === 'failed' ? matchTrouble(log + ' ' + (end.error ?? '')) : null;
   return (
-    <aside className="drawer" aria-label="작업 로그">
+    <aside className="drawer" aria-label={tr('작업 로그', 'Action log')}>
       <div className="dh">
         {!end ? <Loader2 className="spin" /> : end.status === 'success' ? <CheckCircle2 color="var(--ok)" /> : <XCircle color="var(--err)" />}
-        <b style={{ flex: 1 }}>작업 {end ? ({ success: '성공', failed: '실패', cancelled: '취소됨' } as any)[end.status] ?? end.status : '진행 중'}</b>
-        {!end && <button className="btn sm danger" onClick={() => post(`/jobs/${id}/cancel`)}><Square />취소</button>}
-        <button className="btn ghost icon" onClick={() => jobDrawer.set(null)} aria-label="닫기"><X /></button>
+        <b style={{ flex: 1 }}>{tr('작업', 'Action')} {end ? ({ success: tr('성공', 'succeeded'), failed: tr('실패', 'failed'), cancelled: tr('취소됨', 'cancelled') } as any)[end.status] ?? end.status : tr('진행 중', 'running')}</b>
+        {!end && <button className="btn sm danger" onClick={() => post(`/jobs/${id}/cancel`)}><Square />{tr('취소', 'Cancel')}</button>}
+        <button className="btn ghost icon" onClick={() => jobDrawer.set(null)} aria-label={tr('닫기', 'Close')}><X /></button>
       </div>
       <div className="db">
         {layers && <LayerProgress layers={layers} />}
         <LogBox text={log} max={9999} />
         {end?.error && <Callout kind="err">{end.error}</Callout>}
-        {hint && <Callout kind="info" title="관련 트러블슈팅:"><a href={`#/troubleshooting/${hint.id}`} onClick={() => jobDrawer.set(null)}>{L(hint.title)}</a></Callout>}
+        {hint && <Callout kind="info" title={tr('관련 트러블슈팅:', 'Related troubleshooting:')}><a href={`#/troubleshooting/${hint.id}`} onClick={() => jobDrawer.set(null)}>{L(hint.title)}</a></Callout>}
       </div>
     </aside>
   );
@@ -126,7 +126,7 @@ export function LayerProgress({ layers }: { layers: Record<string, { status: str
   const ids = Object.keys(layers).filter((k) => !/^[a-z]+$/.test(k) || k.length > 8);
   return (
     <div className="col" style={{ gap: 4 }}>
-      <div className="small muted">레이어별 진행률 ({ids.length} layers · 병렬 다운로드)</div>
+      <div className="small muted">{tr(`레이어별 진행률 (${ids.length} layers · 병렬 다운로드)`, `Per-layer progress (${ids.length} layers, parallel download)`)}</div>
       {ids.map((k) => {
         const l = layers[k]; const done = /complete|exists|Already/i.test(l.status);
         const pct = done ? 100 : l.total ? (100 * (l.current ?? 0)) / l.total : 0;

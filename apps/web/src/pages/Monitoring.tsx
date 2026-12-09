@@ -10,7 +10,7 @@ export default function Monitoring() {
   const [tab, setTab] = useState<Tab>('live');
   return (
     <div className="page">
-      <PageHead title="모니터링" desc="실제 Docker 데이터: 컨테이너 자원, Compose 프로젝트별 합계, 이벤트 타임라인, 디스크 사용량." learn={['container-lifecycle', 'docker-daemon']} />
+      <PageHead page="monitoring" learn={['container-lifecycle', 'docker-daemon']} />
       <Tabs value={tab} onChange={setTab} tabs={[['live', '컨테이너 자원'], ['events', '이벤트'], ['disk', '디스크 사용량']]} />
       <div className="mt"><NeedDocker>{tab === 'live' ? <Live /> : tab === 'events' ? <Events /> : <Disk />}</NeedDocker></div>
     </div>

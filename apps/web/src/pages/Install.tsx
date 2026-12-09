@@ -24,7 +24,7 @@ export default function Install({ route }: { route: { parts: string[] } }) {
   const tab = (route.parts[1] ?? (s?.engine === 'ok' ? 'manage' : 'check')) as string;
   return (
     <div className="page">
-      <PageHead title="설치 센터" desc="Docker 공식 문서의 Ubuntu 설치 절차를 그대로 실행하고, 각 단계를 배우며, 설치 후 엔진을 관리합니다." learn={['install-structure', 'docker-group']} />
+      <PageHead page="install" learn={['install-structure', 'docker-group']} />
       <Tabs tabs={[['check', '1. 사전 점검'], ['apt', '2. APT 저장소 설치'], ['post', '3. 설치 후 작업'], ['manage', '엔진 관리'], ['methods', '다른 설치 방법'], ['uninstall', '제거']]} value={tab} onChange={(v) => go('install/' + v)} />
       {tab === 'check' && <Preflight />}
       {tab === 'apt' && <AptInstall />}
@@ -259,11 +259,11 @@ function Methods() {
       <Card title="수동 패키지 설치 (.deb)" extra={<Badge>[권장] 소개</Badge>}>
         <p className="small">저장소 없이 <code>.deb</code> 파일 5개를 직접 받아 설치합니다. 인터넷이 없는 서버에 유리하지만 <b>자동 업데이트가 없어</b> 새 버전마다 파일을 다시 받아야 합니다.</p>
         <Cmd cmd={'# https://download.docker.com/linux/ubuntu/dists/jammy/pool/stable/amd64/\nsudo dpkg -i ./containerd.io_<ver>_amd64.deb \\\n  ./docker-ce_<ver>_amd64.deb ./docker-ce-cli_<ver>_amd64.deb \\\n  ./docker-buildx-plugin_<ver>_amd64.deb ./docker-compose-plugin_<ver>_amd64.deb\nsudo service docker start\nsudo docker run hello-world'} wrap={false} />
-        <table className="t mt"><thead><tr><th /><th>APT 저장소</th><th>수동 .deb</th><th>편의 스크립트</th></tr></thead><tbody>
-          <tr><td>업데이트</td><td>apt upgrade</td><td>파일 재설치</td><td>apt (스크립트 재실행 X)</td></tr>
-          <tr><td>오프라인</td><td>✕</td><td>○</td><td>✕</td></tr>
-          <tr><td>운영 환경</td><td>권장</td><td>가능</td><td>비권장 (개발·테스트용)</td></tr>
-          <tr><td>버전 선택</td><td>○</td><td>○</td><td>최신만(기본)</td></tr></tbody></table>
+        <div className="table-wrap mt"><table className="t" style={{ minWidth: 420 }}><thead><tr><th /><th>APT 저장소</th><th>수동 .deb</th><th>편의 스크립트</th></tr></thead><tbody>
+          <tr><td className="nowrap">업데이트</td><td>apt upgrade</td><td>파일 재설치</td><td>apt (스크립트 재실행 X)</td></tr>
+          <tr><td className="nowrap">오프라인</td><td>✕</td><td>○</td><td>✕</td></tr>
+          <tr><td className="nowrap">운영 환경</td><td>권장</td><td>가능</td><td>비권장 (개발·테스트용)</td></tr>
+          <tr><td className="nowrap">버전 선택</td><td>○</td><td>○</td><td>최신만(기본)</td></tr></tbody></table></div>
       </Card>
       <Card title="편의 스크립트 get.docker.com" extra={<Badge kind="warn">개발·테스트용</Badge>}>
         <p className="small">공식 문서: 운영 환경에는 권장하지 않습니다. root 권한으로 확인 없이 패키지를 설치하고, 기존 설치의 업그레이드는 신뢰할 수 없습니다. <b>인터넷 스크립트는 실행 전에 읽는 습관</b>을 들이세요.</p>

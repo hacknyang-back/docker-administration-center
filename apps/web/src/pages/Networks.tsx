@@ -4,12 +4,14 @@ import { ACTIONS } from '../../../../packages/actions/registry';
 import { SCENES } from '../../../../packages/visual/scenes/index';
 import { useApi } from '../lib/api';
 import { PageHead, Card, NeedDocker, Cmd, Badge, Dialog, Field, Callout, RealBadge, KV, Tabs } from '../components/ui';
+import { tr, useT } from '../lib/i18n';
 import { runAction, LogBox } from '../components/actions';
 import { ScenePlayer } from '../components/ScenePlayer';
 
 const DRIVERS: Record<string, string> = { bridge: '단일 호스트 가상 스위치. 사용자 정의 bridge는 이름 기반 DNS 제공 (권장)', host: '호스트 네트워크를 그대로 사용. 포트 게시 불필요, 격리 없음', none: '네트워크 없음. 완전 격리 실습', macvlan: '컨테이너에 물리 네트워크의 MAC/IP 부여. VMware NIC의 promiscuous 모드 필요할 수 있음', ipvlan: 'MAC 하나를 공유하며 IP만 분리. macvlan이 막힌 환경에 대안', overlay: 'Swarm 다중 호스트용 — DAC 범위 제외(소개만)' };
 
 export default function Networks() {
+  useT();
   const { data: nets, reload } = useApi<any[]>('/docker/networks', 6000);
   const { data: cs } = useApi<any[]>('/docker/containers/json', 6000);
   const [create, setCreate] = useState(false);
@@ -18,16 +20,16 @@ export default function Networks() {
   const detail = nets?.find((n) => n.Name === sel);
   return (
     <div className="page"><NeedDocker>
-      <PageHead title="네트워크" desc="컨테이너끼리, 그리고 호스트와 어떻게 통신하는지. 구성도는 실제 Engine 데이터로 그립니다." learn={['network-drivers', 'docker-dns', 'port-mapping', 'firewall']}
+      <PageHead page="networks" learn={['network-drivers', 'docker-dns', 'port-mapping', 'firewall']}
         actions={<><button className="btn primary" onClick={() => setCreate(true)}><Plus />네트워크 생성</button><button className="btn" onClick={() => runAction('network.prune').then(reload).catch(() => {})}>정리</button></>} />
       <Tabs tabs={[['map', '실제 구성도'], ['list', '목록']]} value={tab} onChange={setTab} />
       {tab === 'map' && nets && cs && <Card title="호스트 · 브리지 · 컨테이너 · 게시된 포트" extra={<RealBadge />}><NetMap nets={nets} cs={cs} onPick={setSel} /></Card>}
-      {tab === 'list' && <Card pad={false}><div className="table-wrap" style={{ border: 0 }}><table className="t"><thead><tr><th>이름</th><th>드라이버</th><th>서브넷 · 게이트웨이</th><th>옵션</th><th /></tr></thead><tbody>
+      {tab === 'list' && <Card pad={false}><div className="table-wrap" style={{ border: 0 }}><table className="t stack"><thead><tr><th>{tr('이름', 'Name')}</th><th>{tr('드라이버', 'Driver')}</th><th>{tr('서브넷 · 게이트웨이', 'Subnet · gateway')}</th><th>{tr('옵션', 'Options')}</th><th><span className="sr-only">{tr('작업', 'Actions')}</span></th></tr></thead><tbody>
         {nets?.map((n) => <tr key={n.Id} className={sel === n.Name ? 'sel' : ''} onClick={() => setSel(n.Name)}>
-          <td><b>{n.Name}</b>{['bridge', 'host', 'none'].includes(n.Name) && <> <Badge>기본</Badge></>}</td><td><Badge kind="info">{n.Driver}</Badge></td>
-          <td className="mono small">{n.IPAM?.Config?.map((c: any) => `${c.Subnet} · ${c.Gateway ?? ''}`).join(', ') || '—'}</td>
+          <td className="cell-name"><button type="button" className="linkish" aria-pressed={sel === n.Name} onClick={(e) => { e.stopPropagation(); setSel(n.Name); }}><b>{n.Name}</b></button>{['bridge', 'host', 'none'].includes(n.Name) && <> <Badge>{tr('기본', 'default')}</Badge></>}</td><td data-label={tr('드라이버', 'Driver')}><Badge kind="info">{n.Driver}</Badge></td>
+          <td className="mono small" data-label={tr('서브넷', 'Subnet')}>{n.IPAM?.Config?.map((c: any) => `${c.Subnet} · ${c.Gateway ?? ''}`).join(', ') || '—'}</td>
           <td className="small">{n.Internal && <Badge kind="warn">internal</Badge>} {n.EnableIPv6 && <Badge>IPv6</Badge>}</td>
-          <td className="actions">{!['bridge', 'host', 'none'].includes(n.Name) && <button className="btn sm icon danger" aria-label="삭제" onClick={(e) => { e.stopPropagation(); runAction('network.remove', { name: n.Name }).then(reload).catch(() => {}); }}><Trash2 /></button>}</td></tr>)}
+          <td className="actions">{!['bridge', 'host', 'none'].includes(n.Name) && <button className="btn sm icon danger" aria-label={tr(`${n.Name} 삭제`, `Remove ${n.Name}`)} title={tr('삭제', 'Remove')} onClick={(e) => { e.stopPropagation(); runAction('network.remove', { name: n.Name }).then(reload).catch(() => {}); }}><Trash2 /></button>}</td></tr>)}
       </tbody></table></div></Card>}
       <div className="grid g2 mt">
         {detail ? <NetDetail n={detail} cs={cs ?? []} reload={reload} /> : <Card title="네트워크를 선택하세요"><p className="small muted">구성도나 목록에서 네트워크를 누르면 연결된 컨테이너, IP, 통신 테스트를 볼 수 있습니다.</p>
@@ -53,21 +55,21 @@ function NetMap({ nets, cs, onPick }: { nets: any[]; cs: any[]; onPick: (n: stri
         <text x={36} y={39} style={{ fontSize: 13, fontWeight: 700, fill: 'var(--text)' }}>Docker Host (eth: 호스트 네트워크) — iptables NAT</text>
         {byNet.map(({ n, cs: members }, i) => {
           const x = 30 + i * colW; const cx = x + colW / 2 - 10;
-          const color = n.Driver === 'bridge' ? '#D97706' : n.Driver === 'host' ? '#64748B' : '#9333EA';
+          const color = n.Driver === 'bridge' ? 'var(--warn)' : n.Driver === 'host' ? 'var(--muted)' : 'var(--concept)';
           return (
             <g key={n.Id} style={{ cursor: 'pointer' }} onClick={() => onPick(n.Name)}>
-              <line x1={cx} y1={56} x2={cx} y2={100} stroke="#94A3B8" />
-              <rect x={x} y={100} width={colW - 20} height={52} rx={10} fill="#FEF3C7" stroke={color} strokeWidth={2} />
-              <text x={cx} y={122} textAnchor="middle" style={{ fontSize: 13, fontWeight: 700, fill: '#0F1B2D' }}>{n.Name === 'bridge' ? 'docker0 (bridge)' : n.Name}</text>
-              <text x={cx} y={140} textAnchor="middle" style={{ fontSize: 10.5, fill: '#92400E', fontFamily: 'var(--mono)' }}>{n.Driver} {n.IPAM?.Config?.[0]?.Subnet ?? ''}</text>
+              <line x1={cx} y1={56} x2={cx} y2={100} stroke="var(--border-strong)" />
+              <rect x={x} y={100} width={colW - 20} height={52} rx={10} fill="var(--warn-bg)" stroke={color} strokeWidth={2} />
+              <text x={cx} y={122} textAnchor="middle" style={{ fontSize: 13, fontWeight: 700, fill: 'var(--text)' }}>{n.Name === 'bridge' ? 'docker0 (bridge)' : n.Name}</text>
+              <text x={cx} y={140} textAnchor="middle" style={{ fontSize: 10.5, fill: 'var(--warn)', fontFamily: 'var(--mono)' }}>{n.Driver} {n.IPAM?.Config?.[0]?.Subnet ?? ''}</text>
               {members.map((c, j) => {
                 const y = 180 + j * 64; const ip = c.NetworkSettings.Networks[n.Name]?.IPAddress;
                 const ports = (c.Ports ?? []).filter((p: any) => p.PublicPort && p.IP !== '::');
                 return <g key={c.Id}>
-                  <line x1={cx} y1={152} x2={cx} y2={y} stroke={color} strokeDasharray="3 3" />
-                  <rect x={x + 10} y={y} width={colW - 40} height={50} rx={8} fill="#DCFCE7" stroke="#16A34A" />
-                  <text x={cx} y={y + 21} textAnchor="middle" style={{ fontSize: 12, fontWeight: 650, fill: '#0F1B2D' }}>{c.Names[0].slice(1).slice(0, 22)}</text>
-                  <text x={cx} y={y + 38} textAnchor="middle" style={{ fontSize: 10.5, fill: '#166534', fontFamily: 'var(--mono)' }}>{ip || 'host ns'}{ports.length ? ` · :${ports.map((p: any) => p.PublicPort).join(',')}` : ''}</text>
+                  <line x1={cx} y1={j ? y - 14 : 152} x2={cx} y2={y} stroke={color} strokeDasharray="3 3" />
+                  <rect x={x + 10} y={y} width={colW - 40} height={50} rx={8} fill="var(--ok-bg)" stroke="var(--ok)" />
+                  <text x={cx} y={y + 21} textAnchor="middle" style={{ fontSize: 12, fontWeight: 650, fill: 'var(--text)' }}>{c.Names[0].slice(1).slice(0, 22)}</text>
+                  <text x={cx} y={y + 38} textAnchor="middle" style={{ fontSize: 10.5, fill: 'var(--ok)', fontFamily: 'var(--mono)' }}>{ip || 'host ns'}{ports.length ? ` · :${ports.map((p: any) => p.PublicPort).join(',')}` : ''}</text>
                 </g>;
               })}
             </g>

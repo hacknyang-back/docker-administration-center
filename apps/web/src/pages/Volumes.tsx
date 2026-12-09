@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { Plus, Trash2, FolderOpen, Archive, RotateCcw, FlaskConical, Play } from 'lucide-react';
 import { SCENES } from '../../../../packages/visual/scenes/index';
 import { useApi, get, fmtBytes, fmtAgo } from '../lib/api';
-import { PageHead, Card, NeedDocker, Cmd, Badge, Dialog, Field, Callout, RealBadge, KV, CatTip } from '../components/ui';
+import { PageHead, Card, NeedDocker, Cmd, Badge, Dialog, Field, Callout, RealBadge, KV, CatTip, SearchBox, FilterChips, usePaged, Empty } from '../components/ui';
+import { t, tr, useT } from '../lib/i18n';
 import { runAction, LogBox } from '../components/actions';
 import { ScenePlayer } from '../components/ScenePlayer';
 
+type VFilter = 'all' | 'used' | 'unused' | 'anon';
 export default function Volumes() {
+  useT();
   const { data, reload } = useApi<any>('/docker/volumes', 8000);
   const { data: df, reload: rdf } = useApi<any>('/docker/system/df', 15000);
   const { data: cs } = useApi<any[]>('/docker/containers/json?all=1', 8000);
@@ -18,32 +21,48 @@ export default function Volumes() {
   const usage = Object.fromEntries((df?.Volumes ?? []).map((v: any) => [v.Name, v.UsageData]));
   const usedBy = (v: string) => (cs ?? []).filter((c) => c.Mounts?.some((m: any) => m.Name === v));
   const vols = data?.Volumes ?? [];
+  const [q, setQ] = useState('');
+  const [f, setF] = useState<VFilter>('all');
+  const isAnon = (n: string) => /^[0-9a-f]{64}$/.test(n);
+  const is = (v: any, k: VFilter) => k === 'all' || (k === 'used' ? usedBy(v.Name).length > 0 : k === 'unused' ? !usedBy(v.Name).length : isAnon(v.Name));
+  const rows = vols.filter((v: any) => is(v, f) && (v.Name + ' ' + (v.Labels?.['com.docker.compose.project'] ?? '')).toLowerCase().includes(q.toLowerCase()));
+  const { view, pager } = usePaged(rows, 25);
   const refresh = () => { reload(); rdf(); rb(); };
   return (
     <div className="page"><NeedDocker>
-      <PageHead title="볼륨 · 저장소" desc="컨테이너를 지워도 남아야 하는 데이터는 볼륨에. Named Volume, Bind Mount, tmpfs의 차이를 직접 확인하세요." learn={['volumes', 'writable-layer', 'storage-drivers']}
+      <PageHead page="volumes" learn={['volumes', 'writable-layer', 'storage-drivers']}
         actions={<><div className="row"><input className="input mono" style={{ width: 180 }} placeholder="새 볼륨 이름" value={name} onChange={(e) => setName(e.target.value)} /><button className="btn primary" disabled={!name} onClick={() => runAction('volume.create', { name }).then(() => { setName(''); refresh(); }).catch(() => {})}><Plus />생성</button></div><button className="btn" onClick={() => setPrune(true)}>정리</button></>} />
       <div className="grid g-side">
         <Card pad={false}>
-          <div className="table-wrap" style={{ border: 0 }}><table className="t"><thead><tr><th>이름</th><th>드라이버</th><th>크기</th><th>사용 중인 컨테이너</th><th>생성</th><th /></tr></thead><tbody>
-            {vols.map((v: any) => { const u = usedBy(v.Name); const anon = /^[0-9a-f]{64}$/.test(v.Name); return (
+          <div className="toolbar">
+            <SearchBox value={q} onChange={setQ} placeholder={tr('볼륨 이름 또는 Compose 프로젝트로 검색', 'Search volume name or project')} />
+            <FilterChips value={f} onChange={setF} label={tr('볼륨 필터', 'Volume filter')} options={[
+              { k: 'all', label: t('f.all'), n: vols.length }, { k: 'used', label: t('f.inUse'), n: vols.filter((v: any) => is(v, 'used')).length, tone: 'ok' },
+              { k: 'unused', label: t('f.unused'), n: vols.filter((v: any) => is(v, 'unused')).length }, { k: 'anon', label: tr('익명', 'Anonymous'), n: vols.filter((v: any) => is(v, 'anon')).length }]} />
+          </div>
+          <div className="table-wrap flush"><table className="t stack"><thead><tr><th>{tr('이름', 'Name')}</th><th>{tr('드라이버', 'Driver')}</th><th className="num">{tr('크기', 'Size')}</th><th>{tr('사용 중인 컨테이너', 'Used by')}</th><th>{tr('생성', 'Created')}</th><th><span className="sr-only">{tr('작업', 'Actions')}</span></th></tr></thead><tbody>
+            {!data && [0, 1, 2].map((i) => <tr key={i}><td colSpan={6}><span className="skel" style={{ height: 16, width: `${70 - i * 12}%` }} /></td></tr>)}
+            {view.map((v: any) => { const u = usedBy(v.Name); const anon = isAnon(v.Name); return (
               <tr key={v.Name} className={sel === v.Name ? 'sel' : ''} onClick={() => setSel(v.Name)}>
-                <td><b className="mono" title={v.Name}>{anon ? v.Name.slice(0, 12) + '…' : v.Name}</b> {anon && <Badge>익명</Badge>} {v.Labels?.['com.docker.compose.project'] && <Badge>compose</Badge>} {v.Labels?.['com.hacknyang.dac.managed'] && <Badge>DAC</Badge>}</td>
-                <td className="small">{v.Driver}</td><td className="nowrap small">{usage[v.Name]?.Size >= 0 ? fmtBytes(usage[v.Name].Size) : '—'}</td>
-                <td className="small">{u.length ? u.map((c) => c.Names[0].slice(1)).join(', ') : <span className="muted">사용 안 함</span>}</td>
-                <td className="small muted nowrap">{v.CreatedAt ? fmtAgo(Date.parse(v.CreatedAt)) : ''}</td>
+                <td className="cell-name"><button type="button" className="linkish mono" aria-pressed={sel === v.Name} title={tr(`${v.Name} 상세 보기`, `Show ${v.Name} details`)} onClick={(e) => { e.stopPropagation(); setSel(v.Name); }}><b>{anon ? v.Name.slice(0, 12) + '…' : v.Name}</b></button> {anon && <Badge>{tr('익명', 'anonymous')}</Badge>} {v.Labels?.['com.docker.compose.project'] && <Badge>compose</Badge>} {v.Labels?.['com.hacknyang.dac.managed'] && <Badge>DAC</Badge>}</td>
+                <td className="small" data-label={tr('드라이버', 'Driver')}>{v.Driver}</td><td className="nowrap small num" data-label={tr('크기', 'Size')}>{usage[v.Name]?.Size >= 0 ? fmtBytes(usage[v.Name].Size) : '—'}</td>
+                <td className="small" data-label={tr('사용', 'Used by')}>{u.length ? u.map((c) => c.Names[0].slice(1)).join(', ') : <span className="muted">{tr('사용 안 함', 'none')}</span>}</td>
+                <td className="small muted nowrap" data-label={tr('생성', 'Created')}>{v.CreatedAt ? fmtAgo(Date.parse(v.CreatedAt)) : ''}</td>
                 <td className="actions">
                   <button className="btn sm icon" aria-label="내용 보기" title="내용 보기" onClick={async (e) => { e.stopPropagation(); setBrowse({ name: v.Name, loading: true }); setBrowse({ name: v.Name, ...(await get(`/volumes/${encodeURIComponent(v.Name)}/browse`)) }); }}><FolderOpen /></button>{' '}
                   <button className="btn sm icon" aria-label="백업" title="백업" onClick={(e) => { e.stopPropagation(); runAction('volume.backup', { name: v.Name }).then(rb).catch(() => {}); }}><Archive /></button>{' '}
                   <button className="btn sm icon danger" aria-label="삭제" title="삭제" onClick={(e) => { e.stopPropagation(); runAction('volume.remove', { name: v.Name }, { warning: u.length ? `사용 중: ${u.map((c) => c.Names[0].slice(1)).join(', ')}` : undefined }).then(refresh).catch(() => {}); }}><Trash2 /></button>
                 </td></tr>); })}
-          </tbody></table></div>
-          {!vols.length && <div className="empty small">볼륨이 없습니다.</div>}
+          </tbody></table>
+          {data && !vols.length && <Empty title={tr('볼륨이 없습니다', 'No volumes')}><p>{tr('위에서 이름을 넣고 생성하거나, 아래 영속성 실습으로 만들어 보세요.', 'Create one above, or with the persistence lab below.')}</p></Empty>}
+          {data && vols.length > 0 && !rows.length && <div className="state"><h3>{tr('조건에 맞는 볼륨이 없습니다', 'No volumes match')}</h3><button className="btn sm" onClick={() => { setQ(''); setF('all'); }}>{tr('검색·필터 초기화', 'Reset search and filter')}</button></div>}
+          </div>
+          {pager}
         </Card>
         <div className="col" style={{ gap: 16 }}>
           {sel && <VolDetail name={sel} />}
           <Card title="백업 파일" icon={<Archive size={16} />} extra={<code className="small muted">~/dac-workspace/backups</code>}>
-            {(backups ?? []).length === 0 && <p className="small muted">아직 백업이 없습니다. 표의 📦 버튼으로 만드세요.</p>}
+            {(backups ?? []).length === 0 && <p className="small muted">아직 백업이 없습니다. 표의 백업 버튼(보관함 아이콘)으로 만드세요.</p>}
             {(backups ?? []).map((b) => <div key={b.file} className="row small" style={{ flexWrap: 'nowrap' }}><code className="ellipsis">{b.file}</code><span className="muted nowrap">{fmtBytes(b.size)}</span>
               <button className="btn sm" disabled={!sel} title={sel ? `${sel}에 복원` : '복원할 볼륨을 먼저 선택'} onClick={() => runAction('volume.restore', { name: sel, file: b.file, dir: '~/dac-workspace/backups' }).catch(() => {})}><RotateCcw />복원</button></div>)}
             <Cmd cmd={'docker run --rm -v dac-data:/data:ro -v ~/dac-workspace/backups:/backup busybox \\\n  tar czf /backup/dac-data.tar.gz -C /data .'} wrap={false} />

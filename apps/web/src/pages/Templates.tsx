@@ -16,7 +16,7 @@ export default function Templates({ route }: { route: { parts: string[] } }) {
 function Index({ list }: { list: any[] }) {
   return (
     <>
-      <PageHead title="프로젝트 템플릿" desc="공식 이미지로 만든 실습 프로젝트 15종. 작업 폴더(~/dac-workspace)에 복사해 바로 실행하고 마음껏 고치세요. 원본은 바뀌지 않습니다." learn={['compose-model']} />
+      <PageHead page="templates" learn={['compose-model']} />
       <div className="grid g3">{[...list].sort((a, b) => (a.order ?? 99) - (b.order ?? 99)).map((t) => (
         <a key={t.dir} href={'#/templates/' + t.dir} className="card learn-card">
           <div className="row" style={{ flexWrap: 'nowrap' }}><Boxes size={18} style={{ color: 'var(--dac-primary)', flex: 'none' }} /><b style={{ flex: 1 }}>{t.title}</b><Badge kind={LEVEL[t.level]?.[1]}>{LEVEL[t.level]?.[0]}</Badge></div>
@@ -68,8 +68,8 @@ function Flow({ nodes }: { nodes: string[] }) {
     <svg viewBox={`0 0 ${W} 110`} style={{ width: '100%' }} role="img" aria-label={nodes.join(' → ')}>
       <defs><marker id="tf" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#2496ED" /></marker></defs>
       {nodes.map((n, i) => { const x = 20 + i * ((W - 40) / nodes.length); return <g key={i}>
-        <rect x={x} y={30} width={w} height={50} rx={10} fill={i === 0 ? '#E0F2FE' : i === nodes.length - 1 ? '#F3E8FF' : '#DCFCE7'} stroke="#94A3B8" />
-        <text x={x + w / 2} y={60} textAnchor="middle" style={{ fontSize: 13, fontWeight: 650, fill: '#0F1B2D' }}>{n}</text>
+        <rect x={x} y={30} width={w} height={50} rx={10} fill={i === 0 ? 'var(--dg-blue-bg)' : i === nodes.length - 1 ? '#F3E8FF' : 'var(--dg-green-bg)'} stroke="var(--dg-line)" />
+        <text x={x + w / 2} y={60} textAnchor="middle" style={{ fontSize: 13, fontWeight: 650, fill: 'var(--text)' }}>{n}</text>
         {i < nodes.length - 1 && <line x1={x + w + 4} y1={55} x2={x + (W - 40) / nodes.length - 6} y2={55} stroke="#2496ED" strokeWidth={2} markerEnd="url(#tf)" className="flow-dash" />}
       </g>; })}
     </svg>

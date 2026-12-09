@@ -6,6 +6,7 @@
 
 **실제 Docker Engine 실측 단계.** Docker 29.10.1이 설치되어 핵심 운영·외부 자원 발견·Compose 토폴로지·Studio 파일 충돌·웹 터미널 PTY를 실제 Engine에서 검증했습니다 (`npm run e2e:real` 49/49, 상세: `docs/TEST_REPORT.md` §4).
 제품 원칙(실제 상태 = CLI = GUI = 시각화)은 `CLAUDE.md` 맨 위에 있습니다.
+UI/UX 고도화(기능 추가 없음) 완료: 변경 전후 캡처, 개선 노트, 검증 결과는 `docs/ui/README.md`에 있습니다 (전 화면 감사 248 화면 문제 0, e2e:real 49/49).
 
 | 단계 | 구현 | 화면 검증 (가짜 Engine) | 실제 Docker 실측 |
 |---|---|---|---|
@@ -36,7 +37,8 @@
 
 - 실제 환경 미검증 항목: `docs/TEST_REPORT.md` §4.4.
 - 통신 근거는 환경 변수·명령·bind mount 파일만 읽음 (이미지 안의 설정 파일은 읽지 않음 → TCP 확인으로 직접 검증).
-- 영어(en) 모드는 공통 UI(메뉴·버튼·배지)만 번역, 각 페이지 본문·학습 콘텐츠는 한국어.
+- 영어(en) 모드: 메뉴, 상단 상태, 화면 제목·설명, 공용 컴포넌트, 확인 창, 대시보드, 주요 목록은 번역됨. 설치·Engine·Compose·Dockerfile·터미널 본문과 학습 콘텐츠는 한국어.
+- CSP 헤더 없음 (약화하지 않음, 추가는 별도 보안 작업). `docs/ui/README.md` '발견한 문제와 미해결 사항'.
 - Compose Watch는 설명과 명령 안내만 (DAC가 watch 프로세스를 띄우지 않음).
 - Docker Scout, SSH 원격 Context, Rootless 설치는 소개만.
 - 방화벽 규칙 변경 기능 없음 (요구사항상 읽기 전용).

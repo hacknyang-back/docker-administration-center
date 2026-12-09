@@ -54,3 +54,6 @@ export const jobDrawer = store<string | null>(null);
 export const learnPanel = store<string[] | null>(null);
 export const paletteOpen = store(false);
 export const sidebarCollapsed = store(localStorage.getItem('dac.collapsed') === '1');
+/** Mobile (≤760px) drawer; closes on every navigation. */
+export const navOpen = store(false);
+window.addEventListener('hashchange', () => navOpen.set(false));

@@ -12,7 +12,7 @@ export default function SettingsPage() {
   const [port, setPort] = useState<string>('');
   return (
     <div className="page">
-      <PageHead title="설정" desc="화면, 연결, 권한 처리 방식." />
+      <PageHead page="settings" />
       <div className="grid g2">
         <Card title="화면">
           <div className="form-grid">

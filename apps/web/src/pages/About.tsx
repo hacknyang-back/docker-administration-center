@@ -1,8 +1,10 @@
 import { useApi } from '../lib/api';
+import { tr, useT } from '../lib/i18n';
 import { useStatus } from '../lib/state';
 import { Card, KV, Logo } from '../components/ui';
 
 export default function About() {
+  useT();
   const { data: meta } = useApi<any>('/meta');
   const s = useStatus();
   return (
@@ -10,7 +12,7 @@ export default function About() {
       <div className="card about-hero">
         <Logo className="about-logo" />
         <div><h1 style={{ margin: 0 }}>DAC <span className="muted" style={{ fontWeight: 500 }}>Docker Administration Center</span></h1>
-          <p className="lead">설치부터 배포까지, 보고 만지며 배우는 Docker 관리·교육 센터</p>
+          <p className="lead">{tr('실제 Docker Engine을 설치·관리·운영하고, 그 구조와 변화를 그대로 보여 주는 관리 센터', 'Install, manage and operate a real Docker Engine, and see its structure and changes as they happen')}</p>
           <p className="small muted">v{meta?.version} · HackNyang</p></div>
         <img src="/hacknyang-brand.jpg" alt="HackNyang" className="about-brand" />
       </div>

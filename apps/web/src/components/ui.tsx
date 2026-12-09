@@ -1,6 +1,6 @@
-import { useState, type ReactNode, useEffect } from 'react';
-import { Copy, Check, Info, AlertTriangle, XCircle, CheckCircle2, X, Download, Server, BookOpen, ShieldAlert, Power } from 'lucide-react';
-import { useT, t } from '../lib/i18n';
+import { useState, type ReactNode, useEffect, useMemo } from 'react';
+import { Copy, Check, Info, AlertTriangle, XCircle, CheckCircle2, X, Download, Server, BookOpen, ShieldAlert, Power, Search, ChevronLeft, ChevronRight, RotateCw } from 'lucide-react';
+import { useT, t, tr, type I18nKey } from '../lib/i18n';
 import { go, useStatus, refreshStatus, learnPanel, type Status } from '../lib/state';
 import { post } from '../lib/api';
 
@@ -49,11 +49,14 @@ export function Card({ title, extra, children, className, icon, pad = true }: { 
   );
 }
 
-export function PageHead({ title, desc, actions, learn }: { title: ReactNode; desc?: ReactNode; actions?: ReactNode; learn?: string[] }) {
+/** `page` = menu id: title/description come from i18n (pt.<id>/pd.<id>) unless given explicitly. */
+export function PageHead({ page, title, desc, actions, learn }: { page?: string; title?: ReactNode; desc?: ReactNode; actions?: ReactNode; learn?: string[] }) {
   useT();
+  const h = title ?? (page ? t(('pt.' + page) as I18nKey) : null);
+  const d = desc ?? (page && !title ? t(('pd.' + page) as I18nKey) : null);
   return (
     <div className="page-head">
-      <div className="title"><h1>{title}</h1>{desc && <p>{desc}</p>}</div>
+      <div className="title"><h1>{h}</h1>{d && <p>{d}</p>}</div>
       <div className="actions">{actions}{learn && <button className="btn ghost" onClick={() => learnPanel.set(learn)}><BookOpen />{t('c.learnHere')}</button>}</div>
     </div>
   );
@@ -89,7 +92,7 @@ export function Cmd({ cmd, api, prompt = true, wrap = true }: { cmd: string; api
   return (
     <div className="cmd">
       {api && <div><span className="lbl">[Engine API]</span>{api}</div>}
-      {api && <div className="lbl" style={{ marginTop: 4 }}>[대응 CLI]</div>}
+      {api && <div className="lbl" style={{ marginTop: 4 }}>{tr('[대응 CLI]', '[Equivalent CLI]')}</div>}
       {(() => { let inDoc = false; return text.split('\n').map((l, i) => { const showP = prompt && !inDoc && !l.startsWith('  ') && !l.startsWith('#'); if (/<<\s*'?EOF/.test(l)) inDoc = true; else if (l.trim() === 'EOF') inDoc = false; return <div key={i}>{showP ? <span className="p">$ </span> : null}{l}</div>; }); })()}
       <CopyBtn text={cmd} />
     </div>
@@ -122,8 +125,56 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: [T, Re
   return <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={k === value} className={k === value ? 'on' : ''} onClick={() => onChange(k)}>{l}</button>)}</div>;
 }
 
-export function Kpi({ label, value, sub, onClick }: { label: ReactNode; value: ReactNode; sub?: ReactNode; onClick?: () => void }) {
-  return <div className="card kpi" onClick={onClick} style={onClick ? { cursor: 'pointer' } : undefined}><span className="l">{label}</span><span className="v">{value}</span>{sub && <span className="s">{sub}</span>}</div>;
+/** KPI tile. `tone` colours the top rule only; the label/sub text always states the meaning. Clickable tiles are real buttons. */
+export function Kpi({ label, value, sub, onClick, tone, icon }: { label: ReactNode; value: ReactNode; sub?: ReactNode; onClick?: () => void; tone?: 'ok' | 'warn' | 'err' | 'info'; icon?: ReactNode }) {
+  const body = <><span className="l">{icon}{label}</span><span className="v">{value}</span>{sub && <span className="s">{sub}</span>}</>;
+  const cls = 'card kpi' + (tone ? ' ' + tone : '');
+  return onClick ? <button type="button" className={cls} onClick={onClick}>{body}</button> : <div className={cls}>{body}</div>;
+}
+export function Section({ title, extra }: { title: ReactNode; extra?: ReactNode }) {
+  return <div className="section-h"><h2>{title}</h2>{extra}</div>;
+}
+
+/** Placeholder while a lazy page chunk or first fetch loads (no fake data). */
+export function PageSkeleton() {
+  useT();
+  return (
+    <div className="page" aria-busy="true" aria-label={t('c.loading')}>
+      <div className="page-head"><div className="title"><span className="skel" style={{ width: 180, height: 26 }} /><span className="skel" style={{ width: 'min(520px, 90%)', height: 14 }} /></div></div>
+      <div className="kpis">{[0, 1, 2, 3].map((i) => <div key={i} className="card kpi"><span className="skel" style={{ width: '50%', height: 12 }} /><span className="skel" style={{ width: '35%', height: 26 }} /></div>)}</div>
+      <div className="card mt" style={{ padding: 16 }}>{[0, 1, 2, 3, 4].map((i) => <span key={i} className="skel" style={{ height: 14, width: `${90 - i * 9}%` }} />)}</div>
+    </div>
+  );
+}
+export function ErrorState({ error, onRetry }: { error: { message?: string; status?: number } | null; onRetry?: () => void }) {
+  useT();
+  return (
+    <div className="state err" role="alert"><XCircle /><h3>{t('c.error')}</h3>
+      {error?.message && <p className="mono">{error.status ? `HTTP ${error.status} · ` : ''}{error.message}</p>}
+      {onRetry && <button className="btn sm" onClick={onRetry}><RotateCw />{t('c.retry')}</button>}</div>
+  );
+}
+
+/** Table toolbar pieces: search box, filter chips with counts, pager. */
+export function SearchBox({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder?: string; label?: string }) {
+  return <div className="search"><Search aria-hidden="true" /><input className="input" type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label ?? placeholder ?? t('c.search')} /></div>;
+}
+export function FilterChips<K extends string>({ value, onChange, options, label }: { value: K; onChange: (k: K) => void; options: { k: K; label: ReactNode; n?: number; tone?: 'ok' | 'warn' | 'err' | 'info' }[]; label?: string }) {
+  return <div className="chips" role="group" aria-label={label}>{options.map((o) => <button key={o.k} type="button" className="chip" aria-pressed={value === o.k} onClick={() => onChange(o.k)}>{o.tone && <span className={'dot ' + o.tone} />}{o.label}{o.n !== undefined && <span className="pill">{o.n}</span>}</button>)}</div>;
+}
+/** Client-side paging of an already-fetched list; back to page 1 whenever the row count changes (filter, search, new item). */
+export function usePaged<T>(rows: T[], size = 25) {
+  const [page, setPage] = useState(0);
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  useEffect(() => setPage(0), [rows.length]);
+  const view = useMemo(() => rows.slice(page * size, page * size + size), [rows, page, size]);
+  const pager = rows.length > size ? (
+    <div className="pager"><span className="num">{t('pager.range', { a: page * size + 1, b: Math.min(rows.length, (page + 1) * size), n: rows.length })}</span><span className="spacer" />
+      <button className="btn sm icon" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label={t('pager.prev')}><ChevronLeft /></button>
+      <span className="num">{page + 1} / {pages}</span>
+      <button className="btn sm icon" disabled={page >= pages - 1} onClick={() => setPage(page + 1)} aria-label={t('pager.next')}><ChevronRight /></button></div>
+  ) : null;
+  return { view, pager, setPage };
 }
 export function Meter({ pct, label }: { pct: number; label?: string }) {
   const p = Math.max(0, Math.min(100, pct || 0));
@@ -142,11 +193,15 @@ export function Spark({ data, max, height = 60, color = 'var(--dac-primary)', la
   const last = data[data.length - 1];
   return (
     <div>
-      {label && <div className="row small"><span className="muted">{label}</span><span className="spacer" /><b className="mono">{last !== undefined ? fmt(last) : '—'}</b></div>}
-      <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" style={{ width: '100%', height }} role="img" aria-label={label}>
-        <line x1="0" y1={height - 1} x2={W} y2={height - 1} stroke="var(--border)" />
-        {data.length > 1 && <><polyline points={`0,${height} ${pts} ${W},${height}`} fill={color} opacity=".12" stroke="none" /><polyline points={pts} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" /></>}
-      </svg>
+      {label && <div className="row small"><span className="muted">{label}</span><span className="spacer" /><b className="num">{last !== undefined ? fmt(last) : '—'}</b></div>}
+      <div style={{ position: 'relative' }}>
+        <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" style={{ width: '100%', height, display: 'block' }} role="img" aria-label={label}>
+          <line x1="0" y1={height / 2} x2={W} y2={height / 2} stroke="var(--border)" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
+          <line x1="0" y1={height - 1} x2={W} y2={height - 1} stroke="var(--border)" vectorEffect="non-scaling-stroke" />
+          {data.length > 1 && <><polyline points={`0,${height} ${pts} ${W},${height}`} fill={color} opacity=".12" stroke="none" /><polyline points={pts} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" /></>}
+        </svg>
+        {data.length < 2 && <span className="small muted" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>{tr('수집 중…', 'Collecting…')}</span>}
+      </div>
     </div>
   );
 }
@@ -159,7 +214,7 @@ export function JsonView({ data, max = 600 }: { data: unknown; max?: number }) {
 export function NeedDocker({ children }: { children: ReactNode }) {
   const s = useStatus();
   useT();
-  if (!s) return <div className="empty">{t('c.loading')}</div>;
+  if (!s) return <div className="card" style={{ padding: 16 }} aria-busy="true">{[0, 1, 2].map((i) => <span key={i} className="skel" style={{ height: 14, width: `${80 - i * 15}%` }} />)}</div>;
   if (s.engine === 'ok') return <>{children}</>;
   return <DockerGate s={s} />;
 }
@@ -167,17 +222,17 @@ export function DockerGate({ s }: { s: Status }) {
   const [busy, setBusy] = useState(false);
   if (s.engine === 'no-permission') return (
     <Card><div className="empty"><Cat mood="sad" /><h3>{t('noPerm.title')}</h3>
-      <p style={{ maxWidth: 620 }}>{t('noPerm.body')} 로그아웃 후 다시 로그인하거나, DAC를 <code>sg docker</code>로 다시 시작하면 됩니다.</p>
+      <p style={{ maxWidth: 620 }}>{t('noPerm.body')} {tr('로그아웃 후 다시 로그인하거나, DAC를', 'Log out and back in, or restart DAC with')} <code>sg docker</code>{tr('로 다시 시작하면 됩니다.', '.')}</p>
       <div className="row">
-        {s.group.member && <button className="btn primary" disabled={busy} onClick={async () => { setBusy(true); await post('/system/relaunch').catch(() => {}); setTimeout(() => location.reload(), 3500); }}><Power />DAC 재시작 (sg docker)</button>}
-        <button className="btn" onClick={() => go('troubleshooting/socket-permission')}><ShieldAlert />원인 알아보기</button>
+        {s.group.member && <button className="btn primary" disabled={busy} onClick={async () => { setBusy(true); await post('/system/relaunch').catch(() => {}); setTimeout(() => location.reload(), 3500); }}><Power />{tr('DAC 재시작 (sg docker)', 'Restart DAC (sg docker)')}</button>}
+        <button className="btn" onClick={() => go('troubleshooting/socket-permission')}><ShieldAlert />{tr('원인 알아보기', 'Why this happens')}</button>
       </div>
       <Cmd cmd={'newgrp docker   # 현재 셸에만 적용\nsg docker -c ./run.sh'} />
     </div></Card>
   );
   if (s.engine === 'stopped') return (
     <Card><div className="empty"><Cat mood="sad" /><h3>{t('stopped.title')}</h3><p className="small mono">{s.detail}</p>
-      <div className="row"><button className="btn primary" onClick={() => go('install/manage')}><Server />서비스 관리</button><button className="btn" onClick={() => refreshStatus(true)}>{t('c.refresh')}</button></div>
+      <div className="row"><button className="btn primary" onClick={() => go('install/manage')}><Server />{tr('서비스 관리', 'Manage service')}</button><button className="btn" onClick={() => refreshStatus(true)}>{t('c.refresh')}</button></div>
       <Cmd cmd="sudo systemctl start docker" /></div></Card>
   );
   return (

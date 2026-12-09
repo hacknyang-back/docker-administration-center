@@ -13,7 +13,7 @@ export default function Architecture({ route }: { route: { parts: string[] } }) 
   const tab = (route.parts[1] as 'concept' | 'real' | 'flow') || 'concept';
   return (
     <div className="page">
-      <PageHead title="Docker 아키텍처" desc="개념도로 구조를 익히고, 실제 구성 탭에서 지금 이 VM의 값을, 흐름 탭에서 명령 하나가 지나가는 길을 확인하세요." learn={['docker-architecture', 'docker-daemon', 'engine-api', 'namespaces']} />
+      <PageHead page="architecture" learn={['docker-architecture', 'docker-daemon', 'engine-api', 'namespaces']} />
       <Tabs tabs={[['concept', '개념'], ['real', '실제 구성'], ['flow', '명령 흐름']]} value={tab} onChange={(t) => go('architecture/' + t)} />
       {tab === 'concept' && <div className="col" style={{ gap: 16 }}><ScenePlayer scene={SCENES['scene-architecture']} /><div className="grid g2"><ScenePlayer scene={SCENES['scene-vm-container']} /><ScenePlayer scene={SCENES['scene-namespaces']} /></div></div>}
       {tab === 'real' && <Real />}
@@ -31,8 +31,8 @@ function Real() {
   if (!s) return null;
   if (!ok) return <DockerGate s={s} />;
   const boxes: [string, string, string][] = [
-    ['docker CLI', `API ${s?.apiVersion}`, '#E0F2FE'], ['Engine API', s?.socketPath ?? '/var/run/docker.sock', '#F1F5F9'], ['dockerd', `Engine ${v?.Version}`, '#DCFCE7'],
-    ['containerd', comp('containerd'), '#FEF3C7'], ['runc', comp('runc'), '#F3E8FF'], ['컨테이너', `${info?.ContainersRunning ?? 0} running / ${info?.Containers ?? 0}`, '#DCFCE7'],
+    ['docker CLI', `API ${s?.apiVersion}`, 'var(--dg-blue-bg)'], ['Engine API', s?.socketPath ?? '/var/run/docker.sock', '#F1F5F9'], ['dockerd', `Engine ${v?.Version}`, 'var(--dg-green-bg)'],
+    ['containerd', comp('containerd'), 'var(--dg-amber-bg)'], ['runc', comp('runc'), '#F3E8FF'], ['컨테이너', `${info?.ContainersRunning ?? 0} running / ${info?.Containers ?? 0}`, 'var(--dg-green-bg)'],
   ];
   return (
     <div className="col" style={{ gap: 16 }}>
@@ -44,9 +44,9 @@ function Real() {
     <div className="grid g-side">
       <Card title="지금 이 VM의 Docker 구성" extra={<RealBadge />}>
         <svg viewBox="0 0 720 170" style={{ width: '100%' }} role="img" aria-label="실제 구성도">
-          {boxes.map(([t, sub, fill], i) => <g key={t}><rect x={8 + i * 118} y={50} width={104} height={70} rx={10} fill={fill} stroke="#94A3B8" />
-            <text x={60 + i * 118} y={80} textAnchor="middle" style={{ fontSize: 13.5, fontWeight: 700, fill: '#0F1B2D' }}>{t}</text>
-            <text x={60 + i * 118} y={100} textAnchor="middle" style={{ fontSize: 10, fill: '#334155', fontFamily: 'var(--mono)' }}>{sub.length > 17 ? '…' + sub.slice(-16) : sub}</text>
+          {boxes.map(([t, sub, fill], i) => <g key={t}><rect x={8 + i * 118} y={50} width={104} height={70} rx={10} fill={fill} stroke="var(--dg-line)" />
+            <text x={60 + i * 118} y={80} textAnchor="middle" style={{ fontSize: 13.5, fontWeight: 700, fill: 'var(--text)' }}>{t}</text>
+            <text x={60 + i * 118} y={100} textAnchor="middle" style={{ fontSize: 10, fill: 'var(--text-2)', fontFamily: 'var(--mono)' }}>{sub.length > 17 ? '…' + sub.slice(-16) : sub}</text>
             {i < boxes.length - 1 && <path d={`M${112 + i * 118} 85 l6 0`} stroke="#2496ED" strokeWidth={2} markerEnd="url(#ah)" />}</g>)}
           <defs><marker id="ah" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#2496ED" /></marker></defs>
           <text x={360} y={30} textAnchor="middle" style={{ fontSize: 12, fill: 'var(--muted)' }}>HTTP over Unix socket → gRPC → OCI runtime</text>
