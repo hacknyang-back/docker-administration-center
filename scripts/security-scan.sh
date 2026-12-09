@@ -5,7 +5,7 @@
 #   SEC_TOOLS=<dir with gitleaks, trivy, shellcheck>  SEC_VENV=<venv with semgrep, bandit>  scripts/security-scan.sh [--no-docker]
 # --no-docker skips ClamAV and the root-helper check (both run in throwaway containers). DAST/behaviour: see the report, section 4.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 OUT=".security/raw/$(date +%F)"; mkdir -p "$OUT"; RUNS="$OUT/runs.jsonl"
 T="${SEC_TOOLS:-}"; V="${SEC_VENV:-}"
 bin() { if [ -n "$T" ] && [ -x "$T/$1" ]; then echo "$T/$1"; elif [ -n "$V" ] && [ -x "$V/bin/$1" ]; then echo "$V/bin/$1"; else command -v "$1"; fi; }
@@ -38,5 +38,5 @@ if [ "${1:-}" != --no-docker ]; then
     'freshclam --stdout --quiet; clamscan --version; clamscan -r -i --stdout --exclude-dir="^/scan/.security" /scan'
   run helper-root-check "echo tests/e2e/helper-root-check.sh" helper-root.jsonl bash tests/e2e/helper-root-check.sh
 fi
-sha256sum $(git ls-files) 2>/dev/null > "$OUT/tracked-files.sha256"
+git ls-files -z | xargs -0 sha256sum > "$OUT/tracked-files.sha256" 2>/dev/null
 echo "→ $RUNS"

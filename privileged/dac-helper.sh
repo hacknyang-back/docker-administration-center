@@ -87,11 +87,18 @@ EOF
     # ARG = the candidate daemon.json DAC wrote: exactly /tmp/dac-daemon-<pid>-<ms>.json (a glob would also let '../' through),
     # a regular file and not a link — with a NOPASSWD sudoers rule any process of the user can call this
     [[ "$ARG" =~ ^/tmp/dac-daemon-[0-9]+-[0-9]+\.json$ ]] && [ -f "$ARG" ] && [ ! -L "$ARG" ] || { echo "허용되지 않은 경로" >&2; exit 3; }
-    say "dockerd --validate --config-file $ARG"; dockerd --validate --config-file "$ARG"
+    # Open it once and work on a root-owned copy: between the check above and the use below the user could swap the path
+    # for a link or new content. The descriptor must be the very file the check saw (same device:inode, a regular file).
+    # (fs.protected_symlinks also stops the link on stock Ubuntu; this does not rely on it.)
+    # It must also belong to the user who ran sudo: a root-owned file there (a hard link to a root-only file) is refused.
+    exec 3< "$ARG" && [ -f /proc/self/fd/3 ] && [ "$(stat -L -c %d:%i /proc/self/fd/3)" = "$(stat -c %d:%i -- "$ARG")" ] \
+      && [ "$(stat -L -c %u /proc/self/fd/3)" = "${SUDO_UID:-none}" ] || { echo "허용되지 않은 경로" >&2; exit 3; }
+    CAND=$(mktemp); trap 'rm -f "$CAND"' EXIT; cat <&3 > "$CAND"; exec 3<&-
+    say "dockerd --validate --config-file $CAND  (copy of $ARG)"; dockerd --validate --config-file "$CAND"
     mkdir -p /etc/docker
     BK=""
     if [ -f /etc/docker/daemon.json ]; then BK="/etc/docker/daemon.json.dac-bak.$(date +%s)"; say "cp /etc/docker/daemon.json $BK"; cp /etc/docker/daemon.json "$BK"; fi
-    say "install -m 0644 $ARG /etc/docker/daemon.json"; install -m 0644 "$ARG" /etc/docker/daemon.json
+    say "install -m 0644 $CAND /etc/docker/daemon.json"; install -m 0644 "$CAND" /etc/docker/daemon.json
     say "systemctl restart docker"
     if ! systemctl restart docker || ! systemctl is-active --quiet docker; then
       echo "재시작 실패 — 백업으로 복구합니다" >&2
