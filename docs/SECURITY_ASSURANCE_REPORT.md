@@ -1,14 +1,14 @@
-# Security Assurance Report — DAC Dock (내부용)
+# Security Assurance Report — DAC Dock (상세 기술 보고서)
 
 > 공개용 요약은 `docs/SECURITY_AND_TRUST.md`와 DAC 화면 **기타 → 보안 검증**(`#/trust`)입니다. 둘 다 `content/security/assurance.json` 하나에서 나옵니다.
-> 이 문서는 검사 방법과 판단 근거를 적은 내부 기록입니다. 인증정보·토큰·원본 로그는 넣지 않았습니다. 원본은 저장소 밖으로 내보내지 않는 `.security/raw/<날짜>/`(git 무시)에 있습니다.
+> 이 문서는 검사 방법과 판단 근거를 적은 상세 기록입니다. v0.2.0 공개 전에 공개 적합성을 다시 검토했습니다(§8.2): 인증정보·토큰·원본 로그·사용자 홈 경로는 없고, 아직 남은 위험의 악용 절차도 적지 않았습니다. 원본 증거는 저장소 밖으로 내보내지 않는 `.security/raw/<날짜>/`(git 무시)에 있습니다.
 > 요청서가 언급한 첨부 "GUIDE 02 — Security Assurance"는 받지 못했습니다. 요청서 본문의 10개 분야·상태 정의·분류 기준을 따랐습니다.
 
 ## 1. 대상과 범위
 
 | 항목 | 값 |
 |---|---|
-| 제품 | DAC Dock (Docker Administration Center) 0.1.0 |
+| 제품 | DAC Dock (Docker Administration Center) 0.1.0 → 릴리스 0.2.0 (차이는 version 값뿐, §8.2) |
 | 검증 대상 커밋 | `b7f5d88` (`content/security/assurance.json`의 `verifiedCommit`). 067ac33 위의 보안 수정 751770b + helper 보완 b7f5d88. 서버·웹 코드는 두 커밋이 같음 |
 | 검사일 | 2026-12-10 (KST) |
 | 환경 | Ubuntu 22.04.5 LTS VM, Linux 6.8, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1, Node.js 26.14.0, npm 11.21.3 |
@@ -247,6 +247,29 @@ sudo systemctl start docker                 # → 자동 복구
 sudo ./privileged/setup-helper.sh && sudo -n /usr/local/lib/dac/dac-helper.sh check
 sudo ./privileged/setup-helper.sh --remove
 ```
+
+### 8.2 v0.2.0 공개 전 재검토 (2026-12-10, STEP 06)
+
+전체 검사를 반복하지 않고, 릴리스 변경과 공개에 직접 관련된 범위만 확인했습니다.
+
+**검증 대상과 릴리스의 차이**: `git diff b7f5d88 -- apps packages privileged templates content scripts run.sh install.sh package.json package-lock.json tsconfig.json ':!content/security'`의 바뀐 줄은 `package.json`(1줄)과 `package-lock.json`(2줄)의 `"version": "0.1.0"` → `"0.2.0"`뿐입니다. SHA-256 목록은 v0.2.0 파일로 다시 만들었고(222개, 바뀐 줄 2개), 검증 대상 커밋 표시는 `b7f5d88`로 유지했습니다.
+
+**남은 위험의 실제 영향 (소스코드로 다시 확인)**. 아래 세 가지는 인증 우회나 의도된 권한 경계 우회가 아니라고 판단했습니다. 그래도 최종 수용 여부는 운영자가 판단할 위험으로 표시했습니다.
+
+| 위험 | 악용 조건 | 영향 범위 | 완화와 수용 근거 |
+|---|---|---|---|
+| 파일 저장의 검사-쓰기 경쟁 조건 (`projectPath()` → `readFileSync`/`writeFileSync`) | 웹 토큰을 가진 사용자가 파일을 열거나 저장하는 순간, 프로젝트 폴더에 쓸 수 있는 다른 프로세스(같은 사용자의 프로세스나 그 폴더를 쓰기 가능하게 마운트한 컨테이너)가 경로 검사와 쓰기 사이의 짧은 틈에 그 경로를 폴더 밖으로 바꿔야 함 | DAC 실행 사용자(root 아님)가 원래 쓸 수 있는 폴더 밖 파일 하나에, 사용자가 저장하던 내용이 쓰임. 읽기는 토큰 보유자 화면에만 표시 | 토큰 없이 실행할 수 없음. 그 폴더에 쓸 수 있는 쪽은 이미 compose.yaml·Dockerfile을 바꿀 수 있어 새 능력을 얻지 않음. 정적인 심볼릭 링크는 실제 경로 검사로 막힘(DEF-01). 신뢰하지 않는 컨테이너에 프로젝트 폴더를 쓰기 가능하게 마운트하지 말 것 |
+| 빌드 API의 프로젝트 밖 컨텍스트 (`build.run`의 `context`·`file`) | 웹 토큰 필요. 웹 화면은 작업 폴더·태그·타깃·캐시 옵션만 보내고 컨텍스트·Dockerfile 경로는 보내지 않음 | 토큰 보유자가 넓은 경로를 컨텍스트로 지정하면 사용자 권한으로 읽을 수 있는 파일이 이미지 레이어에 들어갈 수 있음 | 토큰 = Docker 권한(= root)이라 경계를 넘지 않음. 남는 위험은 실수로 비밀을 이미지에 넣는 것(미리보기 경고는 DEFERRED) |
+| NOPASSWD helper | 사용자가 `setup-helper.sh`를 sudo로 직접 실행해 설치했을 때만 해당 | 그 사용자의 어떤 프로세스든 비밀번호 없이 고정 작업(설치·제거, `/var/lib/docker` 삭제, daemon.json 적용, docker 그룹 추가 등)을 root로 실행 → 사실상 root | 선택 기능. 이미 docker 그룹이면 추가로 잃는 권한은 없으나 비밀번호 확인이 사라짐. 인자 검사 강화(SEC-01·02·15). 여러 사람이 쓰는 호스트에는 설치하지 말 것 |
+
+이전 기능 감사에서 고친 심볼릭 링크(DEF-01)와 볼륨 마운트(볼륨 이름만 허용, 호스트 경로 거부) 문제는 STEP 05에서 실제 Engine으로 다시 확인한 결과(D06·D08 PASS)를 그대로 씁니다. 로그인 링크의 토큰·1년 쿠키, `DAC_HOST`, CSP 인라인 스타일, java-tomcat root 실행은 §8 표의 판단에서 바뀐 것이 없습니다.
+
+**공개 대상 민감정보 점검**:
+- Gitleaks 8.30.1로 전체 이력 18커밋과 추적 파일 전체를 검사했고, 유출은 0건입니다.
+- 실행 중인 DAC 토큰 문자열은 이력 전체에서 0건입니다.
+- 텍스트에서 홈 경로·호스트명·이메일·인증값 형태를 찾았습니다. 3건이 나왔고 모두 테스트용 가짜 값, 예시 경로 `/home/me`, 시험 서브넷이었습니다.
+- 공개 예정 스크린샷 134장은 전체 경로를 표시하는 화면(Dockerfile Studio·Build의 프로젝트 폴더 카드, 설정)이 들어 있지 않음을 코드와 대표 캡처로 확인했습니다. 다른 화면은 `~`나 격리 인스턴스의 `/tmp` 경로만 보여 줍니다.
+- `.security/raw/`, `dist/`, `node_modules/`, 토큰·DB는 추적하지 않습니다.
 
 ## 9. 내부 증거 위치 (git 무시, 저장소 밖으로 내보내지 않음)
 

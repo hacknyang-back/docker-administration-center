@@ -1,12 +1,12 @@
 {
   "product": "DAC Dock (Docker Administration Center)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "verifiedCommit": "b7f5d88",
   "verifiedAt": "2026-12-10T04:54:00+09:00",
-  "sourceDigest": "sha256:b5d91d92d175804712a27f7c094201559ff43b6dc7654d2ea1782094ffe724d9",
+  "sourceDigest": "sha256:233e822bbb6b4bb76f238afec5a3704774eb64f5acff19155ea804312fdb4317",
   "sourceFiles": 222,
   "environment": "Ubuntu 22.04.5 LTS VM (Linux 6.8) · Docker Engine 29.10.1 (API 1.57) · Compose 5.8.1 · Node.js 26.14.0 · 격리된 데이터 폴더·워크스페이스·DOCKER_CONFIG를 쓰는 별도 DAC 인스턴스와 가짜 Engine",
-  "scope": "검증 대상은 이 저장소의 서버(Fastify)·웹(React)·root helper·설치 스크립트·템플릿입니다. Docker Engine 자체, 운영체제, 사용자가 직접 띄운 컨테이너 이미지는 검증 대상이 아닙니다. 실제 sudo 권한이 필요한 경로는 컨테이너 안의 실제 root와 가짜 sudo로 대신 검증했고, 실제 sudo 실행은 BLOCKED로 남겼습니다.",
+  "scope": "검증 대상은 이 저장소의 서버(Fastify)·웹(React)·root helper·설치 스크립트·템플릿입니다. Docker Engine 자체, 운영체제, 사용자가 직접 띄운 컨테이너 이미지는 검증 대상이 아닙니다. 실제 sudo 권한이 필요한 경로는 컨테이너 안의 실제 root와 가짜 sudo로 대신 검증했고, 실제 sudo 실행은 BLOCKED로 남겼습니다. 릴리스 v0.2.0은 이 검증 커밋(b7f5d88)과 비교해 실행 코드 범위에서 package.json·package-lock.json의 version 값만 다릅니다(git diff로 확인). 소스 SHA-256 목록은 v0.2.0 파일로 다시 만들었습니다. v0.2.0에서 다시 실행한 것은 단위 테스트·타입 검사·빌드·이 화면·인증·보안 헤더·실행 중 무결성 대조이고, 나머지 검사 결과는 b7f5d88 기준입니다.",
   "openCritical": 0,
   "verdict": {
     "title": "조건부: 로컬(127.0.0.1) 단일 사용자 도구로 사용 가능. 정식 배포 판정은 아님",
@@ -288,7 +288,7 @@
       "title": "파일 쓰기 경쟁 조건(TOCTOU)",
       "status": "ACCEPTED RISK",
       "how": "경로 검사와 쓰기 사이에 짧은 틈이 있습니다.",
-      "result": "이 틈을 이용하려면 프로젝트 폴더에 이미 쓸 수 있어야 하므로 받아들였습니다."
+      "result": "이 틈을 이용하려면 프로젝트 폴더에 이미 쓸 수 있어야 하고, 영향은 DAC 실행 사용자 권한 안의 파일로 한정됩니다(인증 우회·권한 상승 아님). 사용자 판단이 필요한 위험으로 남깁니다."
     },
     {
       "id": "D08",
@@ -316,7 +316,7 @@
       "title": "빌드 컨텍스트·비밀 보호",
       "status": "ACCEPTED RISK",
       "how": "빌드 API의 컨텍스트 경로, 컨텍스트 미리보기.",
-      "result": "UI는 프로젝트 안만 보내지만 API는 토큰 보유자에게 다른 경로도 허용합니다(토큰 = Docker 권한). 미리보기에서 민감 파일 경고는 아직 없습니다(DEFERRED)."
+      "result": "UI는 작업 폴더만 보내지만 API는 토큰 보유자에게 다른 컨텍스트 경로도 허용합니다(토큰 = Docker 권한, 경계 우회 아님). 미리보기의 민감 파일 경고는 아직 없습니다(DEFERRED). 사용자 판단이 필요한 위험으로 남깁니다."
     },
     {
       "id": "D12",
@@ -593,7 +593,7 @@
     {
       "title": "NOPASSWD helper는 root와 같은 권한",
       "status": "ACCEPTED RISK",
-      "why": "docker 그룹과 같은 수준. 고정 작업·인자 검사를 강화(SEC-01·02)"
+      "why": "선택 설치입니다(setup-helper.sh를 sudo로 직접 실행해야 켜짐). 켜면 그 사용자로 실행되는 어떤 프로세스든 비밀번호 없이 helper의 고정 작업(Docker 설치·제거, Docker 데이터 삭제, daemon.json 적용, docker 그룹 추가 등)을 root로 실행할 수 있어 결국 root가 될 수 있습니다. 이미 docker 그룹에 속한 사용자라면 더 잃는 권한은 없지만, 비밀번호 확인이라는 장벽은 사라집니다. 고정 작업·인자 검사를 강화했습니다(SEC-01·02·15). 사용자 판단 필요: 여러 사람이 쓰거나 신뢰하지 않는 프로그램을 실행하는 호스트에서는 설치하지 마세요."
     },
     {
       "title": "비밀번호 방식에서 사용자 소유 helper 파일을 root로 실행",
@@ -613,12 +613,12 @@
     {
       "title": "파일 저장의 검사-쓰기 경쟁 조건",
       "status": "ACCEPTED RISK",
-      "why": "악용하려면 프로젝트 폴더에 이미 쓸 수 있어야 함"
+      "why": "악용 조건: 웹 토큰을 가진 사용자가 파일을 열거나 저장하는 바로 그 순간, 프로젝트 폴더에 쓸 수 있는 다른 프로세스(같은 사용자의 프로세스나 그 폴더를 쓰기 가능하게 마운트한 컨테이너)가 경로 검사와 실제 쓰기 사이의 짧은 틈에 그 경로를 폴더 밖으로 바꿔야 합니다. 영향: DAC 실행 사용자가 원래 쓸 수 있는 폴더 밖 파일 하나에 사용자가 저장하던 내용이 쓰이거나, 읽을 수 있는 파일 내용이 토큰 보유자의 화면에만 표시됩니다. 인증 우회나 root 권한 상승은 아닙니다. 그 폴더에 쓸 수 있는 쪽은 이미 compose.yaml·Dockerfile을 바꿀 수 있습니다. 완화: 신뢰하지 않는 컨테이너에 프로젝트 폴더를 쓰기 가능하게 마운트하지 않습니다. 사용자 판단 필요."
     },
     {
       "title": "빌드 API가 프로젝트 밖 컨텍스트를 허용",
       "status": "ACCEPTED RISK",
-      "why": "UI는 보내지 않음. 토큰 보유자는 이미 Docker 권한을 가짐"
+      "why": "악용 조건: 웹 토큰이 필요합니다(웹 화면은 작업 폴더만 보내고 컨텍스트·Dockerfile 경로는 보내지 않음). 영향: 토큰 보유자가 API로 홈 폴더처럼 넓은 경로를 컨텍스트로 지정하면 그 안의 파일이 이미지 레이어에 들어가 이미지를 공유할 때 함께 퍼질 수 있습니다. 토큰은 이미 Docker 권한(= root)이라 권한 경계를 넘지는 않습니다. 남는 위험은 실수로 비밀 파일을 포함하는 것입니다. 사용자 판단 필요."
     },
     {
       "title": "빌드 컨텍스트 미리보기의 민감 파일 경고",
@@ -646,9 +646,9 @@
       "why": "실제 자원을 바꾸므로 능동 스캔에서 제외. 인증·입력 검증은 다른 검사로 확인"
     },
     {
-      "title": "서명된 릴리스·태그",
+      "title": "릴리스·태그 서명 없음",
       "status": "DEFERRED",
-      "why": "공개·배포 단계(STEP 06)에서 진행"
+      "why": "이 저장소에는 신뢰할 수 있는 서명 체계(GPG·SSH 서명 키, Sigstore)가 없어 v0.2.0 태그와 릴리스 파일에 서명하지 않았습니다. 릴리스 파일의 SHA-256은 내려받은 파일이 깨지거나 바뀌지 않았는지만 확인하며, 누가 배포했는지는 증명하지 않습니다."
     },
     {
       "title": "Chromium 이외 브라우저, Ubuntu 22.04 이외 OS",
@@ -672,7 +672,8 @@
     "bash tests/e2e/helper-root-check.sh",
     "node tests/e2e/security-check.ts --base http://127.0.0.1:<port> --data <DATA_DIR> --ws <WORKSPACE> --out security-check.json",
     "SEC_TOOLS=<dir> SEC_VENV=<venv> scripts/security-scan.sh",
-    "sha256sum -c --quiet content/security/SHA256SUMS"
+    "sha256sum -c --quiet content/security/SHA256SUMS",
+    "git diff b7f5d88 v0.2.0 -- apps packages privileged templates content scripts run.sh install.sh package.json package-lock.json tsconfig.json \":!content/security\""
   ],
   "documents": [
     "docs/SECURITY_AND_TRUST.md",

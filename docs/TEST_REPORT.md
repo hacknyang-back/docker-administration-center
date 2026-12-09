@@ -1,6 +1,6 @@
 # 테스트 보고 (TEST_REPORT)
 
-실행일: 2026-12-05 (가짜 Engine) · **2026-12-09 (실제 Engine)** · **2026-12-10 (기능 실증 감사, 실제 Engine)** · **2026-12-10 (보안 검증, §9)** · Ubuntu 22.04.5 (VMware), Node 26, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1
+실행일: 2026-12-05 (가짜 Engine) · **2026-12-09 (실제 Engine)** · **2026-12-10 (기능 실증 감사, 실제 Engine)** · **2026-12-10 (보안 검증, §9)** · **2026-12-10 (v0.2.0 릴리스 회귀, §10)** · Ubuntu 22.04.5 (VMware), Node 26, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1
 
 > 2·3절은 **가짜 Engine** 결과, **4절과 8절이 실제 Docker Engine 실측**입니다. 4절에서 "미검증"으로 적은 항목은 아직 실제 환경에서 확인하지 않은 것입니다. 8절(2026-12-10 기능 감사)이 확인한 항목은 4.4·4.5보다 우선합니다.
 
@@ -173,3 +173,22 @@ npm run e2e:mock -- --widths 1024,1280,1440,1920 --langs ko,en --out /tmp/dac-au
 | TShark·strace | 루프백만, 인증 없는 200 없음, 외부 연결은 사용자가 누른 Hub·설치 스크립트만, sudo 0회 | 실측 |
 | **미검증** | root helper 실제 sudo 실행, 실제 dockerd 중지(DEF-13), 템플릿 이미지 취약점, 작업·sudo·WebSocket 경로 퍼징 | BLOCKED · NOT TESTED |
 
+## 10. v0.2.0 릴리스 회귀 (2026-12-10, STEP 06)
+
+전 화면 감사·기능 감사(248개)·전문 보안 검사는 반복하지 않았습니다. 릴리스에서 바뀐 범위(version 값, 문서, 보안 기록)에 영향을 받는 것만 확인했습니다. 별도 표시가 없으면 사용자 DAC(127.0.0.1:8002, 실제 Engine 29.10.1)에서 읽기 전용으로 확인했습니다.
+
+| 검사 | 방법 | 결과 | 구분 |
+|---|---|---|---|
+| 검증 커밋과의 차이 | `git diff b7f5d88 -- <실행 코드 범위> ':!content/security'` | `package.json` 1줄, `package-lock.json` 2줄의 version 값만 다름 | 정적 |
+| 단위 테스트 · 타입 · 빌드 · 레퍼런스 ID | `npm test`, `npm run typecheck`, `npm run build`, `npm run check-references -- --offline` | 35/35 · 오류 0 · 통과 · 통과 | 정적 |
+| 실행 버전 | `/api/meta`, 사이드바 표시 | 0.2.0 (서버는 package.json을 요청마다 읽어 재시작 없이 반영) | 실측 |
+| 실행 중 무결성 | `/api/security/assurance`의 `current` | 파일 222개 일치, 변경·누락 0, 기록 버전 = 실행 버전 | 실측 |
+| 변경 경고 | 릴리스 트리 사본을 격리 인스턴스(8014, 별도 데이터·작업 폴더)로 실행해 파일 1개 수정 | 수정 전 일치, 수정 후 `matches=false`, 화면에 "검증 이후 코드가 바뀌었습니다"와 파일 이름 표시. 사본에서 `sha256sum -c` 222개 OK | 실측 |
+| 인증 · 접근 통제 | curl | 토큰 없음 401, 틀린 토큰 401, 다른 Host 421, 다른 Origin 403, 정상 토큰 200 | 실측 |
+| 보안 헤더 | 응답 헤더 | CSP·nosniff·no-referrer·X-Frame-Options·COOP 5개 | 실측 |
+| 주요 화면 18개 | `tests/e2e/audit.ts` 1440 라이트 ko: 대시보드·컨테이너·이미지·네트워크·볼륨·레지스트리·Dockerfile·Build·Compose·템플릿·모니터링·트러블슈팅·Engine·Easy·학습·작업 기록·아키텍처·보안 검증 | 레이아웃 문제 0, 콘솔 오류 0(CSP 위반 포함) | 실측 |
+| GUI = CLI | `/api/docker/*` 목록 수와 `docker` CLI 비교 | 컨테이너 0/0, 이미지 7/7, 네트워크 3/3, 볼륨 0/0, Engine 29.10.1·API 1.57 일치 | 실측 |
+| 기존 데이터 보존 | 토큰 파일·DB 읽기 전용 확인 | 토큰 2026-12-06 이후 변경 없음(600), DB `quick_check` ok | 실측 |
+| 공개 전 민감정보 | Gitleaks 8.30.1(이력 18커밋, 추적 파일 전체), 토큰 문자열 검색, 스크린샷 검토 | 유출 0, 토큰 0. 상세: 보안 검증 보고 §8.2 | 정적 |
+
+README용 새 캡처 5장 가운데 Dockerfile Studio·Build Center·템플릿·트러블슈팅은 격리 인스턴스(8013, 별도 데이터·작업 폴더, 실제 Engine 읽기만)에서, Security & Trust는 8002에서 찍었습니다. 8002에서 찍은 Dockerfile·Build 화면은 사용자 홈 경로가 보여 쓰지 않았습니다.

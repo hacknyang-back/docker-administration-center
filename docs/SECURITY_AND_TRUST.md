@@ -7,9 +7,9 @@
 
 | 항목 | 값 |
 |---|---|
-| 제품 / 버전 | DAC Dock (Docker Administration Center) / 0.1.0 |
+| 제품 / 버전 | DAC Dock (Docker Administration Center) / 0.2.0 |
 | 검증 대상 커밋 | `b7f5d88` |
-| 소스 SHA-256 (파일 222개 목록의 해시) | `sha256:b5d91d92d175804712a27f7c094201559ff43b6dc7654d2ea1782094ffe724d9` |
+| 소스 SHA-256 (파일 222개 목록의 해시) | `sha256:233e822bbb6b4bb76f238afec5a3704774eb64f5acff19155ea804312fdb4317` |
 | 최종 검사 | 2026-12-10T04:54:00+09:00 |
 | 환경 | Ubuntu 22.04.5 LTS VM (Linux 6.8) · Docker Engine 29.10.1 (API 1.57) · Compose 5.8.1 · Node.js 26.14.0 · 격리된 데이터 폴더·워크스페이스·DOCKER_CONFIG를 쓰는 별도 DAC 인스턴스와 가짜 Engine |
 | 실제 실행한 공통 검사 | 10 / 10 |
@@ -24,7 +24,7 @@
 - root helper를 NOPASSWD로 설치하면 그 사용자의 모든 프로세스가 helper를 부를 수 있습니다. docker 그룹과 같은 수준의 신뢰가 필요합니다.
 - 보안 검사는 이 버전의 코드에 대한 것입니다. 코드가 바뀌면 이 화면이 경고를 표시합니다.
 
-검증 대상은 이 저장소의 서버(Fastify)·웹(React)·root helper·설치 스크립트·템플릿입니다. Docker Engine 자체, 운영체제, 사용자가 직접 띄운 컨테이너 이미지는 검증 대상이 아닙니다. 실제 sudo 권한이 필요한 경로는 컨테이너 안의 실제 root와 가짜 sudo로 대신 검증했고, 실제 sudo 실행은 BLOCKED로 남겼습니다.
+검증 대상은 이 저장소의 서버(Fastify)·웹(React)·root helper·설치 스크립트·템플릿입니다. Docker Engine 자체, 운영체제, 사용자가 직접 띄운 컨테이너 이미지는 검증 대상이 아닙니다. 실제 sudo 권한이 필요한 경로는 컨테이너 안의 실제 root와 가짜 sudo로 대신 검증했고, 실제 sudo 실행은 BLOCKED로 남겼습니다. 릴리스 v0.2.0은 이 검증 커밋(b7f5d88)과 비교해 실행 코드 범위에서 package.json·package-lock.json의 version 값만 다릅니다(git diff로 확인). 소스 SHA-256 목록은 v0.2.0 파일로 다시 만들었습니다. v0.2.0에서 다시 실행한 것은 단위 테스트·타입 검사·빌드·이 화면·인증·보안 헤더·실행 중 무결성 대조이고, 나머지 검사 결과는 b7f5d88 기준입니다.
 
 ## 공통 보안 검증 10개 분야
 
@@ -131,11 +131,11 @@
 | D04 | Root Helper를 실제 sudo로 실행 | **BLOCKED** | 실제 sudo 권한과 되돌릴 수 있는 VM 스냅샷이 필요합니다. 최소 절차는 내부 보고서에 있습니다. 가짜 sudo와 컨테이너 root로 대신 확인. |
 | D05 | Compose·Dockerfile Studio 파일 접근 | **PASS** | 상대·절대·인코딩된 상위 경로, 워크스페이스 밖 쓰기, Engine이 아는 Compose 프로젝트 밖 경로. 모두 400. 외부 변경과 충돌하면 409로 덮어쓰지 않음(기능 감사). |
 | D06 | 심볼릭 링크·경로 정규화 (이전 수정 재검증) | **PASS** | 워크스페이스 밖을 가리키는 링크로 읽기, 끊긴 링크로 밖에 쓰기, 순환 링크(실제 인스턴스와 단위 테스트). 모두 거부, 밖에 파일이 만들어지지 않음. |
-| D07 | 파일 쓰기 경쟁 조건(TOCTOU) | **ACCEPTED RISK** | 경로 검사와 쓰기 사이에 짧은 틈이 있습니다. 이 틈을 이용하려면 프로젝트 폴더에 이미 쓸 수 있어야 하므로 받아들였습니다. |
+| D07 | 파일 쓰기 경쟁 조건(TOCTOU) | **ACCEPTED RISK** | 경로 검사와 쓰기 사이에 짧은 틈이 있습니다. 이 틈을 이용하려면 프로젝트 폴더에 이미 쓸 수 있어야 하고, 영향은 DAC 실행 사용자 권한 안의 파일로 한정됩니다(인증 우회·권한 상승 아님). 사용자 판단이 필요한 위험으로 남깁니다. |
 | D08 | 볼륨 이름·bind mount 범위 (이전 수정 재검증) | **PASS** | 볼륨 탐색·백업·복원에 호스트 경로와 루트 경로를 넣음(실제 Engine). 모두 400. 실제 볼륨만 허용. |
 | D09 | 웹 터미널 인증·세션 | **PASS** | 토큰 없이·다른 Origin에서 /ws/exec 연결, 실제 컨테이너 터미널 중 Engine 연결 끊기(DEF-24). 거부. 연결이 끊기면 터미널에 오류가 표시되고 DAC는 계속 동작. |
 | D10 | 레지스트리 인증정보 보호 | **PASS** | 로그인 비밀번호 전달 방식, 인증 상태 API 응답, 작업 기록·로그, 로그인 실패 시 프로세스. 비밀번호는 stdin으로만 전달, API는 레지스트리 이름만 반환, 기록에서 삭제·마스킹. 자식이 먼저 끝나도 DAC가 죽지 않음(SEC-04 수정). |
-| D11 | 빌드 컨텍스트·비밀 보호 | **ACCEPTED RISK** | 빌드 API의 컨텍스트 경로, 컨텍스트 미리보기. UI는 프로젝트 안만 보내지만 API는 토큰 보유자에게 다른 경로도 허용합니다(토큰 = Docker 권한). 미리보기에서 민감 파일 경고는 아직 없습니다(DEFERRED). |
+| D11 | 빌드 컨텍스트·비밀 보호 | **ACCEPTED RISK** | 빌드 API의 컨텍스트 경로, 컨텍스트 미리보기. UI는 작업 폴더만 보내지만 API는 토큰 보유자에게 다른 컨텍스트 경로도 허용합니다(토큰 = Docker 권한, 경계 우회 아님). 미리보기의 민감 파일 경고는 아직 없습니다(DEFERRED). 사용자 판단이 필요한 위험으로 남깁니다. |
 | D12 | Docker Context와 관리 대상 Engine | **PASS** | 격리 인스턴스를 strace로 추적해 DAC가 여는 Engine 소켓과 Docker CLI 설정 위치를 확인. Engine API와 docker CLI가 같은 소켓을 씀(CLI에 DOCKER_HOST로 그 소켓을 지정). 연결한 Engine 소켓은 하나뿐이고, CLI 설정은 지정한 DOCKER_CONFIG만 읽고 씀. |
 | D13 | 바인딩 주소 변경·외부 노출 | **PASS** | 설정 API로 host 변경 시도, 리슨 주소 확인. 변경 불가, 127.0.0.1에만 리슨. 운영자가 DAC_HOST 환경 변수로 바꾸는 것은 받아들인 위험으로 기록. |
 | D14 | CSP·HTTP 보안 헤더 | **MITIGATED** | 페이지·API·자산·401 응답 헤더, CSP 적용 상태로 전 화면 감사와 실제 Engine 실측. 수정 전 0/5 → 5/5. 스크립트는 self만 허용, style-src 'unsafe-inline'은 남음. |
@@ -172,18 +172,18 @@
 |---|---|---|
 | **BLOCKED** | root helper를 실제 sudo로 실행하는 경로(설치·Engine 설정·DEF-32·DEF-35) | 실제 sudo와 되돌릴 수 있는 VM이 필요. 컨테이너 root와 가짜 sudo로 대신 검증 |
 | **BLOCKED** | 실제 dockerd 중지·재시작 중 동작(DEF-13) | 호스트 Docker 서비스를 멈춰야 함. 가짜 Engine으로 소켓 사라짐·권한 거부를 대신 검증 |
-| **ACCEPTED RISK** | NOPASSWD helper는 root와 같은 권한 | docker 그룹과 같은 수준. 고정 작업·인자 검사를 강화(SEC-01·02) |
+| **ACCEPTED RISK** | NOPASSWD helper는 root와 같은 권한 | 선택 설치입니다(setup-helper.sh를 sudo로 직접 실행해야 켜짐). 켜면 그 사용자로 실행되는 어떤 프로세스든 비밀번호 없이 helper의 고정 작업(Docker 설치·제거, Docker 데이터 삭제, daemon.json 적용, docker 그룹 추가 등)을 root로 실행할 수 있어 결국 root가 될 수 있습니다. 이미 docker 그룹에 속한 사용자라면 더 잃는 권한은 없지만, 비밀번호 확인이라는 장벽은 사라집니다. 고정 작업·인자 검사를 강화했습니다(SEC-01·02·15). 사용자 판단 필요: 여러 사람이 쓰거나 신뢰하지 않는 프로그램을 실행하는 호스트에서는 설치하지 마세요. |
 | **ACCEPTED RISK** | 비밀번호 방식에서 사용자 소유 helper 파일을 root로 실행 | 그 파일을 바꿀 수 있는 프로세스는 이미 그 사용자 권한. 고정 설치(setup-helper)는 root 소유 사본 사용 |
 | **ACCEPTED RISK** | CSP style-src 'unsafe-inline' | 코드 편집기·터미널이 실행 중 스타일을 넣음. 스크립트는 self만 허용 |
 | **ACCEPTED RISK** | 로그인 링크의 토큰, 1년 쿠키, 로그아웃 없음 | 로컬 전용. 링크는 곧바로 쿠키로 바뀌고 Referrer를 보내지 않음. 토큰 파일 삭제 후 재시작으로 교체 |
-| **ACCEPTED RISK** | 파일 저장의 검사-쓰기 경쟁 조건 | 악용하려면 프로젝트 폴더에 이미 쓸 수 있어야 함 |
-| **ACCEPTED RISK** | 빌드 API가 프로젝트 밖 컨텍스트를 허용 | UI는 보내지 않음. 토큰 보유자는 이미 Docker 권한을 가짐 |
+| **ACCEPTED RISK** | 파일 저장의 검사-쓰기 경쟁 조건 | 악용 조건: 웹 토큰을 가진 사용자가 파일을 열거나 저장하는 바로 그 순간, 프로젝트 폴더에 쓸 수 있는 다른 프로세스(같은 사용자의 프로세스나 그 폴더를 쓰기 가능하게 마운트한 컨테이너)가 경로 검사와 실제 쓰기 사이의 짧은 틈에 그 경로를 폴더 밖으로 바꿔야 합니다. 영향: DAC 실행 사용자가 원래 쓸 수 있는 폴더 밖 파일 하나에 사용자가 저장하던 내용이 쓰이거나, 읽을 수 있는 파일 내용이 토큰 보유자의 화면에만 표시됩니다. 인증 우회나 root 권한 상승은 아닙니다. 그 폴더에 쓸 수 있는 쪽은 이미 compose.yaml·Dockerfile을 바꿀 수 있습니다. 완화: 신뢰하지 않는 컨테이너에 프로젝트 폴더를 쓰기 가능하게 마운트하지 않습니다. 사용자 판단 필요. |
+| **ACCEPTED RISK** | 빌드 API가 프로젝트 밖 컨텍스트를 허용 | 악용 조건: 웹 토큰이 필요합니다(웹 화면은 작업 폴더만 보내고 컨텍스트·Dockerfile 경로는 보내지 않음). 영향: 토큰 보유자가 API로 홈 폴더처럼 넓은 경로를 컨텍스트로 지정하면 그 안의 파일이 이미지 레이어에 들어가 이미지를 공유할 때 함께 퍼질 수 있습니다. 토큰은 이미 Docker 권한(= root)이라 권한 경계를 넘지는 않습니다. 남는 위험은 실수로 비밀 파일을 포함하는 것입니다. 사용자 판단 필요. |
 | **DEFERRED** | 빌드 컨텍스트 미리보기의 민감 파일 경고 | 새 기능이라 이번 단계에서 만들지 않음 |
 | **ACCEPTED RISK** | DAC_HOST로 127.0.0.1 밖에 노출 | 운영자 환경 변수로만 가능, 웹·API로는 바꿀 수 없음. 평문 HTTP라 권장하지 않음 |
 | **ACCEPTED RISK** | java-tomcat 템플릿이 root로 실행(Trivy HIGH 설정 경고) | 학습용 템플릿, 포트는 127.0.0.1에만 게시 |
 | **NOT TESTED** | 템플릿 베이스 이미지의 OS 패키지 취약점 | trivy image를 실행하지 않음 |
 | **NOT TESTED** | 작업 실행·sudo·WebSocket 경로의 DAST 퍼징 | 실제 자원을 바꾸므로 능동 스캔에서 제외. 인증·입력 검증은 다른 검사로 확인 |
-| **DEFERRED** | 서명된 릴리스·태그 | 공개·배포 단계(STEP 06)에서 진행 |
+| **DEFERRED** | 릴리스·태그 서명 없음 | 이 저장소에는 신뢰할 수 있는 서명 체계(GPG·SSH 서명 키, Sigstore)가 없어 v0.2.0 태그와 릴리스 파일에 서명하지 않았습니다. 릴리스 파일의 SHA-256은 내려받은 파일이 깨지거나 바뀌지 않았는지만 확인하며, 누가 배포했는지는 증명하지 않습니다. |
 | **NOT TESTED** | Chromium 이외 브라우저, Ubuntu 22.04 이외 OS | 검증 환경 한 가지에서만 실행 |
 
 ## 상태의 뜻
@@ -208,6 +208,7 @@ bash tests/e2e/helper-root-check.sh
 node tests/e2e/security-check.ts --base http://127.0.0.1:<port> --data <DATA_DIR> --ws <WORKSPACE> --out security-check.json
 SEC_TOOLS=<dir> SEC_VENV=<venv> scripts/security-scan.sh
 sha256sum -c --quiet content/security/SHA256SUMS
+git diff b7f5d88 v0.2.0 -- apps packages privileged templates content scripts run.sh install.sh package.json package-lock.json tsconfig.json ":!content/security"
 ```
 
 관련 문서: `docs/SECURITY_AND_TRUST.md`, `docs/SECURITY_ASSURANCE_REPORT.md`, `docs/TEST_REPORT.md`

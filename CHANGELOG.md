@@ -4,7 +4,14 @@
 
 ## [Unreleased]
 
-실제 Docker Engine 29.10.1에서 실측하며 추가·수정 (`docs/TEST_REPORT.md` §4).
+## [0.2.0] - 2026-12-10
+
+**안정 기준선 릴리스 (STEP 06).** 실제 Docker Engine 연동, UI/UX 개편, 기능 실증 감사(결함 36건 수정), 보안 검증(문제 15건 수정)을 묶은 첫 독립형 기준선입니다. 0.1.0 이후 실제 Docker Engine 29.10.1에서 실측하며 추가·수정했습니다 (`docs/TEST_REPORT.md` §4).
+
+### Release
+- 버전 0.2.0. 보안 검증 대상 커밋 `b7f5d88`과 비교하면 실행 코드 범위의 차이는 `package.json`·`package-lock.json`의 version 값뿐입니다. 보안 기록의 SHA-256 목록(`content/security/SHA256SUMS`, 파일 222개)은 v0.2.0 파일로 다시 만들었습니다.
+- README: 실제 기능·아키텍처·네 가지 상태 구분·단계별 검증 성과·Security & Trust·개발 진행도. 스크린샷을 실제 Engine에서 찍은 새 UI 캡처로 바꾸고, 0.1.0의 가짜 Engine 캡처 26장을 지웠습니다.
+- GitHub Release에 소스 압축 파일, 파일별 SHA-256 목록, `SHA256SUMS`를 첨부합니다. 서명 체계가 없어 태그와 릴리스 파일은 서명하지 않았습니다(SHA-256은 무결성 확인용이며 배포자 증명이 아님).
 
 ### Security — 보안 검증 (2026-12-10, `docs/SECURITY_ASSURANCE_REPORT.md`)
 - **보안 검증 화면**(기타 → 보안 검증, `#/trust`): 10개 분야의 도구·버전·결과·수정·미검증 부분, DAC 특화 검사, 발견·보완 이력, 남은 위험. `content/security/assurance.json` 한 곳에서 화면과 `docs/SECURITY_AND_TRUST.md`를 만듭니다. 실행 중인 코드의 SHA-256을 검증 기록과 대조해 코드가 바뀌면 경고합니다. 화면에서 스캐너를 실행하지 않습니다.
@@ -93,3 +100,6 @@
 ### Security
 - 작업 로그 비밀 마스킹이 JSON 키 형태(`"token":"…"`)도 처리
 - 토큰 파일을 처음부터 0600으로 생성
+
+[Unreleased]: https://github.com/hacknyang-back/docker-administration-center/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.0
