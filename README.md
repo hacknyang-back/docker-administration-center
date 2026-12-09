@@ -242,7 +242,7 @@ DAC 특화 검사 17개: PASS 12 · MITIGATED 1 · ACCEPTED RISK 2 · BLOCKED 2.
 | 03 | Enterprise UI/UX Redesign | Completed |
 | 04 | Deep Functional Audit & Remediation | Completed — limitations documented |
 | 05 | Security Assurance & Trust Center | Completed — limitations documented |
-| 06 | Stable Baseline Release (v0.2.0) | In progress |
+| 06 | Stable Baseline Release ([v0.2.0](https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.0)) | Completed — limitations documented |
 | 07 | AI Agent Boarding | Undecided |
 | 08 | AI Integration Validation | Undecided |
 | 09 | Final AI Security & Regression | Undecided |

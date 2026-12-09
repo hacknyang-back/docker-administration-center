@@ -11,7 +11,7 @@
 | 03 | Enterprise UI/UX Redesign | Completed |
 | 04 | Deep Functional Audit & Remediation | Completed — limitations documented |
 | 05 | Security Assurance & Trust Center | Completed — limitations documented |
-| 06 | Stable Baseline Release (v0.2.0) | In progress |
+| 06 | Stable Baseline Release (v0.2.0) | Completed — limitations documented |
 | 07 | AI Agent Boarding | Undecided |
 | 08 | AI Integration Validation | Undecided |
 | 09 | Final AI Security & Regression | Undecided |
@@ -19,7 +19,7 @@
 
 현재 목표는 독립형 Docker 관리·교육 제품의 안정적인 완성입니다. STEP 07 이후의 AI 연동은 정해지지 않았고 개발을 시작하지 않았습니다.
 
-**v0.2.0 (2026-12-10)**: 보안 검증 커밋 `b7f5d88`과 실행 코드 범위의 차이는 version 값뿐입니다. 릴리스 트리에서 단위 테스트 35/35, 타입 검사, 빌드, 레퍼런스 ID, 실제 Engine에 연결된 주요 화면 18개(콘솔 오류·CSP 위반 0), 인증·보안 헤더, 실행 중 무결성(파일 222개 일치)을 다시 확인했습니다. 나머지 검사 결과는 각 단계의 커밋 기준입니다(`docs/TEST_REPORT.md` §10).
+**v0.2.0 (2026-12-10, [Release](https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.0), 태그 커밋 `af3c2ca`)**: 보안 검증 커밋 `b7f5d88`과 실행 코드 범위의 차이는 version 값뿐입니다. 릴리스 트리에서 단위 테스트 35/35, 타입 검사, 빌드, 레퍼런스 ID, 실제 Engine에 연결된 주요 화면 18개(콘솔 오류·CSP 위반 0), 인증·보안 헤더, 실행 중 무결성(파일 222개 일치)을 다시 확인했습니다. 나머지 검사 결과는 각 단계의 커밋 기준입니다(`docs/TEST_REPORT.md` §10).
 
 ## 현재 단계
 

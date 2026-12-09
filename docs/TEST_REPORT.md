@@ -191,4 +191,15 @@ npm run e2e:mock -- --widths 1024,1280,1440,1920 --langs ko,en --out /tmp/dac-au
 | 기존 데이터 보존 | 토큰 파일·DB 읽기 전용 확인 | 토큰 2026-12-06 이후 변경 없음(600), DB `quick_check` ok | 실측 |
 | 공개 전 민감정보 | Gitleaks 8.30.1(이력 18커밋, 추적 파일 전체), 토큰 문자열 검색, 스크린샷 검토 | 유출 0, 토큰 0. 상세: 보안 검증 보고 §8.2 | 정적 |
 
+### 10.1 릴리스 파일과 공개 확인 (태그 `v0.2.0` = `af3c2ca`)
+
+| 검사 | 결과 |
+|---|---|
+| 소스 압축 파일 = 태그 | `git archive v0.2.0`를 풀어 파일 406개의 git blob ID를 태그 트리와 비교 → 모두 같음. 압축 안에 `.security`·`node_modules`·`dist`·`.env`·토큰·DB 없음 |
+| SHA-256 목록 | `SHA256SUMS`(압축 파일·파일 목록) 통과, 파일별 목록 406개 통과, 압축 안 `content/security/SHA256SUMS` 222개 통과 |
+| 공개 후 다시 받기 | GitHub Release에서 새 폴더로 내려받아 `sha256sum -c SHA256SUMS` 통과. GitHub API의 파일 digest도 로컬 값과 같음 |
+| GitHub 확인 | `master` = `af3c2ca`(Fast-forward, force 없음), 태그 `v0.2.0`, Release는 draft·pre-release 아님·latest. 렌더링된 README의 제목·버전 배지·Security & Trust 표·진행도 표 확인, README 이미지 22장 모두 200 |
+
+GitHub가 자동으로 붙이는 "Source code" 압축 파일은 GitHub가 만든 것이라 위 `SHA256SUMS`에 들어 있지 않습니다. 태그와 릴리스 파일은 서명하지 않았습니다.
+
 README용 새 캡처 5장 가운데 Dockerfile Studio·Build Center·템플릿·트러블슈팅은 격리 인스턴스(8013, 별도 데이터·작업 폴더, 실제 Engine 읽기만)에서, Security & Trust는 8002에서 찍었습니다. 8002에서 찍은 Dockerfile·Build 화면은 사용자 홈 경로가 보여 쓰지 않았습니다.
