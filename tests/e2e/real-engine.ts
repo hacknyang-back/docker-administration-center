@@ -200,7 +200,7 @@ try {
     const live = await card.locator('text', { hasText: 'app ×2' }).waitFor({ timeout: 10000 }).then(() => true, () => false);
     check('UI: scale change appears without reload (Docker events)', live);
     await card.getByRole('button', { name: 'TCP 확인' }).first().click();
-    check('UI: TCP check turns the edge verified', await card.getByText('연결 확인됨').first().waitFor({ timeout: 20000 }).then(() => true, () => false));
+    check('UI: TCP check turns the edge verified', await card.getByText('TCP 연결 성공').first().waitFor({ timeout: 20000 }).then(() => true, () => false));
     await pg.screenshot({ path: join(arg('out', tmpdir()), 'real-topology.png'), fullPage: true }).catch(() => {});
     await b.close();
   }

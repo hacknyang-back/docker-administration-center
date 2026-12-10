@@ -6,7 +6,7 @@ title:
 goal:
   ko: 사용자 정의 네트워크 dac-net에서 컨테이너가 이름으로 서로를 찾게 합니다.
   en: Resolve containers by name on a user-defined network.
-about: 기본 bridge에서는 IP로만 통신할 수 있지만, 사용자 정의 bridge에는 내장 DNS(127.0.0.11)가 있어 컨테이너 이름으로 접속할 수 있습니다.
+about: 기본 bridge에서는 다른 컨테이너를 이름으로 찾을 수 없어 IP로 접속해야 하지만(일반 도메인 이름 해석은 됨), 사용자 정의 bridge에는 내장 DNS(127.0.0.11)가 있어 컨테이너 이름으로 접속할 수 있습니다.
 link: networks
 visual: scene-bridge-dns
 requires:

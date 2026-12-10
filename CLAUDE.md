@@ -8,7 +8,7 @@ DAC는 교육용 시뮬레이터가 아니라 **실제 Docker Engine을 설치·
 
 - **실제 Docker 상태 = CLI 결과 = DAC GUI = 시각화 결과.** 화면의 값은 Engine API/CLI에서 읽은 것만.
 - DAC 밖(터미널의 `docker run`·`docker compose`)에서 만든 자원도 자동 발견·표시. 라벨이 없어도 보여야 함.
-- 토폴로지는 세 종류를 구분: **Docker 사실**(inspect의 네트워크·마운트·포트) / **설정 근거**(환경 변수 키·bind mount 파일·명령, 미검증) / **검증된 통신**(TCP 확인 성공). 개념도는 `ConceptBadge`.
+- 토폴로지는 세 종류를 구분: **Docker 사실**(inspect의 네트워크·마운트·포트) / **설정 근거**(환경 변수 키·bind mount 파일·명령, 미검증) / **검증된 통신**(TCP 확인 성공 — 포트 연결까지만, 앱 정상 동작 확인 아님). 개념도는 `ConceptBadge`.
 - Studio는 실제 파일을 열고, 외부 변경과 충돌하면 자동으로 덮어쓰지 않음(`PUT /files`의 `base` 해시, 409).
 - 교재 실습을 에뮬레이터·새 메뉴로 복제하지 않음. Learning/Easy/설치 센터·레퍼런스는 유지하되, 실제 관리 기능과 상태 시각화의 정확성이 우선.
 - 테스트 결과는 실측/가짜 Engine/미검증을 구분해 `docs/TEST_REPORT.md`에 기록.

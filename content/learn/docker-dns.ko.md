@@ -26,7 +26,8 @@ verified:
 ## 핵심 원리
 
 - 내장 DNS 서버: 127.0.0.11 (컨테이너의 /etc/resolv.conf)
-- 기본 bridge에는 이름 해석이 없음
+- 기본 bridge에는 컨테이너 이름 자동 해석(서비스 검색)이 없음. 일반 도메인 이름은 호스트 resolv.conf 사본의 DNS 서버로 해석됨
+- 사용자 정의 네트워크의 내장 DNS는 컨테이너 이름을 직접 답하고, 그 밖의 이름은 호스트의 DNS 서버로 넘김
 - Compose는 서비스 이름을 DNS 이름으로 등록
 - --network-alias 로 별칭 추가
 

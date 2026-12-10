@@ -15,7 +15,7 @@ export const layers: Scene = {
   ],
   edges: [],
   steps: [
-    { caption: { ko: '이미지는 읽기 전용 레이어의 묶음입니다. FROM은 베이스 이미지의 레이어를 가져오고, 파일을 바꾸는 RUN·COPY·ADD가 레이어를 하나씩 더합니다. CMD·ENV 같은 명령은 레이어 없이 설정(config)만 바꿉니다.', en: 'An image is a stack of read-only layers: FROM brings the base layers, RUN/COPY/ADD add one each, CMD/ENV only change the config.' }, on: ['L1', 'L2', 'L3'], cmd: 'docker image history nginx' },
+    { caption: { ko: '이미지는 읽기 전용 레이어의 묶음입니다. FROM은 베이스 이미지의 레이어를 가져오고, 파일시스템을 바꾸는 명령이 레이어를 하나씩 더합니다(주로 RUN·COPY·ADD, 없는 디렉터리를 만드는 WORKDIR 등). CMD·ENV 같은 명령은 레이어 없이 설정(config)만 바꿉니다.', en: 'An image is a stack of read-only layers: FROM brings the base layers, each instruction that changes the filesystem adds one (mostly RUN/COPY/ADD, also WORKDIR when it creates the directory), CMD/ENV only change the config.' }, on: ['L1', 'L2', 'L3'], cmd: 'docker image history nginx' },
     { caption: { ko: '컨테이너를 만들면 맨 위에 얇은 쓰기 레이어가 하나 생깁니다. 이미지는 변하지 않습니다.', en: 'A container adds a thin writable layer.' }, show: ['W1'], on: ['W1'] },
     { caption: { ko: '같은 이미지로 컨테이너를 여러 개 만들어도 아래 레이어는 공유하고 쓰기 레이어만 따로 가집니다.', en: 'Many containers share the same image layers.' }, show: ['W2'], on: ['W1', 'W2', 'L1', 'L2', 'L3'] },
     { caption: { ko: 'Copy-on-Write: 컨테이너가 /etc/nginx/nginx.conf를 수정하면, 그 파일만 쓰기 레이어로 복사된 뒤 수정됩니다.', en: 'Copy-on-Write: a modified file is copied up first.' }, on: ['W1', 'L2'], mark: { W1: 'new' }, cmd: 'docker container diff A' },
@@ -83,12 +83,12 @@ export const portPublishing: Scene = {
   edges: [{ id: 'b1', from: 'browser', to: 'hostport' }, { id: 'o1', from: 'other', to: 'hostport' }, { id: 'lp', from: 'hostport', to: 'proxy', label: 'loopback' }, { id: 'pd', from: 'proxy', to: 'docker0' },
     { id: 'n', from: 'hostport', to: 'nat' }, { id: 'n2', from: 'nat', to: 'docker0' }, { id: 'n3', from: 'docker0', to: 'ctr', label: 'veth' }],
   steps: [
-    { caption: { ko: '컨테이너는 자기 네트워크 namespace 안에서 80번 포트를 엽니다. 밖에서는 아직 못 들어옵니다.', en: 'nginx listens on :80 inside its own network namespace.' }, on: ['ctr'] },
+    { caption: { ko: '컨테이너는 자기 네트워크 namespace 안에서 80번 포트를 엽니다. 밖에서는 아직 못 들어옵니다. 이 그림의 경로는 기본 설정(iptables 방화벽 백엔드, userland-proxy 사용)에서의 대표적인 동작입니다.', en: 'nginx listens on :80 inside its own network namespace. The paths shown are the typical behaviour with the defaults (iptables firewall backend, userland-proxy enabled).' }, on: ['ctr'] },
     { when: { bind: 'expose' }, caption: { ko: 'Dockerfile의 EXPOSE 80은 문서일 뿐 포트를 열지 않습니다. 브라우저 접속 실패!', en: 'EXPOSE is documentation only — no access.' }, on: ['browser', 'ctr'], mark: { browser: 'err' } },
     { when: { bind: 'local' }, caption: { ko: '-p 127.0.0.1:8080:80은 호스트의 127.0.0.1에만 게시됩니다. 이 호스트에서 127.0.0.1로 들어온 연결은 docker-proxy가 받아 컨테이너로 다시 연결합니다(userland-proxy 기본값).', en: 'Published on 127.0.0.1 only; loopback connections are relayed by docker-proxy (userland-proxy default).' }, on: ['browser', 'hostport', 'proxy', 'docker0', 'ctr'], flow: ['b1', 'lp', 'pd', 'n3'], mark: { browser: 'ok' } },
     { when: { bind: 'local' }, caption: { ko: '다른 PC에서는 접속할 수 없습니다(Engine 28.0 이상. 그 전 버전은 같은 L2 망에서 닿을 수 있었습니다).', en: 'Other hosts cannot reach it (Engine 28.0+).' }, on: ['other', 'hostport'], mark: { other: 'err' } },
     { when: { bind: 'all' }, caption: { ko: '-p 8080:80은 모든 인터페이스(0.0.0.0)에 게시됩니다. 이 호스트의 브라우저는 앞과 같이 docker-proxy를 거쳐 접속합니다.', en: 'Published on all interfaces; local connections still go through docker-proxy.' }, on: ['browser', 'hostport', 'proxy', 'docker0', 'ctr'], flow: ['b1', 'lp', 'pd', 'n3'], mark: { browser: 'ok' } },
-    { when: { bind: 'all' }, caption: { ko: '다른 PC에서 온 패킷은 nat 테이블 규칙이 목적지를 172.17.0.2:80으로 바꿔(DNAT) 브리지로 보냅니다. ufw가 쓰는 INPUT보다 먼저 처리되어 ufw로 막아도 접속됩니다(제한은 DOCKER-USER 체인에).', en: 'Remote packets are DNATed before ufw (INPUT) sees them — use DOCKER-USER.' }, on: ['other', 'hostport', 'nat', 'docker0', 'ctr'], flow: ['o1', 'n', 'n2', 'n3'], mark: { other: 'warn' } },
+    { when: { bind: 'all' }, caption: { ko: '다른 PC에서 온 패킷은 nat 테이블 규칙이 목적지를 172.17.0.2:80으로 바꿔(DNAT) 브리지로 보냅니다. ufw가 쓰는 INPUT보다 먼저 처리되어 ufw로 막아도 접속됩니다(제한은 DOCKER-USER 체인에). nftables 백엔드, userland-proxy=false, rootless, Docker Desktop에서는 경로가 다릅니다.', en: 'Remote packets are DNATed before ufw (INPUT) sees them — use DOCKER-USER. The path differs with the nftables backend, userland-proxy=false, rootless or Docker Desktop.' }, on: ['other', 'hostport', 'nat', 'docker0', 'ctr'], flow: ['o1', 'n', 'n2', 'n3'], mark: { other: 'warn' } },
   ],
 };
 
@@ -109,10 +109,10 @@ export const bridgeDns: Scene = {
   steps: [
     { when: { net: 'user' }, caption: { ko: '같은 bridge 네트워크의 컨테이너는 veth 쌍으로 하나의 가상 스위치(bridge)에 꽂혀 있습니다.', en: 'Containers plug into a virtual switch via veth pairs.' }, on: ['web', 'api', 'br'], flow: ['w', 'a'] },
     { when: { net: 'default' }, caption: { ko: '기본 bridge(docker0)에 연결된 컨테이너도 veth 쌍으로 가상 스위치에 꽂혀 있습니다.', en: 'On the default bridge (docker0) containers also plug in via veth pairs.' }, hide: ['br', 'dns'], show: ['br0'], on: ['web', 'api', 'br0'], flow: ['w0', 'a0'] },
-    { when: { net: 'user' }, caption: { ko: '사용자 정의 네트워크의 컨테이너는 /etc/resolv.conf가 Docker 내장 DNS(127.0.0.11)를 가리킵니다. "api"를 물으면 api의 IP를 답해 줍니다.', en: 'On user-defined networks /etc/resolv.conf points to the embedded DNS (127.0.0.11), which answers with api\'s IP.' }, on: ['web', 'dns'], flow: ['q', 'r'], cmd: 'docker exec web nslookup api' },
+    { when: { net: 'user' }, caption: { ko: '사용자 정의 네트워크의 컨테이너는 /etc/resolv.conf가 Docker 내장 DNS(127.0.0.11)를 가리킵니다. 컨테이너 이름 "api"를 물으면 api의 IP를 바로 답하고(자동 서비스 검색), 그 밖의 일반 도메인은 호스트에 설정된 DNS 서버로 넘겨 해석합니다.', en: 'On user-defined networks /etc/resolv.conf points to the embedded DNS (127.0.0.11): it answers container names such as api itself (service discovery) and forwards other names to the host\'s DNS servers.' }, on: ['web', 'dns'], flow: ['q', 'r'], cmd: 'docker exec web nslookup api' },
     { when: { net: 'user' }, caption: { ko: '답을 받은 web은 bridge를 거쳐 api에 직접 연결합니다. DNS는 이름만 알려 줄 뿐 트래픽을 중계하지 않습니다.', en: 'web then connects to api over the bridge; DNS does not relay traffic.' }, on: ['web', 'br', 'api'], flow: ['w', 'ba'], mark: { api: 'ok' }, cmd: 'docker exec web ping api' },
-    { when: { net: 'default' }, caption: { ko: '기본 bridge의 컨테이너는 호스트 /etc/resolv.conf의 사본을 받아 호스트와 같은 DNS 서버에 묻습니다. 그 서버는 컨테이너 이름을 모르므로 실패합니다.', en: 'Default-bridge containers get a copy of the host resolv.conf and ask the host\'s DNS servers, which do not know container names.' }, show: ['ext'], on: ['web', 'ext'], flow: ['qe'], mark: { ext: 'err' }, cmd: 'ping: bad address \'api\'' },
-    { when: { net: 'default' }, caption: { ko: '기본 bridge에서는 IP로만 통신할 수 있습니다. 그래서 Compose는 프로젝트마다 사용자 정의 네트워크(프로젝트_default)를 만듭니다.', en: 'Only IPs work here, which is why Compose creates a user-defined network per project.' }, on: ['web', 'api', 'br0'] },
+    { when: { net: 'default' }, caption: { ko: '기본 bridge의 컨테이너는 호스트 /etc/resolv.conf의 사본을 받아 호스트와 같은 DNS 서버에 묻습니다. 일반 도메인 이름은 이렇게 정상적으로 해석되지만, 컨테이너 이름은 자동으로 등록되지 않으므로 "api"는 찾지 못합니다.', en: 'Default-bridge containers get a copy of the host resolv.conf and ask the host\'s DNS servers: ordinary domain names resolve, but container names are not registered, so "api" fails.' }, show: ['ext'], on: ['web', 'ext'], flow: ['qe'], mark: { web: 'err' }, cmd: 'ping: bad address \'api\'' },
+    { when: { net: 'default' }, caption: { ko: '기본 bridge에서는 다른 컨테이너를 이름으로 찾을 수 없어 IP로 접속해야 합니다(레거시 --link 제외). 그래서 Compose는 프로젝트마다 사용자 정의 네트워크(프로젝트_default)를 만듭니다.', en: 'Other containers are reachable only by IP here (except legacy --link), which is why Compose creates a user-defined network per project.' }, on: ['web', 'api', 'br0'] },
     { when: { net: 'user' }, caption: { ko: 'Compose도 프로젝트마다 사용자 정의 네트워크(프로젝트_default)를 만들어서, 서비스 이름이 곧 DNS 이름이 됩니다.', en: 'Compose creates a user-defined network; service names become DNS names.' }, on: ['br', 'dns'] },
   ],
 };
@@ -193,7 +193,7 @@ export const firewall: Scene = {
   ],
   edges: [{ id: 'a', from: 'pkt', to: 'pre' }, { id: 'b', from: 'pre', to: 'fwd', label: '목적지=컨테이너' }, { id: 'c', from: 'fwd', to: 'ctr' }, { id: 'd', from: 'pre', to: 'inp', dashed: true, label: '호스트 대상만' }],
   steps: [
-    { caption: { ko: '패킷이 들어오면 nat 테이블에서 Docker 규칙이 목적지를 컨테이너 IP로 바꿉니다(DNAT).', en: 'Docker DNATs the packet first.' }, on: ['pkt', 'pre'], flow: ['a'] },
+    { caption: { ko: '패킷이 들어오면 nat 테이블에서 Docker 규칙이 목적지를 컨테이너 IP로 바꿉니다(DNAT). 기본 iptables 방화벽 백엔드 기준의 대표적인 경로입니다.', en: 'Docker DNATs the packet first (typical path with the default iptables firewall backend).' }, on: ['pkt', 'pre'], flow: ['a'] },
     { caption: { ko: '목적지가 컨테이너이므로 INPUT(ufw)이 아니라 FORWARD로 갑니다. 그래서 ufw 규칙을 지나치지 않습니다.', en: 'It goes through FORWARD, not INPUT (ufw).' }, on: ['pre', 'fwd', 'ctr', 'inp'], flow: ['b', 'c'], mark: { inp: 'warn' } },
     { caption: { ko: '사용자 제한 규칙은 DOCKER-USER 체인에 넣거나, 포트를 127.0.0.1에만 게시하세요.', en: 'Use DOCKER-USER or bind to 127.0.0.1.' }, on: ['fwd'], mark: { fwd: 'ok' }, cmd: 'iptables -I DOCKER-USER …' },
   ],

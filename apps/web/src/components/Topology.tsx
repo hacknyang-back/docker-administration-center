@@ -43,7 +43,7 @@ export function Topology({ project, onOpen }: { project?: string; onOpen?: (c: C
     <div className="col" style={{ gap: 16 }}>
       {!keys.length && <Card title="실제 토폴로지" extra={<RealBadge />}><p className="small muted">{project ? `프로젝트 ${project}의 컨테이너가 없습니다 (up 하면 여기에 나타납니다).` : '컨테이너가 없습니다.'}</p></Card>}
       {keys.map((k) => <Block key={k} project={k} cs={groups.get(k)!} topo={data} onProbe={probe} onOpen={onOpen} />)}
-      <p className="small muted">실선 = Docker 사실(inspect) · <span style={{ color: 'var(--warn)' }}>점선 = 설정 파일·환경 변수 근거(미검증)</span> · <span style={{ color: 'var(--ok)' }}>초록 = TCP 연결 확인됨</span> · <span style={{ color: 'var(--err)' }}>빨강 = 연결 실패</span> · 갱신 {new Date(data.at).toLocaleTimeString()} (Docker 이벤트 시 자동)</p>
+      <p className="small muted">실선 = Docker 사실(inspect) · <span style={{ color: 'var(--warn)' }}>점선 = 설정 파일·환경 변수 근거(미검증)</span> · <span style={{ color: 'var(--ok)' }}>초록 = TCP 포트 연결 성공(앱 정상 동작은 별도 확인)</span> · <span style={{ color: 'var(--err)' }}>빨강 = 연결 실패</span> · 갱신 {new Date(data.at).toLocaleTimeString()} (Docker 이벤트 시 자동)</p>
     </div>
   );
 }
@@ -123,9 +123,10 @@ function Block({ project, cs, topo, onProbe, onOpen }: { project: string; cs: C[
         {edges.map(({ h, a, b }, k) => { const p = status(h); return <tr key={k}>
           <td className="mono small cell-name">{a} → {b} <span className="muted">({h.host}:{h.port ?? '?'})</span></td>
           <td className="small" title={h.text} data-label="근거">{h.via === 'env' ? <>환경 변수 <code>{h.where}</code></> : h.via === 'cmd' ? '실행 명령' : <code className="ellipsis" style={{ display: 'inline-block', maxWidth: 260, verticalAlign: 'bottom' }}>{h.where.split('/').slice(-2).join('/')}</code>}</td>
-          <td data-label="상태">{p?.running ? <Badge>확인 중…</Badge> : p ? (p.ok ? <Badge kind="ok">연결 확인됨</Badge> : <Badge kind="err">연결 실패</Badge>) : <Badge kind="warn">미검증</Badge>}</td>
+          <td data-label="상태">{p?.running ? <Badge>확인 중…</Badge> : p ? (p.ok ? <Badge kind="ok">TCP 연결 성공</Badge> : <Badge kind="err">연결 실패</Badge>) : <Badge kind="warn">미검증</Badge>}</td>
           <td className="actions"><button className="btn sm" disabled={!h.port || p?.running} title={h.port ? '' : '포트를 알 수 없음'} onClick={() => onProbe(h)}><Radio />TCP 확인</button></td></tr>; })}
       </tbody></table></div>}
+      {edges.length > 0 && <p className="small muted mt">TCP 확인은 대상 포트에 연결이 열리는지만 봅니다. 애플리케이션의 응답·인증·데이터가 정상인지는 확인하지 않습니다.</p>}
       {edges.length > 0 && <Cmd cmd={`docker run --rm --network container:${edges[0].h.from} busybox nc -z -w 3 ${edges[0].h.host} ${edges[0].h.port ?? '<port>'}`} />}
     </Card>
   );

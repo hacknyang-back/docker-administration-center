@@ -22,7 +22,7 @@ verified:
 
 ## 핵심 원리
 
-- 게시된 포트는 nat 테이블 DOCKER 체인에서 DNAT → FORWARD 경로
+- (기본 iptables 백엔드 기준) 게시된 포트는 nat 테이블 DOCKER 체인에서 DNAT → FORWARD 경로
 - ufw는 주로 INPUT 체인을 다룸 → 우회
 - 대책 1: 127.0.0.1 바인딩
 - 대책 2: DOCKER-USER 체인에 규칙 추가

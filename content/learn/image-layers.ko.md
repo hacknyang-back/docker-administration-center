@@ -27,7 +27,7 @@ verified:
 
 ## 핵심 원리
 
-- Dockerfile의 RUN/COPY/ADD가 각각 레이어를 만든다
+- 파일시스템을 바꾸는 Dockerfile 명령이 레이어를 만든다 (주로 RUN/COPY/ADD, 없는 디렉터리를 만드는 WORKDIR 등). CMD·ENV·EXPOSE·LABEL은 설정(config)만 바꾼다
 - 같은 레이어는 여러 이미지가 공유(디스크·다운로드 절약)
 - 이전 레이어의 파일을 지워도 크기는 줄지 않는다 (위에 "삭제 표시"만 추가)
 - overlayfs가 여러 레이어를 하나의 디렉터리처럼 합쳐 보여 준다

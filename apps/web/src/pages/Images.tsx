@@ -139,7 +139,7 @@ function Detail({ ref_ }: { ref_: string }) {
                 </div>;
               })}
             </div>
-            <p className="small muted mt">크기 0B 줄은 메타데이터만 바꾸는 명령(ENV, CMD, EXPOSE 등)입니다. 파일을 바꾸는 RUN/COPY/ADD만 레이어 크기를 가집니다.</p>
+            <p className="small muted mt">크기가 있는 줄은 파일시스템을 바꾼 명령(주로 RUN·COPY·ADD, 새 디렉터리를 만든 WORKDIR 등)입니다. 0B 줄은 대개 설정만 바꾸는 명령(ENV, CMD, EXPOSE 등)입니다.</p>
           </Card>}
           {tab === 'meta' && <Card title="이미지 설정"><KV rows={[
             ['RepoTags', img.RepoTags?.join(', ')], ['RepoDigests', <code className="small">{img.RepoDigests?.join('\n') || '없음 (로컬 빌드/아직 push 안 함)'}</code>], ['크기', fmtBytes(img.Size)], ['생성', img.Created?.slice(0, 19)],

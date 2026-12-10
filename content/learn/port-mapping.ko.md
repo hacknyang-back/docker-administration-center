@@ -28,7 +28,7 @@ verified:
 - -p 8080:80 → 0.0.0.0, 모든 인터페이스 (ufw 우회 주의)
 - EXPOSE는 문서화 — 실제로 열지 않음
 - -P: EXPOSE된 포트를 임의 호스트 포트로 게시
-- iptables NAT(DNAT) 규칙과 docker-proxy가 처리
+- 기본 설정(iptables 방화벽 백엔드, userland-proxy 사용)에서는 외부 연결은 iptables NAT(DNAT) 규칙이, 이 호스트의 loopback 연결은 docker-proxy가 처리. nftables 백엔드·userland-proxy=false·rootless·Docker Desktop에서는 경로가 다름
 
 ## 직접 해 보기
 

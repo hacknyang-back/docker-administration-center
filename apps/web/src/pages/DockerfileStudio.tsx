@@ -73,11 +73,11 @@ function Studio({ dir }: { dir: string }) {
         <ConflictBar f={f} name="Dockerfile" />
         <Editor value={text} onChange={setText} lang="dockerfile" onCursor={setLine} ariaLabel="Dockerfile 편집기"
           diags={findings.map((f) => ({ line: f.line, msg: `${f.rule}: ${ruleText(f.rule)}${f.msg ? ` (${f.msg})` : ''}` }))} />
-        <div className="row small muted">{parsed.length}개 지시사항 · 레이어를 만드는 명령 {parsed.filter((p) => ['RUN', 'COPY', 'ADD'].includes(p.cmd.toUpperCase())).length}개 · 스테이지 {Math.max(1, ...parsed.map((p) => p.stage + 1))}개 · 검사 {findings.length ? <Badge kind="warn">{findings.length}건</Badge> : <Badge kind="ok">문제 없음</Badge>}</div>
+        <div className="row small muted">{parsed.length}개 지시사항 · RUN·COPY·ADD {parsed.filter((p) => ['RUN', 'COPY', 'ADD'].includes(p.cmd.toUpperCase())).length}개 · 스테이지 {Math.max(1, ...parsed.map((p) => p.stage + 1))}개 · 검사 {findings.length ? <Badge kind="warn">{findings.length}건</Badge> : <Badge kind="ok">문제 없음</Badge>}</div>
       </div>
       <div className="col" style={{ gap: 12, minWidth: 0 }}>
         <Tabs tabs={[['help', '지시사항'], ['check', `검사 ${findings.length || ''}`], ['visual', '비주얼 빌더'], ['layers', '레이어'], ['context', '컨텍스트']]} value={tab} onChange={setTab} />
-        {tab === 'help' && <Card title={cur ? <span className="mono">{cur.cmd.toUpperCase()}</span> : '지시사항'} extra={curHelp?.layer ? <Badge kind="info">레이어 생성</Badge> : curHelp?.id === 'FROM' ? <Badge>베이스 이미지 레이어 · 새 스테이지</Badge> : <Badge>메타데이터</Badge>}>
+        {tab === 'help' && <Card title={cur ? <span className="mono">{cur.cmd.toUpperCase()}</span> : '지시사항'} extra={curHelp?.layer ? <Badge kind="info">레이어 생성</Badge> : curHelp?.id === 'FROM' ? <Badge>베이스 이미지 레이어 · 새 스테이지</Badge> : curHelp?.id === 'WORKDIR' ? <Badge>디렉터리를 새로 만들면 레이어</Badge> : <Badge>메타데이터</Badge>}>
           {curHelp ? <><p>{curHelp.ko}</p><Cmd cmd={curHelp.example} prompt={false} /></> : <p className="small muted">편집기에서 커서를 옮기면 그 줄의 지시사항 설명이 나타납니다.</p>}
           <hr /><div className="col" style={{ gap: 2 }}>{instr?.map((i) => <div key={i.id} className="row small" style={{ flexWrap: 'nowrap' }}><code style={{ width: 96, flex: 'none' }}>{i.id}</code><span className="muted ellipsis" title={i.ko}>{i.ko}</span></div>)}</div>
         </Card>}
@@ -91,8 +91,8 @@ function Studio({ dir }: { dir: string }) {
         {tab === 'layers' && <Card title="빌드 단계 미리보기" extra={<span className="small muted">위 → 아래 순서로 실행</span>}>
           <div className="col" style={{ gap: 4 }}>{parsed.map((p, i) => { const C = p.cmd.toUpperCase(); const layer = ['RUN', 'COPY', 'ADD'].includes(C); return (
             <div key={i} className="row small" style={{ flexWrap: 'nowrap', padding: '6px 8px', borderRadius: 6, background: C === 'FROM' ? 'var(--surface-3)' : layer ? 'color-mix(in srgb, var(--dac-primary) 12%, transparent)' : 'transparent', border: '1px solid var(--border)' }}>
-              <code style={{ width: 92, flex: 'none', fontWeight: 700 }}>{C}</code><code className="ellipsis" title={p.args}>{p.args}</code><span className="spacer" />{layer ? <Badge kind="info">레이어</Badge> : C === 'FROM' ? <Badge>스테이지 {p.stage + 1}</Badge> : null}</div>); })}</div>
-          <p className="small muted mt">자주 바뀌는 COPY(소스)는 아래쪽에 두어야 위쪽 레이어의 캐시가 유지됩니다.</p>
+              <code style={{ width: 92, flex: 'none', fontWeight: 700 }}>{C}</code><code className="ellipsis" title={p.args}>{p.args}</code><span className="spacer" />{layer ? <Badge kind="info">레이어</Badge> : C === 'FROM' ? <Badge>스테이지 {p.stage + 1}</Badge> : C === 'WORKDIR' ? <Badge>없으면 레이어</Badge> : null}</div>); })}</div>
+          <p className="small muted mt">파일시스템을 바꾸는 명령이 레이어가 됩니다(WORKDIR은 디렉터리가 없을 때). 자주 바뀌는 COPY(소스)는 아래쪽에 두어야 위쪽 레이어의 캐시가 유지됩니다.</p>
         </Card>}
         {tab === 'context' && <ContextPreview dir={dir} />}
       </div>

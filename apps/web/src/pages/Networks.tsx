@@ -8,7 +8,7 @@ import { tr, useT } from '../lib/i18n';
 import { runAction, LogBox } from '../components/actions';
 import { ScenePlayer } from '../components/ScenePlayer';
 
-const DRIVERS: Record<string, string> = { bridge: '단일 호스트 가상 스위치. 사용자 정의 bridge는 이름 기반 DNS 제공 (권장)', host: '호스트 네트워크를 그대로 사용. 포트 게시 불필요, 격리 없음', none: '네트워크 없음. 완전 격리 실습', macvlan: '컨테이너에 물리 네트워크의 MAC/IP 부여. VMware NIC의 promiscuous 모드 필요할 수 있음', ipvlan: 'MAC 하나를 공유하며 IP만 분리. macvlan이 막힌 환경에 대안', overlay: 'Swarm 다중 호스트용 — DAC 범위 제외(소개만)' };
+const DRIVERS: Record<string, string> = { bridge: '단일 호스트 가상 스위치. 사용자 정의 bridge는 컨테이너 이름 자동 해석(내장 DNS) 제공 (권장)', host: '호스트 네트워크를 그대로 사용. 포트 게시 불필요, 격리 없음', none: '네트워크 없음. 완전 격리 실습', macvlan: '컨테이너에 물리 네트워크의 MAC/IP 부여. VMware NIC의 promiscuous 모드 필요할 수 있음', ipvlan: 'MAC 하나를 공유하며 IP만 분리. macvlan이 막힌 환경에 대안', overlay: 'Swarm 다중 호스트용 — DAC 범위 제외(소개만)' };
 
 export default function Networks() {
   useT();
@@ -90,7 +90,7 @@ function NetDetail({ n, cs, reload }: { n: any; cs: any[]; reload: () => void })
   const members = Object.entries(full?.Containers ?? {});
   return (
     <Card title={`네트워크: ${n.Name}`} extra={<Badge kind="info">{n.Driver}</Badge>}>
-      <KV rows={[['ID', <code>{n.Id.slice(0, 12)}</code>], ['Subnet', n.IPAM?.Config?.map((c: any) => c.Subnet).join(', ')], ['Gateway', n.IPAM?.Config?.map((c: any) => c.Gateway).join(', ')], ['Internal', String(n.Internal)], ['내장 DNS', n.Name === 'bridge' ? '없음 (기본 bridge · 호스트 resolv.conf 사본)' : n.Name === 'host' ? '없음 (호스트의 DNS 설정 사용)' : n.Name === 'none' ? '없음 (네트워크 없음)' : '127.0.0.11 (이름 해석 가능)']]} />
+      <KV rows={[['ID', <code>{n.Id.slice(0, 12)}</code>], ['Subnet', n.IPAM?.Config?.map((c: any) => c.Subnet).join(', ')], ['Gateway', n.IPAM?.Config?.map((c: any) => c.Gateway).join(', ')], ['Internal', String(n.Internal)], ['내장 DNS', n.Name === 'bridge' ? '없음 — 컨테이너 이름 해석 안 됨 (일반 도메인은 호스트 resolv.conf 사본으로 해석)' : n.Name === 'host' ? '없음 (호스트의 DNS 설정 사용)' : n.Name === 'none' ? '없음 (네트워크 없음)' : '127.0.0.11 (컨테이너 이름 해석, 그 밖의 이름은 호스트 DNS로 전달)']]} />
       <table className="t mt"><thead><tr><th>컨테이너</th><th>IPv4</th><th>MAC</th><th /></tr></thead><tbody>
         {members.map(([id, m]: any) => <tr key={id}><td>{m.Name}</td><td className="mono small">{m.IPv4Address}</td><td className="mono small">{m.MacAddress}</td>
           <td className="actions"><button className="btn sm icon" aria-label="연결 해제" title="disconnect" onClick={() => runAction('network.disconnect', { network: n.Name, container: m.Name }).then(() => { r2(); reload(); }).catch(() => {})}><Unlink /></button></td></tr>)}
@@ -106,7 +106,7 @@ function NetDetail({ n, cs, reload }: { n: any; cs: any[]; reload: () => void })
         <input className="input mono" style={{ maxWidth: 220 }} placeholder="컨테이너 이름 또는 IP" value={test.target} onChange={(e) => setTest({ ...test, target: e.target.value })} />
         <button className="btn primary" disabled={!test.target} onClick={async () => { setOut({ running: true }); try { setOut(await runAction('network.test', { network: n.Name, ...test }, { quiet: true })); } catch (e) { setOut({ ok: false, out: (e as Error).message }); } }}><Radio />테스트</button>
       </div>
-      {out && (out.running ? <div className="small muted mt">실행 중… (처음이면 busybox 이미지를 받습니다)</div> : <><Callout kind={out.ok ? 'ok' : 'err'}>{out.ok ? '성공' : '실패'}{!out.ok && n.Name === 'bridge' && test.kind === 'dns' ? ' — 기본 bridge에는 이름 기반 DNS가 없습니다! 사용자 정의 네트워크에서 다시 해 보세요.' : ''}</Callout><LogBox text={out.out ?? ''} max={160} /></>)}
+      {out && (out.running ? <div className="small muted mt">실행 중… (처음이면 busybox 이미지를 받습니다)</div> : <><Callout kind={out.ok ? 'ok' : 'err'}>{out.ok ? '성공' : '실패'}{!out.ok && n.Name === 'bridge' && test.kind === 'dns' ? ' — 기본 bridge에서는 컨테이너 이름이 자동으로 해석되지 않습니다(일반 도메인은 해석됨). 사용자 정의 네트워크에서 다시 해 보세요.' : ''}</Callout><LogBox text={out.out ?? ''} max={160} /></>)}
     </Card>
   );
 }
