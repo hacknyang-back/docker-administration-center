@@ -1,6 +1,6 @@
 # 품질 검수와 알려진 제한
 
-DAC 0.2.0은 학생마다 별도의 Ubuntu VM과 Docker 엔진을 갖는 구성을 대상으로 합니다. 공개 배포 작업은 설치와 실행 설정을 정리했습니다. 다음 제품 위험은 품질 검수 기록으로 유지합니다.
+DAC 0.2.x(0.2.0·0.2.1)는 학생마다 별도의 Ubuntu VM과 Docker 엔진을 갖는 구성을 대상으로 합니다. 공개 배포 작업은 설치와 실행 설정을 정리했습니다. 다음 제품 위험은 품질 검수 기록으로 유지합니다.
 
 | 등급 | 확인한 문제와 조건 | 관련 구현 |
 | --- | --- | --- |
@@ -13,7 +13,8 @@ DAC 0.2.0은 학생마다 별도의 Ubuntu VM과 Docker 엔진을 갖는 구성�
 | P2 | root helper 작업(설치·서비스·daemon.json·방화벽·제거)은 실제 sudo로 실행하지 않았습니다(BLOCKED). 2026-12-10 보안 검증에서 helper를 네트워크 없는 컨테이너의 실제 root로 27개 검사했고(인자 검사 우회·버전 확인 오류·검사-사용 경쟁 조건 수정), DEF-13·32·35는 가짜 Engine·가짜 sudo로 실행 확인했습니다. 실제 sudo 확인 절차: [보안 검증 보고 §8.1](SECURITY_ASSURANCE_REPORT.md). Engine 상태 조회가 4초를 넘으면 실행 중인 데몬도 `stopped`로 표시합니다. | [helper](../privileged/dac-helper.sh), [상태](../apps/server/adapters/docker.ts) |
 | P2 | **사용자 판단이 필요한 위험(ACCEPTED RISK)**: NOPASSWD helper(선택 설치, 켜면 사실상 root), 파일 저장의 검사-쓰기 경쟁 조건, 빌드 API의 프로젝트 밖 컨텍스트, 로그인 링크의 토큰과 1년 쿠키, `DAC_HOST`로 127.0.0.1 밖 노출, CSP 인라인 스타일, java-tomcat 템플릿의 root 실행. 인증 우회나 의도된 권한 경계 우회는 아니라고 판단했지만, 수용 여부는 운영 환경을 아는 사람이 정해야 합니다. 악용 조건·영향·완화: [보안 검증 보고 §8.2](SECURITY_ASSURANCE_REPORT.md) | [Security & Trust](SECURITY_AND_TRUST.md) |
 | P2 | **실제 환경에서 검증하지 못한 항목**: 실제 sudo로 실행하는 root helper, 실제 dockerd 중지·복구, 깨끗한 VM에서의 Docker 신규 설치, Docker 제거·재설치, 실제 `daemon.json` 적용·복원, Docker Hub 계정 로그인·push, 템플릿 베이스 이미지의 취약점, 작업 실행·sudo·WebSocket 경로 퍼징, Chromium 이외 브라우저, Ubuntu 22.04 이외 OS. DEF-13·26·27·29·33은 장애를 주입한 가짜 Engine으로, DEF-32·35는 가짜 sudo와 컨테이너 안의 실제 root로 확인했으며 실제 호스트 sudo 검증이 아닙니다. | [테스트 보고 §4.4·§9](TEST_REPORT.md) |
-| P3 | v0.2.0 태그와 릴리스 파일은 서명하지 않았습니다(서명 키 체계 없음). 릴리스의 SHA-256은 파일이 손상·변경되지 않았는지만 확인하며 배포자를 증명하지 않습니다. | [CHANGELOG](../CHANGELOG.md) |
+| P3 | 개념 애니메이션은 기본 설정(iptables 방화벽 백엔드, userland-proxy 사용, containerd image store)에서의 대표 동작을 그립니다. nftables 백엔드·userland-proxy=false·rootless·Docker Desktop·overlay2 graphdriver 변형은 그리지 않았고, 장면 단계를 이 호스트에서 패킷 수준으로 재현하지는 않았습니다. | [TEST_REPORT §11·§12](TEST_REPORT.md) |
+| P3 | v0.2.0·v0.2.1 태그와 릴리스 파일은 서명하지 않았습니다(서명 키 체계 없음). 릴리스의 SHA-256은 파일이 손상·변경되지 않았는지만 확인하며 배포자를 증명하지 않습니다. | [CHANGELOG](../CHANGELOG.md) |
 | P3 | 아키텍처 개념도에서 CLI 경로와 DAC 직접 API 경로의 표기를 더 명확히 할 수 있습니다. 전체 정리 안내는 시스템 prune과 볼륨 prune 옵션의 범위를 구분해야 합니다. | [아키텍처 화면](../apps/web/src/pages/Architecture.tsx), [정리 화면](../apps/web/src/pages/Engine.tsx) |
 
 보안 검증(2026-12-10)의 도구별 결과, 수정 15건, 받아들인 위험과 미검증 항목은 [Security & Trust](SECURITY_AND_TRUST.md)에 있습니다.

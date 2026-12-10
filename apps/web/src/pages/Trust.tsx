@@ -12,11 +12,14 @@ type Check = { id: string; area: string; title: string; tools: Tool[]; status: S
 type PCheck = { id: string; title: string; status: St; how: string; result: string };
 type Finding = { id: string; title: string; category: string; severity: string; risk: string; fixed: boolean | null; fixedIn: string; retest: St; retestHow: string; limits: string };
 type Residual = { title: string; status: St; why: string };
+/** A release after the verified commit: its own file list and the checks run on its changes (the full checks above stay those of verifiedCommit). */
+type Release = { version: string; tag: string; date: string; basedOn: string; sourceFiles: number; sourceDigest: string; changes: string; checks: { name: string; result: string }[]; notRerun: string };
 type Record = {
   product: string; version: string; verifiedCommit: string; verifiedAt: string; sourceDigest: string; environment: string; scope: string; openCritical: number;
   verdict: { title: string; text: string; conditions: string[] }; checks: Check[]; productChecks: PCheck[]; findings: Finding[]; residual: Residual[];
-  statusMeaning: { [k in St]?: string }; reverify: string[]; documents: string[];
-  current: { version: string; files: number; changedCount: number; missingCount: number; changed: string[]; missing: string[]; matches: boolean };
+  statusMeaning: { [k in St]?: string }; reverify: string[]; documents: string[]; release?: Release;
+  current: { version: string; files: number; changedCount: number; missingCount: number; changed: string[]; missing: string[]; matches: boolean;
+    release: { files: number; changedCount: number; missingCount: number; matches: boolean } | null };
 };
 
 const KIND: { [k in St]: 'ok' | 'err' | 'warn' | 'info' | undefined } = {
@@ -44,6 +47,9 @@ export default function Trust() {
       {c.matches
         ? <Callout kind="ok" title={tr('지금 실행 중인 코드가 이 기록의 검증 대상과 같습니다', 'The code running now is the code this record verified')}>
             {tr(`검증 때 기록한 소스 파일 ${c.files}개의 SHA-256이 모두 일치합니다 (이 화면을 열 때마다 다시 계산).`, `All ${c.files} source files recorded at verification match by SHA-256 (recomputed on every visit).`)}</Callout>
+        : c.release?.matches && r.release
+        ? <Callout kind="info" title={tr(`지금 실행 중인 코드는 릴리스 v${r.release.version} 파일과 같습니다 — 아래 공통 보안 검사 결과는 검증 커밋 ${r.verifiedCommit} 기준입니다`, `The code running now is release v${r.release.version} — the common checks below describe verified commit ${r.verifiedCommit}`)}>
+            {tr(`릴리스 파일 ${c.release.files}개의 SHA-256이 모두 일치합니다(열 때마다 다시 계산). 검증 커밋 이후 바뀐 범위와 이 릴리스에서 다시 실행한 검사는 아래 "릴리스 무결성"에 있습니다.`, `All ${c.release.files} release files match by SHA-256 (recomputed on every visit). What changed since the verified commit and what was re-run for this release is under "Release integrity" below.`)}</Callout>
         : <Callout kind="warn" title={tr('검증 이후 코드가 바뀌었습니다 — 아래 결과는 이전 코드 기준입니다', 'The code changed after verification — results below describe the earlier code')}>
             {tr(`변경 ${c.changedCount}개 · 없음 ${c.missingCount}개 · 버전 ${r.version} → ${c.version}. 다시 검증하기 전에는 이 결과를 현재 버전의 보증으로 보지 마세요.`,
               `${c.changedCount} changed, ${c.missingCount} missing, version ${r.version} → ${c.version}. Do not read these results as covering the current version until it is re-verified.`)}
@@ -60,7 +66,7 @@ export default function Trust() {
         <Card title={tr('검증 대상', 'What was verified')}>
           <KV rows={[[tr('제품', 'Product'), r.product], [tr('버전', 'Version'), r.version], [tr('검증 대상 커밋', 'Verified commit'), <code key="c">{r.verifiedCommit}</code>],
             [tr('최종 검사', 'Last checked'), new Date(r.verifiedAt).toLocaleString()], [tr('환경', 'Environment'), r.environment],
-            [tr('소스 SHA-256', 'Source SHA-256'), <code key="d" className="small" style={{ wordBreak: 'break-all' }}>{r.sourceDigest}</code>]]} />
+            [tr('소스 SHA-256 (검증 기록 · SHA256SUMS)', 'Source SHA-256 (verified record · SHA256SUMS)'), <code key="d" className="small" style={{ wordBreak: 'break-all' }}>{r.sourceDigest}</code>]]} />
         </Card>
         <Card title={tr('배포 적합성 — 범위와 제한', 'Fitness for release — scope and limits')}>
           <p><b>{r.verdict.title}</b></p>
@@ -69,6 +75,14 @@ export default function Trust() {
           <p className="small muted">{r.scope}</p>
         </Card>
       </div>
+
+      {r.release && <Card className="mt" title={tr(`릴리스 무결성 — v${r.release.version}`, `Release integrity — v${r.release.version}`)} extra={<Badge kind="info">{tr(`기준 검증 커밋 ${r.release.basedOn}`, `based on ${r.release.basedOn}`)}</Badge>}>
+        <KV rows={[[tr('태그 · 일자', 'Tag · date'), <span key="t"><code>{r.release.tag}</code> · {r.release.date}</span>], [tr('검증 커밋 이후 바뀐 범위', 'Changed since the verified commit'), r.release.changes],
+          [tr('릴리스 소스 SHA-256', 'Release source SHA-256'), <span key="d" className="small"><code style={{ wordBreak: 'break-all' }}>{r.release.sourceDigest}</code> {tr(`(파일 ${r.release.sourceFiles}개 목록의 해시)`, `(hash of the ${r.release.sourceFiles}-file list)`)}</span>],
+          [tr('이 릴리스에서 실행한 검사', 'Checks run for this release'), <ul key="c" className="small" style={{ margin: 0, paddingLeft: 18 }}>{r.release.checks.map((x) => <li key={x.name}><b>{x.name}</b> — {x.result}</li>)}</ul>],
+          [tr('다시 실행하지 않은 검사', 'Not re-run'), r.release.notRerun]]} />
+        <p className="small muted">{tr('SHA-256은 파일이 손상·변경되지 않았는지 확인하는 값이며 배포자를 증명하는 서명이 아닙니다.', 'SHA-256 shows the files are unchanged; it is not a signature proving who published them.')}</p>
+      </Card>}
 
       <Section title={tr('공통 보안 검증 10개 분야', 'Ten common security checks')} />
       <div className="trust-list">

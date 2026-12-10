@@ -4,20 +4,34 @@
 
 ## [Unreleased]
 
-### Fixed — 교육 그림·애니메이션 기술 정확성 (브랜치 `edu-accuracy`, 미릴리스)
+## [0.2.1] - 2026-12-10
+
+**교육 그림 정확성 수정 릴리스 (STEP 07-A).** 새 기능 없이 교육 그림·애니메이션·설명의 기술 오류를 고치고, 보안 검증 화면이 검증 커밋과 릴리스의 무결성 정보를 나눠 보여 주게 했습니다. v0.2.1 이후 개발을 멈추고 실제 강의에서 개선 요구를 모읍니다.
+
+### Fixed — 교육 그림·애니메이션 기술 정확성 (STEP 07-A)
 근거: OCI Image Spec(manifest·config), containerd content-flow, moby 소스(`daemon/monitor.go`, `daemon/containerd/image_pull.go`), Docker 문서(네트워크 DNS·포트 게시·ufw·저장소 드라이버·빌드 캐시·Compose 시작 순서·Ubuntu 설치), `dockerd --help`. 상세는 `docs/TEST_REPORT.md` §11.
 - **이미지 Pull**: config(JSON)를 세 번째 파일시스템 레이어로 그린 오류. 매니페스트 → config 1개 + layers[] → content store(blob 원본) → snapshotter(레이어만 풀기)로 다시 그림. 레지스트리에서 받는 주체는 containerd가 아니라 dockerd(containerd 클라이언트)로 바로잡음(아키텍처 장면·명령 흐름 탭도 같이).
 - **컨테이너 생애주기**: 재시작 정책은 `exited → restarting`이 아니라 `running → restarting → running`. 반대 방향 화살표 라벨이 겹쳐 읽히지 않던 문제(pause/unpause, stop/start).
 - **이름 기반 DNS**: 내장 DNS가 답을 api로 보내는 것처럼 그린 화살표를 묻는 쪽(web)으로, 실제 통신은 bridge를 거치도록. 기본 bridge는 내장 DNS가 아니라 호스트 resolv.conf의 DNS 서버에 묻는다는 점을 반영.
 - **포트 게시**: 같은 호스트의 127.0.0.1 연결은 docker-proxy(userland-proxy 기본값)가 중계하고, 외부 연결만 nat DNAT를 거치도록 분리.
 - **Compose up**: 화살표 의미를 depends_on으로 통일, web이 api를 기다리는 근거(depends_on: api)와 "condition이 없으면 실행됨까지만 대기"를 명시, 가려지던 라벨.
-- **레이어·빌드 캐시·멀티 스테이지**: 레이어는 RUN·COPY·ADD만 만든다(CMD·ENV는 config). CMD를 다시 실행되는 레이어로 표시하던 것 수정. 근거 없는 크기·시간 수치(1.1 GB, 50 MB, 30초+, 1초 내) 제거, 잘리던 팁 문장.
+- **레이어·빌드 캐시·멀티 스테이지**: 파일시스템을 바꾸는 명령이 레이어를 만든다(주로 RUN·COPY·ADD, 없는 디렉터리를 만드는 WORKDIR 등. CMD·ENV는 config만). CMD를 다시 실행되는 레이어로 표시하던 것 수정. 근거 없는 크기·시간 수치(1.1 GB, 50 MB, 30초+, 1초 내) 제거, 잘리던 팁 문장.
 - **레지스트리**: `localhost:5000`은 다른 서버에서 그 서버 자신을 뜻하므로 실제 주소·TLS/insecure-registries가 필요함을 명시, push 순서(레이어 → config·매니페스트).
 - 그 밖에: 명령 흐름(run)의 순서(네트워크 준비는 start 때), VM 장면의 "지금 VMware VM에서 실행 중" 단정·근거 없는 크기 문구, seccomp/AppArmor 역할, OOM 137 조건, Ubuntu docker.io를 "오래된"이 아닌 "비공식"으로.
 - 실데이터 그림: 네트워크 상세가 host·none 네트워크에도 "내장 DNS 127.0.0.11"을 표시하던 문제, Compose 선언 구성도가 익명 볼륨을 bind mount로·tmpfs를 `undefined`로 표시하던 문제, 실제 구성 체인의 첫 칸 이름(CLI · DAC).
 - 템플릿 요청 흐름: nginx-reverse-proxy(`a → b` 직렬이 아니라 경로별 a 또는 b), mysql(init 스크립트 → db → 데이터), local-registry(push는 dockerd가 수행). 카드 제목 "요청·데이터 흐름".
 - Dockerfile Studio 지시사항 도움말에서 FROM을 "메타데이터"로 표시하던 배지.
+- 표현 보완 4건: ① "RUN·COPY·ADD만 레이어" 단정을 "파일시스템을 바꾸는 명령(WORKDIR이 디렉터리를 만들 때 포함)"으로(이 호스트에서 `WORKDIR` 새 디렉터리가 8.19 kB 레이어를 만드는 것을 확인), Dockerfile Studio에 WORKDIR 표시 ② docker-proxy·DNAT 경로는 기본 설정(iptables 방화벽 백엔드, userland-proxy 사용)의 대표 동작임을 명시 ③ 기본 bridge에서 컨테이너 이름 자동 해석(서비스 검색)이 없는 것과 일반 도메인 이름 해석(호스트 resolv.conf 사본)을 구분 ④ 토폴로지의 TCP 확인은 포트 연결까지만 확인하고 앱 정상 동작은 아님을 명시(배지 `TCP 연결 성공`과 안내 문장).
 - 장면 렌더러: 반대 방향 화살표를 나란히 그리는 `off`, 화살표 라벨을 박스 위에(배경 테두리) 표시. 장면 데이터 단위 테스트(`tests/unit/scenes.test.ts`, 참조 무결성 + 이번 오류 3건 회귀 방지).
+
+### Security — 릴리스 무결성 표시
+- 보안 검증 기록(검증 커밋 `b7f5d88`, 공통 10개 분야, `content/security/SHA256SUMS`)은 그대로 두고, 릴리스용 파일 목록 `content/security/RELEASE-SHA256SUMS`(222개)와 기록의 `release` 항목을 추가했습니다(`node scripts/security-record.ts release <version>`). 보안 검증 화면은 실행 중인 코드가 검증 기록과 같은지, 릴리스 파일과 같은지, 둘 다 다른지를 구분해 보여 주고, 릴리스에서 실행한 변경 범위 검사와 다시 실행하지 않은 검사를 따로 표시합니다.
+- v0.2.1에서 실행한 검사: 변경 범위 확인(서버 쪽은 `apps/server/lib/assurance.ts`만 변경, 의존성 동일), `security-check` 73/73, npm audit 0건·서명 확인, 변경분 비밀값·위험 패턴 0건, 단위 테스트 53/53, 실제 Engine `e2e:real`(core·vim 제외) 30/30, 브라우저 재검증. 외부 스캐너 10개 분야는 다시 실행하지 않았습니다(결과는 `b7f5d88` 기준).
+
+### Docs
+- README·PROJECT_STATUS의 AI Agent Boarding 로드맵을 DAC 교육 제품 로드맵(STEP 07-A 완료, 07-B~10 Planned)으로 바꿨습니다.
+- `docs/CLASSROOM_FEEDBACK.md`: 실제 강의에서 모을 개선 요구와 향후 검토 대상 6가지(현재 상태 포함). 이번 릴리스에서는 개발하지 않았습니다.
+- `docs/TEST_REPORT.md` §11·§12, `docs/SECURITY_ASSURANCE_REPORT.md` §8.3, `docs/CONTENT_VERIFICATION.md` §6, `docs/KNOWN_ISSUES.md`.
 
 ## [0.2.0] - 2026-12-10
 
@@ -116,5 +130,6 @@
 - 작업 로그 비밀 마스킹이 JSON 키 형태(`"token":"…"`)도 처리
 - 토큰 파일을 처음부터 0600으로 생성
 
-[Unreleased]: https://github.com/hacknyang-back/docker-administration-center/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/hacknyang-back/docker-administration-center/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.1
 [0.2.0]: https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.0

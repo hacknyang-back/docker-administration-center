@@ -1,6 +1,6 @@
 # 테스트 보고 (TEST_REPORT)
 
-실행일: 2026-12-05 (가짜 Engine) · **2026-12-09 (실제 Engine)** · **2026-12-10 (기능 실증 감사, 실제 Engine)** · **2026-12-10 (보안 검증, §9)** · **2026-12-10 (v0.2.0 릴리스 회귀, §10)** · **2026-12-10 (교육 그림 정확성, §11, 브랜치 `edu-accuracy`)** · Ubuntu 22.04.5 (VMware), Node 26, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1
+실행일: 2026-12-05 (가짜 Engine) · **2026-12-09 (실제 Engine)** · **2026-12-10 (기능 실증 감사, 실제 Engine)** · **2026-12-10 (보안 검증, §9)** · **2026-12-10 (v0.2.0 릴리스 회귀, §10)** · **2026-12-10 (교육 그림 정확성, §11·§12, v0.2.1)** · Ubuntu 22.04.5 (VMware), Node 26, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1
 
 > 2·3절은 **가짜 Engine** 결과, **4절과 8절이 실제 Docker Engine 실측**입니다. 4절에서 "미검증"으로 적은 항목은 아직 실제 환경에서 확인하지 않은 것입니다. 8절(2026-12-10 기능 감사)이 확인한 항목은 4.4·4.5보다 우선합니다.
 
@@ -204,9 +204,9 @@ GitHub가 자동으로 붙이는 "Source code" 압축 파일은 GitHub가 만든
 
 README용 새 캡처 5장 가운데 Dockerfile Studio·Build Center·템플릿·트러블슈팅은 격리 인스턴스(8013, 별도 데이터·작업 폴더, 실제 Engine 읽기만)에서, Security & Trust는 8002에서 찍었습니다. 8002에서 찍은 Dockerfile·Build 화면은 사용자 홈 경로가 보여 쓰지 않았습니다.
 
-## 11. 교육 그림·애니메이션 기술 정확성 검토 (2026-12-10, 브랜치 `edu-accuracy`, 미릴리스)
+## 11. 교육 그림·애니메이션 기술 정확성 검토 (2026-12-10, STEP 07-A, v0.2.1에 포함)
 
-v0.2.0(`339162a`)을 그대로 두고 별도 브랜치에서 진행했습니다. 링크 존재가 아니라 **그림의 구성 요소·화살표·단계 하나하나**를 아래 1차 근거와 대조했습니다. 이 브랜치는 보안 검증(§9) 이후 코드가 바뀌었으므로 보안 검증 화면은 "기록과 다름" 경고를 내는 것이 정상입니다(검증 기록은 `b7f5d88` 기준 그대로).
+v0.2.0(`339162a`)을 그대로 두고 별도 브랜치 `edu-accuracy`에서 진행했고, v0.2.1로 릴리스했습니다(§12). 링크 존재가 아니라 **그림의 구성 요소·화살표·단계 하나하나**를 아래 1차 근거와 대조했습니다. 이 절의 수치는 1차 검토 시점 기준이며, 이후 표현 보완과 릴리스 검증은 §12에 있습니다.
 
 ### 11.1 범위
 
@@ -230,7 +230,7 @@ OCI Image Spec `manifest.md`·`config.md`("Layers do not have configuration meta
 | 3 | 생애주기 | `exited → restarting` 화살표 | `running → restarting → running`, on-failure·수동 stop 조건 명시 |
 | 4 | 이름 기반 DNS | 내장 DNS → api로 답이 가는 화살표, 기본 bridge도 내장 DNS에 묻는 것처럼 | 답은 묻는 web으로, 통신은 bridge 경유. 기본 bridge는 호스트 resolv.conf의 DNS 서버에 묻고 실패 |
 | 5 | 포트 게시 | 127.0.0.1 접속도 iptables NAT로만 | loopback은 **docker-proxy** 중계, 외부만 nat DNAT. 0.0.0.0 게시는 ufw(INPUT)보다 먼저 처리 |
-| 6 | 레이어 | "Dockerfile 명령마다 레이어" | FROM은 베이스 레이어, RUN·COPY·ADD만 레이어, CMD·ENV는 config |
+| 6 | 레이어 | "Dockerfile 명령마다 레이어" | FROM은 베이스 레이어, 파일시스템을 바꾸는 명령이 레이어(주로 RUN·COPY·ADD, 디렉터리를 만드는 WORKDIR 포함 — §12에서 보완), CMD·ENV는 config |
 | 7 | 빌드 캐시 | CMD를 다시 실행되는 레이어로 표시(빨강) | CMD는 설정만 기록·실행 단계 아님 |
 | 8 | Compose up | depends_on 없는 web을 "마지막에 시작", 화살표가 통신·의존 혼용 | web `depends_on: api`, 화살표 = depends_on, condition 없으면 "실행됨"까지만 대기 |
 | 9 | 레지스트리 | `localhost:5000` 이미지를 "다른 서버"에서 그대로 pull | 다른 서버는 실제 주소 + TLS 또는 insecure-registries 필요 |
@@ -257,3 +257,36 @@ OCI Image Spec `manifest.md`·`config.md`("Layers do not have configuration meta
 - 장면은 개념도입니다. 실제 Engine 동작과의 일치는 문서·소스로 확인했고, 장면 단계마다 이 호스트에서 패킷 경로(docker-proxy vs DNAT)나 재시작 상태 전이를 재현하지는 않았습니다(iptables 조회·dockerd 설정 확인에 root 필요).
 - Engine 29의 nftables 방화벽 백엔드, rootless 모드, graphdriver(기존 overlay2) 저장소에서의 pull 경로는 장면에 반영하지 않았습니다(이 호스트는 iptables + containerd image store).
 - 영어 캡션은 함께 고쳤지만 영어 화면 감사는 하지 않았습니다. 1440 외 너비는 이번 검사 범위 밖입니다.
+
+## 12. 표현 보완과 v0.2.1 릴리스 회귀 (2026-12-10, STEP 07-A)
+
+### 12.1 표현 보완 4건
+
+| # | 수정 전 | 수정 후 | 근거 |
+|---|---|---|---|
+| 1 | "RUN·COPY·ADD만 레이어를 만든다" (장면, 이미지 history 안내, 학습·Easy, Dockerfile Studio) | 파일시스템을 바꾸는 명령이 레이어를 만든다 — 주로 RUN·COPY·ADD, 없는 디렉터리를 만드는 WORKDIR 등. Dockerfile Studio의 WORKDIR에 "디렉터리를 새로 만들면 레이어" 표시 | storage driver 문서 "Commands that modify the filesystem create a new layer", Dockerfile reference "If the WORKDIR doesn't exist, it will be created". **실측**: `FROM busybox` + `WORKDIR /dac-wd-new` 빌드 → 레이어 1 → 2, history에서 WORKDIR 8.19 kB (테스트 이미지는 바로 삭제) |
+| 2 | docker-proxy·DNAT 경로를 조건 없이 서술 | 기본 설정(iptables 방화벽 백엔드, userland-proxy 사용)의 대표 동작임을 장면 첫 단계·DNAT 단계·방화벽 장면·명령 흐름·학습 모듈에 명시. nftables·userland-proxy=false·rootless·Docker Desktop은 경로가 다름 | `dockerd --help`(`--userland-proxy` 기본 true), 포트 게시·패킷 필터링 문서 |
+| 3 | 기본 bridge는 "이름 해석/이름 기반 DNS가 없음" | 컨테이너 이름 자동 해석(서비스 검색)은 없고, 일반 도메인 이름은 호스트 resolv.conf 사본의 DNS 서버로 해석됨. 사용자 정의 네트워크의 내장 DNS는 컨테이너 이름을 답하고 그 밖의 이름은 호스트 DNS로 넘김(장면, 네트워크 상세·통신 테스트 안내, 학습·Easy·트러블슈팅). 장면의 실패 표시는 DNS 서버가 아니라 이름을 찾지 못한 web에 | 네트워크 문서(DNS) |
+| 4 | 토폴로지 "초록 = TCP 연결 확인됨", 배지 `연결 확인됨` | "TCP 포트 연결 성공(앱 정상 동작은 별도 확인)", 배지 `TCP 연결 성공`, 표 아래 "응답·인증·데이터 정상 여부는 확인하지 않음" | `nc -z`는 연결 수립만 확인. `e2e:real`은 TCP 확인과 별도로 실제 요청(host → nginx → app → cache)을 검사 |
+
+### 12.2 회귀 검사 (격리 인스턴스 8013, 실제 Engine 29.10.1, 릴리스 트리)
+
+| 검사 | 결과 | 구분 |
+|---|---|---|
+| 단위 테스트 · 타입 검사 · 빌드 · 레퍼런스 ID | 53/53 · 통과 · 통과 · 통과 | 자동 |
+| 장면 단계 자동 검사 (15장면 전 단계) | 97단계, 화살표·캡션 겹침·잘림 0, 콘솔 오류 0 (기존 영역 제목 접촉 5종 제외) | 실제 브라우저 |
+| 화면 감사 (보안 검증, 이미지, Dockerfile, 네트워크, 아키텍처·명령 흐름, Compose, 템플릿, 학습 6개, Easy 2개, 트러블슈팅 × 라이트·다크) | 34화면 문제 0, 콘솔 오류·CSP 위반 0 | 실제 브라우저 |
+| 바뀐 문구 표시 확인 (Dockerfile WORKDIR 배지·레이어 탭, 네트워크 상세 DNS 행, Easy 09·10, 학습 5개, 명령 흐름) | 모두 표시 | 실제 브라우저 |
+| `e2e:real` (core·vim 설치 제외) | 30/30 — 토폴로지·설정 근거·TCP 확인·`TCP 연결 성공` 배지·실제 3-Tier 요청·파일 충돌 409·PTY vi. 전후 Docker 자원 차이 없음 | 실측 |
+| `security-check` · npm audit · 변경분 패턴 검사 | 73/73 · 0건 · 0건 (`docs/SECURITY_ASSURANCE_REPORT.md` §8.3) | 실측 |
+| 보안 검증 화면 무결성 | 실행 중 코드 = v0.2.1 파일 222개 일치, 검증 기록(v0.2.0) 대비 28개 다름 — 화면은 "공통 검사 결과는 `b7f5d88` 기준"으로 구분 표시 | 실측 |
+
+### 12.3 8002 반영
+
+DEPLOY_8002
+
+### 12.4 미검증
+- §11.5의 항목(패킷 경로·재시작 전이의 호스트 재현, nftables·rootless·graphdriver 변형, 영어 화면 감사, 1440 외 너비).
+- 외부 스캐너 10개 분야와 helper 실제 root 검사는 v0.2.1에서 다시 실행하지 않았습니다(결과는 `b7f5d88` 기준).
+- `e2e:real`의 core 작업(이미지 pull·컨테이너 실행 등)과 vim 설치 검사는 이번에 실행하지 않았습니다. 해당 서버 코드는 바뀌지 않았습니다.
+

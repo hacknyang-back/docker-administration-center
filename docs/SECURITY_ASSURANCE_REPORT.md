@@ -271,6 +271,36 @@ sudo ./privileged/setup-helper.sh --remove
 - 공개 예정 스크린샷 134장은 전체 경로를 표시하는 화면(Dockerfile Studio·Build의 프로젝트 폴더 카드, 설정)이 들어 있지 않음을 코드와 대표 캡처로 확인했습니다. 다른 화면은 `~`나 격리 인스턴스의 `/tmp` 경로만 보여 줍니다.
 - `.security/raw/`, `dist/`, `node_modules/`, 토큰·DB는 추적하지 않습니다.
 
+### 8.3 v0.2.1 변경 범위 검증 (2026-12-10, STEP 07-A)
+
+v0.2.1은 교육 그림·문구를 고친 수정 릴리스입니다. 전체 전문 검사는 반복하지 않았고, 위 판정과 10개 분야 결과는 검증 커밋 `b7f5d88` 기준으로 그대로 둡니다. 검증 기록과 릴리스의 무결성 정보는 따로 둡니다.
+
+| 구분 | 파일 | 기준 |
+|---|---|---|
+| 검증 기록 | `content/security/SHA256SUMS` (222개, 바꾸지 않음) | v0.2.0 파일 = `b7f5d88` + version 값 |
+| 릴리스 | `content/security/RELEASE-SHA256SUMS` (222개) | v0.2.1 파일. `assurance.json`의 `release` 항목(`node scripts/security-record.ts release 0.2.1`) |
+
+보안 검증 화면은 실행 중인 코드가 둘 중 어느 쪽과 같은지 보여 줍니다. v0.2.1을 실행하면 "릴리스 v0.2.1 파일과 같음, 공통 검사 결과는 `b7f5d88` 기준"으로 표시되고, 검증 기록과는 28개 파일이 다릅니다.
+
+**`b7f5d88` 이후 바뀐 범위**: 웹 화면 표시(장면 데이터·렌더러·문구), 템플릿 3개의 흐름 문구, 학습·Easy·트러블슈팅 콘텐츠, 보안 검증 화면의 릴리스 무결성 표시. 서버·root helper·설치 스크립트·Action 정의 중 바뀐 파일은 `apps/server/lib/assurance.ts` 하나입니다. 이 파일은 고정된 이름의 목록 파일(`content/security/` 안)만 읽습니다. 의존성 목록은 같고 `package-lock.json`은 version 값만 다릅니다.
+
+| 검사 | 결과 |
+|---|---|
+| `tests/e2e/security-check.ts` (격리 인스턴스) | **73/73** — 접근 통제 32/32, 보안 헤더 5/5, 입력 검증 36/36 |
+| npm audit (npm 11.21.3) · npm audit signatures | 운영·전체 의존성 취약점 0건 · 레지스트리 서명 31개, attestation 12개, 무효·누락 없음 |
+| 변경분 패턴 검사 (`git diff b7f5d88`의 추가된 줄) | 토큰·키·비밀번호 형태 0건, 위험한 출력·실행 코드(`dangerouslySetInnerHTML`·`innerHTML`·`eval`·`new Function`·`child_process`) 추가 0건. Gitleaks가 이 환경에 없어 정규식으로 대신했습니다 |
+| 단위 테스트 · 타입 검사 · 빌드 | 53/53 · 통과 · 통과 |
+| 실제 Engine `e2e:real` (core·vim 설치 제외) | 30/30, 테스트 전후 Docker 자원 차이 없음 |
+| 브라우저 재검증 | 화면 34개 문제 0, 콘솔 오류·CSP 위반 0, 실행 중 코드 = 릴리스 파일 222개 일치 |
+
+**공개 전 민감정보 점검**:
+- 실행 중인 두 DAC 인스턴스의 토큰은 모든 커밋과 공개 대상 트리에서 0건입니다.
+- 개인 홈 경로와 이메일은 트리와 이력에서 0건입니다.
+- 이 VM의 실제 호스트 이름이 가짜 Engine 픽스처(`tests/fixtures/fake-engine.ts`의 `Name`)에 있었습니다. 2026-12-05 커밋 `0448ac1`부터 이미 공개된 이력입니다. v0.2.1 트리에서는 `dac-lab-vm`으로 바꿨습니다. 이력은 다시 쓰지 않았으므로 이전 커밋과 v0.2.0에는 남아 있습니다. 웹 화면은 호스트 이름을 표시하지 않으므로 공개 스크린샷에는 나오지 않습니다.
+- 새 이미지 파일은 없습니다.
+
+**다시 실행하지 않은 것**: 공통 10개 분야의 외부 도구(Semgrep·ShellCheck·Bandit·Trivy·Gitleaks·OWASP ZAP·ClamAV·TShark·strace)와 helper 실제 root 검사. 이 도구들은 이 환경에 설치되어 있지 않고, 이번 범위의 변경은 서버 권한 경계에 닿지 않습니다. 다음 전체 검증 때 v0.2.1 이후 코드로 다시 실행해야 합니다.
+
 ## 9. 내부 증거 위치 (git 무시, 저장소 밖으로 내보내지 않음)
 
 | 파일 (`.security/raw/2026-12-10/`) | 내용 |

@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-갱신: 2026-12-10 · 버전 0.2.0 · 브랜치 `master` · 태그 `v0.2.0`
+갱신: 2026-12-10 · 버전 0.2.1 · 브랜치 `master` · 태그 `v0.2.1` (안정 기준선 `v0.2.0`)
 
 ## 개발 진행도
 
@@ -11,13 +11,16 @@
 | 03 | Enterprise UI/UX Redesign | Completed |
 | 04 | Deep Functional Audit & Remediation | Completed — limitations documented |
 | 05 | Security Assurance & Trust Center | Completed — limitations documented |
-| 06 | Stable Baseline Release (v0.2.0) | Completed — limitations documented |
-| 07 | AI Agent Boarding | Undecided |
-| 08 | AI Integration Validation | Undecided |
-| 09 | Final AI Security & Regression | Undecided |
-| 10 | AI-Integrated Product Release | Undecided |
+| 06 | Stable Baseline Release (v0.2.0) | Completed (v0.2.0) — limitations documented |
+| 07-A | Technical Accuracy & Visualization Assurance (v0.2.1) | Completed (v0.2.1) — 미검증 항목은 `docs/TEST_REPORT.md` §11·§12 |
+| 07-B | Real Classroom Validation | Planned |
+| 08 | Targeted Educational Enhancement | Planned |
+| 09 | Final Educational & Functional Regression | Planned |
+| 10 | Educational Product Release | Planned |
 
-현재 목표는 독립형 Docker 관리·교육 제품의 안정적인 완성입니다. STEP 07 이후의 AI 연동은 정해지지 않았고 개발을 시작하지 않았습니다.
+**개발 중단 (2026-12-10, v0.2.1 이후).** 약 2주 뒤 실제 Docker 강의 준비에서 다시 사용하고, 수업에서 나온 개선 요구를 `docs/CLASSROOM_FEEDBACK.md`에 모아 STEP 08에서 한꺼번에 판단합니다. 그 전에는 새 기능을 개발하지 않습니다.
+
+**v0.2.1 (2026-12-10, [Release](https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.1))**: STEP 07-A 교육 그림·애니메이션 정확성 수정(오류 16종 + 표현 보완 4건)과 보안 검증 화면의 릴리스 무결성 표시. 공통 보안 검사 기록은 검증 커밋 `b7f5d88` 기준 그대로 두고, v0.2.1의 변경 범위 검사와 파일 SHA-256 목록을 따로 기록했습니다(`docs/SECURITY_ASSURANCE_REPORT.md` §8.3, `docs/TEST_REPORT.md` §12).
 
 **v0.2.0 (2026-12-10, [Release](https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.0), 태그 커밋 `af3c2ca`)**: 보안 검증 커밋 `b7f5d88`과 실행 코드 범위의 차이는 version 값뿐입니다. 릴리스 트리에서 단위 테스트 35/35, 타입 검사, 빌드, 레퍼런스 ID, 실제 Engine에 연결된 주요 화면 18개(콘솔 오류·CSP 위반 0), 인증·보안 헤더, 실행 중 무결성(파일 222개 일치)을 다시 확인했습니다. 나머지 검사 결과는 각 단계의 커밋 기준입니다(`docs/TEST_REPORT.md` §10).
 
@@ -69,4 +72,5 @@ UI/UX 고도화(기능 추가 없음) 완료: 변경 전후 캡처, 개선 노�
 
 1. 깨끗한 VM 스냅샷 + sudo: 설치 센터 → Docker 설치 → docker 그룹 → `sg docker`, 서비스 관리, daemon.json 적용·복원, 제거. root 관련 수정(DEF-13, 32, 35, SEC-01, 02, 15)도 이때 실측합니다. 절차: `docs/SECURITY_ASSURANCE_REPORT.md` §8.1.
 2. `docs/verification/REMEDIATION_REPORT.md`의 남은 제한(터미널에서 바꾼 원격 Context 표시, 파일 쓰기 TOCTOU, Engine 상태 시간 초과)을 검토합니다. 파일 쓰기 TOCTOU·빌드 컨텍스트·NOPASSWD helper는 사용자 판단이 필요한 위험으로 기록했습니다(`docs/SECURITY_ASSURANCE_REPORT.md` §8.2).
-3. 릴리스 서명: 신뢰할 수 있는 서명 키 체계가 생기면 태그와 릴리스 파일에 서명합니다. v0.2.0은 서명하지 않았습니다.
+3. 릴리스 서명: 신뢰할 수 있는 서명 키 체계가 생기면 태그와 릴리스 파일에 서명합니다. v0.2.0·v0.2.1은 서명하지 않았습니다.
+4. STEP 07-B: 실제 강의에서 `docs/CLASSROOM_FEEDBACK.md`의 검토 대상을 확인하고 요구를 기록합니다.

@@ -48,3 +48,7 @@ python3 scripts/gen-reference-mapping.py   # docs/REFERENCE_MAPPING.md 재생성
 
 - 콘텐츠 문장의 정확성은 작성 시 공식 문서와 대조했으나, 문서 개정 시 자동 감지는 URL 생존 여부까지만 합니다.
 - 영어(en) UI 문자열은 있으나 학습 모듈 본문은 한국어(ko)만 제공합니다.
+
+## 6. 그림·애니메이션 기술 정확성 (2026-12-10, STEP 07-A, v0.2.1)
+
+링크가 있다는 것만으로 검증을 끝내지 않고, 그림의 구성 요소·화살표 방향·단계 순서·설명 문장을 Docker 공식 문서, Compose Specification, OCI Image Spec, containerd·BuildKit 문서, moby 소스와 대조했습니다. 대상은 개념 애니메이션 15개, 명령 흐름 3개, 템플릿 흐름 15개, 실데이터 그림 7개입니다. 수정 내용, 근거, 브라우저 재검증, 미검증 항목은 `docs/TEST_REPORT.md` §11(1차 검토)·§12(표현 보완과 v0.2.1 릴리스)에 있습니다. 강의에서 나오는 개선 요구는 `docs/CLASSROOM_FEEDBACK.md`에 모읍니다.

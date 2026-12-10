@@ -7,7 +7,7 @@
 **Docker Administration Center** · 실제 Docker Engine을 설치·관리·운영하고, 그 구조와 변화를 눈으로 확인하는 웹 콘솔<br>
 <sub>Install, operate and see a real Docker Engine on your Ubuntu VM: every click shows the CLI and Engine API behind it.</sub>
 
-![Version](https://img.shields.io/badge/version-0.2.0-0D9488)
+![Version](https://img.shields.io/badge/version-0.2.1-0D9488)
 ![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04_%7C_24.04-E95420?logo=ubuntu&logoColor=white)
 ![Docker Engine API](https://img.shields.io/badge/Docker-Engine_API-2496ED?logo=docker&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-22.18%2B-5FA04E?logo=nodedotjs&logoColor=white)
@@ -173,7 +173,7 @@ UI 개편 전후 비교 캡처는 [docs/ui](docs/ui/README.md)에 있습니다.
 
 ## 검증 성과
 
-검사마다 수행한 단계와 커밋이 다릅니다. 아래 결과를 모두 v0.2.0 빌드에서 다시 실행한 것은 아닙니다. v0.2.0에서 다시 실행한 범위는 표의 마지막 줄에 따로 적었습니다.
+검사마다 수행한 단계와 커밋이 다릅니다. 아래 결과를 모두 v0.2.1 빌드에서 다시 실행한 것은 아닙니다. 릴리스마다 다시 실행한 범위는 표의 마지막 줄들에 따로 적었습니다.
 
 | 단계 · 대상 | 검사 | 결과 |
 |---|---|---|
@@ -192,6 +192,8 @@ UI 개편 전후 비교 캡처는 [docs/ui](docs/ui/README.md)에 있습니다.
 | | 전 화면 감사(가짜 Engine 200 + 실제 Engine 200) | 콘솔 오류 0, CSP 위반 0 |
 | **v0.2.0 릴리스** (STEP 06) | 단위 테스트 · 타입 검사 · 빌드 · 레퍼런스 ID | 35/35 · 통과 · 통과 · 통과 |
 | | 주요 화면 18개(실제 Engine) · Security & Trust 화면 · 인증·보안 헤더 · 실행 중 무결성 | 문제 0 · 콘솔 오류 0 · 401 거부와 헤더 5개 · 222개 파일 일치 |
+| **교육 그림 정확성** (STEP 07-A) | 개념 애니메이션 15개 · 명령 흐름 3개 · 템플릿 흐름 15개 · 실데이터 그림 7개를 공식 문서·명세·소스와 대조 | 오류 16종 수정, 장면 단계 자동 검사(97단계) 겹침·잘림 0 |
+| **v0.2.1 릴리스** | 단위 테스트 · 타입 검사 · 빌드 · `security-check` · npm audit · 실제 Engine `e2e:real`(core·vim 제외) | 53/53 · 통과 · 통과 · 73/73 · 취약점 0 · 30/30, 바뀐 화면 34개 문제 0 |
 
 - **실측과 대체 검증을 구분합니다.** root helper를 실제 sudo로 실행하는 경로(Docker 설치·제거, `daemon.json` 적용, 서비스 제어)와 실제 dockerd 중지는 운영 환경을 바꾸므로 실행하지 않았습니다(BLOCKED). 대신 장애를 주입하는 가짜 Engine, 가짜 sudo, 네트워크 없는 컨테이너 안의 실제 root로 확인했고, 이를 실제 호스트 sudo 검증으로 보지 않습니다.
 - 재현 방법: `npm test`, `npm run typecheck`, `npm run e2e:real`, `npm run e2e:functional`, `node tests/e2e/security-check.ts`, `bash tests/e2e/helper-root-check.sh`, `scripts/security-scan.sh`
@@ -200,12 +202,13 @@ UI 개편 전후 비교 캡처는 [docs/ui](docs/ui/README.md)에 있습니다.
 
 ## Security & Trust
 
-DAC 접속 토큰은 Docker 권한, 즉 그 호스트의 root와 같은 권한입니다. 그래서 제품 자체를 10개 분야에서 검사하고 결과를 공개합니다. 앱의 **기타 → 보안 검증** 화면과 [SECURITY_AND_TRUST.md](docs/SECURITY_AND_TRUST.md)는 같은 기록(`content/security/assurance.json`)에서 나옵니다. 화면은 열 때마다 실행 중인 소스 파일 222개의 SHA-256을 기록과 대조하고, 다르면 경고합니다. 하나의 보안 점수는 만들지 않습니다.
+DAC 접속 토큰은 Docker 권한, 즉 그 호스트의 root와 같은 권한입니다. 그래서 제품 자체를 10개 분야에서 검사하고 결과를 공개합니다. 앱의 **기타 → 보안 검증** 화면과 [SECURITY_AND_TRUST.md](docs/SECURITY_AND_TRUST.md)는 같은 기록(`content/security/assurance.json`)에서 나옵니다. 화면은 열 때마다 실행 중인 소스 파일의 SHA-256을 검증 기록(222개)과 릴리스 목록에 대조해, 어느 쪽과 같은지 또는 둘 다 다른지 보여 줍니다. 하나의 보안 점수는 만들지 않습니다.
 
 | 항목 | 값 |
 |---|---|
 | 검사 일자 · 검증 대상 커밋 | 2026-12-10 · `b7f5d88` |
-| 릴리스 v0.2.0과의 관계 | 실행 코드 범위의 차이는 `package.json`·`package-lock.json`의 version 값뿐(`git diff b7f5d88 v0.2.0`로 확인 가능). SHA-256 목록은 v0.2.0 파일 기준 |
+| 릴리스 v0.2.0과의 관계 | 실행 코드 범위의 차이는 `package.json`·`package-lock.json`의 version 값뿐(`git diff b7f5d88 v0.2.0`로 확인 가능). 검증 기록의 SHA-256 목록(`SHA256SUMS`)은 v0.2.0 파일 기준 |
+| 릴리스 v0.2.1과의 관계 | 교육 그림·문구와 보안 검증 화면의 릴리스 무결성 표시가 바뀌었습니다. 서버 코드 중 바뀐 것은 이 표시용 `apps/server/lib/assurance.ts`뿐이고, root helper·설치 스크립트·Action·의존성은 같습니다. 위 10개 분야 결과는 다시 실행하지 않았고 `b7f5d88` 기준입니다. v0.2.1에서 실행한 변경 범위 검사와 v0.2.1 파일의 SHA-256 목록(`RELEASE-SHA256SUMS`)은 따로 기록했습니다 |
 | 판정 | **조건부**: 로컬(127.0.0.1) 단일 사용자 도구로 사용 가능. 실제 sudo 경로가 BLOCKED라 정식 배포 판정은 하지 않음 |
 | 미해결 중대 위험 | 0건 (인증 우회·임의 명령 실행·비밀 유출·데이터 파괴) |
 
@@ -242,13 +245,14 @@ DAC 특화 검사 17개: PASS 12 · MITIGATED 1 · ACCEPTED RISK 2 · BLOCKED 2.
 | 03 | Enterprise UI/UX Redesign | Completed |
 | 04 | Deep Functional Audit & Remediation | Completed — limitations documented |
 | 05 | Security Assurance & Trust Center | Completed — limitations documented |
-| 06 | Stable Baseline Release ([v0.2.0](https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.0)) | Completed — limitations documented |
-| 07 | AI Agent Boarding | Undecided |
-| 08 | AI Integration Validation | Undecided |
-| 09 | Final AI Security & Regression | Undecided |
-| 10 | AI-Integrated Product Release | Undecided |
+| 01–06 | Stable Baseline Release ([v0.2.0](https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.0)) | Completed (v0.2.0) |
+| 07-A | Technical Accuracy & Visualization Assurance ([v0.2.1](https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.1)) | Completed (v0.2.1) — 미검증 항목은 [테스트 보고서](docs/TEST_REPORT.md) §11·§12 |
+| 07-B | Real Classroom Validation | Planned |
+| 08 | Targeted Educational Enhancement | Planned |
+| 09 | Final Educational & Functional Regression | Planned |
+| 10 | Educational Product Release | Planned |
 
-DAC Dock의 현재 목표는 독립형 Docker 관리·교육 제품으로서의 안정적인 완성입니다. STEP 07 이후의 AI 연동은 정해지지 않았고, 개발을 시작하지 않았습니다.
+DAC Dock은 독립형 Docker 관리·교육 제품입니다. v0.2.1 이후 개발을 멈추고, 실제 Docker 강의에서 사용하며 개선 요구를 [수업 피드백](docs/CLASSROOM_FEEDBACK.md)에 모읍니다. STEP 08 이후는 그 요구를 바탕으로 정합니다.
 
 ## 빠른 시작
 
@@ -257,14 +261,14 @@ DAC Dock의 현재 목표는 독립형 Docker 관리·교육 제품으로서의 
 ```bash
 sudo apt update
 sudo apt install -y git curl ca-certificates
-git clone --branch v0.2.0 https://github.com/hacknyang-back/docker-administration-center.git
+git clone --branch v0.2.1 https://github.com/hacknyang-back/docker-administration-center.git
 cd docker-administration-center
 ./install.sh
 ./run.sh
 ```
 
-- `--branch v0.2.0`은 안정 기준선 릴리스를 받습니다. 빼면 최신 `master`를 받습니다.
-- [Release](https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.0)의 소스 압축 파일로도 설치할 수 있습니다. 받은 폴더에서 `sha256sum -c SHA256SUMS`로 파일이 손상·변경되지 않았는지 확인하세요. SHA-256은 무결성 확인용이며 배포자를 증명하는 서명이 아닙니다. 이 릴리스는 서명되지 않았습니다.
+- `--branch v0.2.1`은 최신 수정 릴리스를 받습니다(안정 기준선은 `v0.2.0`). 빼면 최신 `master`를 받습니다.
+- [Release](https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.1)의 소스 압축 파일로도 설치할 수 있습니다. 받은 폴더에서 `sha256sum -c SHA256SUMS`로 파일이 손상·변경되지 않았는지 확인하세요. SHA-256은 무결성 확인용이며 배포자를 증명하는 서명이 아닙니다. 이 릴리스는 서명되지 않았습니다.
 - `install.sh`는 Node.js 22.18 이상과 npm을 사용합니다. Node가 없거나 오래됐다면 사용자 홈에 nvm(설치 스크립트 SHA-256 확인)과 Node.js LTS를 설치하고, 의존성 설치와 웹 빌드를 진행합니다.
 - **Docker가 없어도** 웹과 학습 콘텐츠는 열립니다. Docker는 DAC의 **설치 센터**에서 공식 APT 저장소 방식으로 설치할 수 있습니다. 관리 기능에는 Docker Engine·CLI와 소켓 접근 권한이, Compose와 빌드 기능에는 해당 CLI 플러그인이 필요합니다.
 - 실행은 터미널의 전경 프로세스입니다. 종료는 실행 중인 터미널에서 `Ctrl+C`.
@@ -325,7 +329,8 @@ VM IP 확인부터 브라우저 접속까지의 과정은 [학생용 설치 가�
 | [UI/UX 개편](docs/ui/README.md) | 전후 캡처, 전 화면 감사, 상호작용 검사 |
 | [기능 감사](docs/verification/FUNCTIONAL_AUDIT.md) · [수정](docs/verification/REMEDIATION_REPORT.md) · [회귀](docs/verification/REGRESSION_REPORT.md) | 실제 Engine 기능 102개 감사, 결함 36건 수정 기록 |
 | [Security & Trust](docs/SECURITY_AND_TRUST.md) · [보안 검증 상세 보고서](docs/SECURITY_ASSURANCE_REPORT.md) | 10개 분야 보안 검사, 수정·재검사, 받아들인 위험과 미검증 항목 |
-| [교육 콘텐츠 검증](docs/CONTENT_VERIFICATION.md) · [레퍼런스 매핑](docs/REFERENCE_MAPPING.md) | 학습 콘텐츠와 공식 문서 대응 |
+| [교육 콘텐츠 검증](docs/CONTENT_VERIFICATION.md) · [레퍼런스 매핑](docs/REFERENCE_MAPPING.md) | 학습 콘텐츠·그림·애니메이션과 공식 문서 대응 |
+| [수업 피드백](docs/CLASSROOM_FEEDBACK.md) | 실제 강의에서 모으는 개선 요구와 향후 검토 대상 |
 | [프로젝트 상태](PROJECT_STATUS.md) · [변경 이력](CHANGELOG.md) | 구현 현황과 버전 기록 |
 
 <div align="center">
