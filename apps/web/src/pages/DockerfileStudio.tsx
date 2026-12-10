@@ -77,7 +77,7 @@ function Studio({ dir }: { dir: string }) {
       </div>
       <div className="col" style={{ gap: 12, minWidth: 0 }}>
         <Tabs tabs={[['help', '지시사항'], ['check', `검사 ${findings.length || ''}`], ['visual', '비주얼 빌더'], ['layers', '레이어'], ['context', '컨텍스트']]} value={tab} onChange={setTab} />
-        {tab === 'help' && <Card title={cur ? <span className="mono">{cur.cmd.toUpperCase()}</span> : '지시사항'} extra={curHelp?.layer ? <Badge kind="info">레이어 생성</Badge> : <Badge>메타데이터</Badge>}>
+        {tab === 'help' && <Card title={cur ? <span className="mono">{cur.cmd.toUpperCase()}</span> : '지시사항'} extra={curHelp?.layer ? <Badge kind="info">레이어 생성</Badge> : curHelp?.id === 'FROM' ? <Badge>베이스 이미지 레이어 · 새 스테이지</Badge> : <Badge>메타데이터</Badge>}>
           {curHelp ? <><p>{curHelp.ko}</p><Cmd cmd={curHelp.example} prompt={false} /></> : <p className="small muted">편집기에서 커서를 옮기면 그 줄의 지시사항 설명이 나타납니다.</p>}
           <hr /><div className="col" style={{ gap: 2 }}>{instr?.map((i) => <div key={i.id} className="row small" style={{ flexWrap: 'nowrap' }}><code style={{ width: 96, flex: 'none' }}>{i.id}</code><span className="muted ellipsis" title={i.ko}>{i.ko}</span></div>)}</div>
         </Card>}

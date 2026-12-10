@@ -27,6 +27,17 @@ function edgePoint(n: SNode, tx: number, ty: number) {
   return { x: cx + dx * s, y: cy + dy * s };
 }
 
+/** Edge line (shifted sideways by `off`) and a label spot beside it: above flat lines, right of steep ones, or on the offset side. */
+function edgeGeo(a: SNode, b: SNode, off = 0) {
+  const ca = center(a), cb = center(b), p1 = edgePoint(a, cb.cx, cb.cy), p2 = edgePoint(b, ca.cx, ca.cy);
+  const len = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1, nx = -(p2.y - p1.y) / len, ny = (p2.x - p1.x) / len;
+  const flat = Math.abs(ny) >= Math.abs(nx);
+  const side = off ? Math.sign(off) : flat ? -Math.sign(ny || 1) : Math.sign(nx || 1);
+  const d = off + side * 7, lx = (p1.x + p2.x) / 2 + nx * d, ly = (p1.y + p2.y) / 2 + ny * d;
+  return { x1: p1.x + nx * off, y1: p1.y + ny * off, x2: p2.x + nx * off, y2: p2.y + ny * off, lx, ly,
+    anchor: flat ? 'middle' : nx * side > 0 ? 'start' : 'end', base: flat ? (ny * side < 0 ? 'auto' : 'hanging') : 'middle' } as const;
+}
+
 export function ScenePlayer({ scene, compact, onStep, autoPlay = false }: { scene: Scene; compact?: boolean; onStep?: (i: number) => void; autoPlay?: boolean }) {
   const [params, setParams] = useState<Record<string, string>>(() => Object.fromEntries((scene.params ?? []).map((p) => [p.id, p.options[0].v])));
   const steps = useMemo(() => scene.steps.filter((s) => !s.when || Object.entries(s.when).every(([k, v]) => params[k] === v)), [scene, params]);
@@ -53,6 +64,8 @@ export function ScenePlayer({ scene, compact, onStep, autoPlay = false }: { scen
   const st = steps[i] ?? steps[0];
   const nodes = Object.fromEntries(scene.nodes.map((n) => [n.id, n]));
   const dim = (id: string) => st?.on && !st.on.includes(id);
+  const edges = scene.edges.filter((e) => vis.v.has(e.id) && vis.v.has(e.from) && vis.v.has(e.to) && nodes[e.from] && nodes[e.to])
+    .map((e) => ({ e, g: edgeGeo(nodes[e.from], nodes[e.to], e.off), on: !!st?.flow?.includes(e.id) }));
 
   return (
     <div className="scene">
@@ -68,18 +81,9 @@ export function ScenePlayer({ scene, compact, onStep, autoPlay = false }: { scen
         {scene.nodes.filter((n) => n.kind === 'zone' && vis.v.has(n.id)).map((n) => (
           <g key={n.id} opacity={dim(n.id) ? 0.5 : 1}><rect x={n.x} y={n.y} width={n.w} height={n.h} rx="14" fill="var(--surface)" fillOpacity=".5" stroke="var(--border-strong)" strokeDasharray="5 4" />
             <text x={n.x + 12} y={n.y + 18} className="vis-label" style={{ fill: 'var(--muted)' }}>{n.label}</text>{n.sub && <text x={n.x + 12} y={n.y + 32} className="vis-sub">{n.sub}</text>}</g>))}
-        {scene.edges.filter((e) => vis.v.has(e.id) && vis.v.has(e.from) && vis.v.has(e.to)).map((e) => {
-          const a = nodes[e.from], b = nodes[e.to]; if (!a || !b) return null;
-          const ca = center(a), cb = center(b);
-          const p1 = edgePoint(a, cb.cx, cb.cy), p2 = edgePoint(b, ca.cx, ca.cy);
-          const on = st?.flow?.includes(e.id);
-          return (
-            <g key={e.id} opacity={st?.on && !on ? 0.35 : 1}>
-              <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke={on ? '#2496ED' : '#94A3B8'} strokeWidth={on ? 2.5 : 1.5} className={on && !reduced ? 'flow' : ''} strokeDasharray={e.dashed && !on ? '4 4' : undefined} markerEnd={`url(#${on ? 'ahf' : 'ah'}-${scene.id})`} />
-              {e.label && <text x={(p1.x + p2.x) / 2 + 6} y={(p1.y + p2.y) / 2 - 4} className="vis-sub" style={{ fill: on ? '#1A73BD' : undefined }}>{e.label}</text>}
-            </g>
-          );
-        })}
+        {edges.map(({ e, g, on }) => (
+          <line key={e.id} opacity={st?.on && !on ? 0.35 : 1} x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke={on ? '#2496ED' : '#94A3B8'} strokeWidth={on ? 2.5 : 1.5} className={on && !reduced ? 'flow' : ''} strokeDasharray={e.dashed && !on ? '4 4' : undefined} markerEnd={`url(#${on ? 'ahf' : 'ah'}-${scene.id})`} />
+        ))}
         {scene.nodes.filter((n) => n.kind !== 'zone' && vis.v.has(n.id)).map((n) => {
           const { w, h } = center(n); const k = KIND[n.kind]; const on = st?.on?.includes(n.id); const mark = vis.marks[n.id];
           if (n.kind === 'cat') return <g key={n.id} transform={`translate(${n.x},${n.y})`}><foreignObject width={w} height={h}><Cat mood={mark === 'err' ? 'sad' : mark === 'ok' ? 'happy' : 'ok'} className="" /></foreignObject></g>;
@@ -94,6 +98,9 @@ export function ScenePlayer({ scene, compact, onStep, autoPlay = false }: { scen
             </g>
           );
         })}
+        {edges.filter(({ e }) => e.label).map(({ e, g, on }) => (
+          <text key={e.id} x={g.lx} y={g.ly} textAnchor={g.anchor} dominantBaseline={g.base} className="vis-sub" opacity={st?.on && !on ? 0.5 : 1} style={{ fill: on ? '#1A73BD' : undefined, stroke: 'var(--surface)', strokeWidth: 3.5, paintOrder: 'stroke' }}>{e.label}</text>
+        ))}
       </svg>
       <div className="caption" aria-live="polite"><span className="pill">{i + 1}/{steps.length}</span><span>{L(st?.caption)}</span>{st?.cmd && <code className="small" style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>{st.cmd}</code>}</div>
       <div className="controls">

@@ -31,7 +31,7 @@ function Real() {
   if (!s) return null;
   if (!ok) return <DockerGate s={s} />;
   const boxes: [string, string, string][] = [
-    ['docker CLI', `API ${s?.apiVersion}`, 'var(--dg-blue-bg)'], ['Engine API', s?.socketPath ?? '/var/run/docker.sock', '#F1F5F9'], ['dockerd', `Engine ${v?.Version}`, 'var(--dg-green-bg)'],
+    ['CLI · DAC', `API ${s?.apiVersion}`, 'var(--dg-blue-bg)'], ['Engine API', s?.socketPath ?? '/var/run/docker.sock', '#F1F5F9'], ['dockerd', `Engine ${v?.Version}`, 'var(--dg-green-bg)'],
     ['containerd', comp('containerd'), 'var(--dg-amber-bg)'], ['runc', comp('runc'), '#F3E8FF'], ['컨테이너', `${info?.ContainersRunning ?? 0} running / ${info?.Containers ?? 0}`, 'var(--dg-green-bg)'],
   ];
   return (
@@ -62,9 +62,9 @@ function Real() {
 }
 
 const FLOWS: Record<string, { action: string; args: any; steps: [string, string][] }> = {
-  run: { action: 'container.run', args: { image: 'nginx:alpine', name: 'web', ports: ['127.0.0.1:8080:80'] }, steps: [['docker CLI', '인자를 파싱해 컨테이너 설정(JSON)을 만든다'], ['Engine API', 'POST /containers/create (이미지 없으면 404 → POST /images/create 로 pull)'], ['dockerd', '네트워크(veth, IP), 볼륨, 포트(iptables) 준비'], ['containerd', '스냅샷(쓰기 레이어)과 task 생성'], ['runc', 'namespaces·cgroups 설정 후 프로세스 실행, 자신은 종료'], ['Engine API', 'POST /containers/{id}/start → 204']] },
-  pull: { action: 'image.pull', args: { image: 'nginx:alpine' }, steps: [['docker CLI', '이름을 docker.io/library/nginx:alpine 으로 정규화'], ['Engine API', 'POST /images/create?fromImage=…&tag=… (JSON 스트림)'], ['dockerd/containerd', '레지스트리에 인증 토큰 요청 → 인덱스/매니페스트 조회 → 내 플랫폼 선택'], ['containerd', '없는 레이어만 병렬 다운로드, 압축 해제, 스냅샷 등록'], ['Engine API', 'Digest와 Status 반환']] },
-  build: { action: 'build.run', args: { tag: 'dac-app:1.0' }, steps: [['docker buildx', '빌드 컨텍스트(.dockerignore 적용)를 BuildKit에 전송'], ['BuildKit', 'Dockerfile을 LLB 그래프로 변환, 캐시 키 계산'], ['BuildKit', '캐시가 없는 단계만 실행 (RUN은 임시 컨테이너에서)'], ['containerd', '결과 레이어를 이미지 저장소에 등록 (--load)'], ['docker CLI', '이미지 ID와 태그 출력']] },
+  run: { action: 'container.run', args: { image: 'nginx:alpine', name: 'web', ports: ['127.0.0.1:8080:80'] }, steps: [['docker CLI', '인자를 파싱해 컨테이너 설정(JSON)을 만든다'], ['Engine API', 'POST /containers/create (이미지가 없으면 404 → CLI가 POST /images/create로 pull한 뒤 다시 create)'], ['dockerd', '설정 저장, 쓰기 레이어(스냅샷)·볼륨 준비 → 201 + 컨테이너 ID'], ['Engine API', 'POST /containers/{id}/start'], ['dockerd', '네트워크 준비: network namespace, veth, IP, 포트 게시(iptables 규칙·docker-proxy)'], ['containerd', 'task 생성 → 컨테이너마다 shim 실행'], ['runc', 'namespaces·cgroups 설정 후 프로세스 실행, 자신은 종료 → start 응답 204']] },
+  pull: { action: 'image.pull', args: { image: 'nginx:alpine' }, steps: [['docker CLI', '이름을 docker.io/library/nginx:alpine 으로 정규화'], ['Engine API', 'POST /images/create?fromImage=…&tag=… (JSON 스트림)'], ['dockerd', '레지스트리에 인증 토큰 요청 → 인덱스/매니페스트 조회 → 내 플랫폼 선택'], ['dockerd → containerd', 'config(JSON)와 없는 레이어 blob만 병렬로 받아 digest 확인 후 content store에 저장'], ['containerd', '레이어만 순서대로 풀어 스냅샷 등록 (config는 풀지 않음 · containerd image store 기준)'], ['Engine API', 'Digest와 Status 반환']] },
+  build: { action: 'build.run', args: { tag: 'dac-app:1.0' }, steps: [['docker buildx', 'Dockerfile과 빌드 컨텍스트(.dockerignore 제외)를 BuildKit에 전송'], ['BuildKit', 'Dockerfile을 LLB 그래프로 변환, 캐시 키 계산'], ['BuildKit', '캐시가 없는 단계만 실행 (RUN은 임시 컨테이너에서)'], ['dockerd/containerd', '결과 레이어와 config를 이미지 저장소에 등록 (--load)'], ['docker CLI', '이미지 ID와 태그 출력']] },
 };
 function Flow() {
   const [k, setK] = useState<keyof typeof FLOWS>('run');

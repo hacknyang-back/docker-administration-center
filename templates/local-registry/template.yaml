@@ -18,6 +18,7 @@ refs:
 - cli-image-push
 flow:
 - docker CLI
+- dockerd
 - registry
 - registry-data
 project: tpl-registry

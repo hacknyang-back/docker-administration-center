@@ -76,7 +76,7 @@ function NetMap({ nets, cs, onPick }: { nets: any[]; cs: any[]; onPick: (n: stri
           );
         })}
       </svg>
-      <p className="small muted">veth 쌍이 각 컨테이너의 eth0과 브리지를 연결합니다. 서로 다른 사용자 정의 네트워크의 컨테이너는 직접 통신할 수 없습니다(격리).</p>
+      <p className="small muted">bridge 네트워크에서는 veth 쌍이 각 컨테이너의 eth0과 브리지를 연결합니다. 서로 다른 사용자 정의 네트워크의 컨테이너는 직접 통신할 수 없습니다(격리).</p>
     </div>
   );
 }
@@ -90,7 +90,7 @@ function NetDetail({ n, cs, reload }: { n: any; cs: any[]; reload: () => void })
   const members = Object.entries(full?.Containers ?? {});
   return (
     <Card title={`네트워크: ${n.Name}`} extra={<Badge kind="info">{n.Driver}</Badge>}>
-      <KV rows={[['ID', <code>{n.Id.slice(0, 12)}</code>], ['Subnet', n.IPAM?.Config?.map((c: any) => c.Subnet).join(', ')], ['Gateway', n.IPAM?.Config?.map((c: any) => c.Gateway).join(', ')], ['Internal', String(n.Internal)], ['내장 DNS', n.Name === 'bridge' ? '없음 (기본 bridge)' : '127.0.0.11 (이름 해석 가능)']]} />
+      <KV rows={[['ID', <code>{n.Id.slice(0, 12)}</code>], ['Subnet', n.IPAM?.Config?.map((c: any) => c.Subnet).join(', ')], ['Gateway', n.IPAM?.Config?.map((c: any) => c.Gateway).join(', ')], ['Internal', String(n.Internal)], ['내장 DNS', n.Name === 'bridge' ? '없음 (기본 bridge · 호스트 resolv.conf 사본)' : n.Name === 'host' ? '없음 (호스트의 DNS 설정 사용)' : n.Name === 'none' ? '없음 (네트워크 없음)' : '127.0.0.11 (이름 해석 가능)']]} />
       <table className="t mt"><thead><tr><th>컨테이너</th><th>IPv4</th><th>MAC</th><th /></tr></thead><tbody>
         {members.map(([id, m]: any) => <tr key={id}><td>{m.Name}</td><td className="mono small">{m.IPv4Address}</td><td className="mono small">{m.MacAddress}</td>
           <td className="actions"><button className="btn sm icon" aria-label="연결 해제" title="disconnect" onClick={() => runAction('network.disconnect', { network: n.Name, container: m.Name }).then(() => { r2(); reload(); }).catch(() => {})}><Unlink /></button></td></tr>)}

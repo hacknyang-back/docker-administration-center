@@ -1,6 +1,6 @@
 # 테스트 보고 (TEST_REPORT)
 
-실행일: 2026-12-05 (가짜 Engine) · **2026-12-09 (실제 Engine)** · **2026-12-10 (기능 실증 감사, 실제 Engine)** · **2026-12-10 (보안 검증, §9)** · **2026-12-10 (v0.2.0 릴리스 회귀, §10)** · Ubuntu 22.04.5 (VMware), Node 26, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1
+실행일: 2026-12-05 (가짜 Engine) · **2026-12-09 (실제 Engine)** · **2026-12-10 (기능 실증 감사, 실제 Engine)** · **2026-12-10 (보안 검증, §9)** · **2026-12-10 (v0.2.0 릴리스 회귀, §10)** · **2026-12-10 (교육 그림 정확성, §11, 브랜치 `edu-accuracy`)** · Ubuntu 22.04.5 (VMware), Node 26, Docker Engine 29.10.1 (API 1.57), Compose 5.8.1, Buildx 0.39.1
 
 > 2·3절은 **가짜 Engine** 결과, **4절과 8절이 실제 Docker Engine 실측**입니다. 4절에서 "미검증"으로 적은 항목은 아직 실제 환경에서 확인하지 않은 것입니다. 8절(2026-12-10 기능 감사)이 확인한 항목은 4.4·4.5보다 우선합니다.
 
@@ -203,3 +203,57 @@ npm run e2e:mock -- --widths 1024,1280,1440,1920 --langs ko,en --out /tmp/dac-au
 GitHub가 자동으로 붙이는 "Source code" 압축 파일은 GitHub가 만든 것이라 위 `SHA256SUMS`에 들어 있지 않습니다. 태그와 릴리스 파일은 서명하지 않았습니다.
 
 README용 새 캡처 5장 가운데 Dockerfile Studio·Build Center·템플릿·트러블슈팅은 격리 인스턴스(8013, 별도 데이터·작업 폴더, 실제 Engine 읽기만)에서, Security & Trust는 8002에서 찍었습니다. 8002에서 찍은 Dockerfile·Build 화면은 사용자 홈 경로가 보여 쓰지 않았습니다.
+
+## 11. 교육 그림·애니메이션 기술 정확성 검토 (2026-12-10, 브랜치 `edu-accuracy`, 미릴리스)
+
+v0.2.0(`339162a`)을 그대로 두고 별도 브랜치에서 진행했습니다. 링크 존재가 아니라 **그림의 구성 요소·화살표·단계 하나하나**를 아래 1차 근거와 대조했습니다. 이 브랜치는 보안 검증(§9) 이후 코드가 바뀌었으므로 보안 검증 화면은 "기록과 다름" 경고를 내는 것이 정상입니다(검증 기록은 `b7f5d88` 기준 그대로).
+
+### 11.1 범위
+
+| 대상 | 수 | 결과 |
+|---|---|---|
+| 개념 장면(ScenePlayer) | 15개 · 단계 82개(매개변수 조합 포함 재생 단계 94개) | 13개 수정 → 단계 87개 / 재생 97개, 2개(볼륨·방화벽) 변경 없음 |
+| 아키텍처 "명령 흐름" 단계 애니메이션 | 3개 · 16단계 | 3개 수정(run 순서, pull 주체, build 문구) → 18단계 |
+| 템플릿 요청 흐름도 | 15개 | 3개 수정(nginx-reverse-proxy, mysql, local-registry) |
+| 실데이터 그림 | 7개(실제 구성 체인, 토폴로지, Compose 선언 구성도, 컨테이너 관계도, 네트워크 구성도+상세, 학습 지도, 이벤트 타임라인) | 3개 수정(체인 이름, 네트워크 상세 DNS 행, Compose 마운트 분류) |
+| 함께 본 설명 | Easy 20단계 about/explain, 관련 학습 모듈 본문, Dockerfile 지시사항 도움말 | FROM 배지 1건 수정, 나머지 이상 없음 |
+
+### 11.2 근거 (원문 확인)
+OCI Image Spec `manifest.md`·`config.md`("Layers do not have configuration metadata…"), containerd `docs/content-flow.md`(content store vs snapshot, 레이어만 unpack), moby `daemon/monitor.go`(재시작 시 `SetRestarting`, 아니면 `SetStopped`)·`daemon/containerd/image_pull.go`(dockerd가 자기 resolver로 `client.Pull`)·`api/swagger.yaml`(상태 enum), Docker 문서 network `_index.md`(기본 bridge는 resolv.conf 사본, 사용자 정의는 127.0.0.11)·`port-publishing.md`·`packet-filtering-firewalls.md`(ufw)·storage drivers(CMD는 메타데이터만)·build cache·Compose `startup-order.md`·Ubuntu 설치/후속 설정·restart policy·Engine 29 릴리스 노트(containerd image store 신규 설치 기본, loopback 레지스트리), `dockerd --help`(`--userland-proxy`: loopback 트래픽, `--max-concurrent-downloads` 기본 3). 이 호스트 `docker info`: overlayfs `io.containerd.snapshotter.v1`.
+
+### 11.3 발견한 오류와 수정
+
+| # | 위치 | 수정 전 | 수정 후 |
+|---|---|---|---|
+| 1 | Pull 장면 | `layer 3 · config` — config를 파일시스템 레이어로 그림, 레이어가 바로 "content store(snapshot)"로 | 매니페스트 → **config(JSON) 1개 + layers[]** → content store(blob 원본, digest 검증) → snapshotter(**레이어만** 순서대로 풀기, config는 풀지 않음) |
+| 2 | 아키텍처 장면 4단계, 명령 흐름 pull | containerd가 레지스트리에서 받음 | **dockerd**가 받아 containerd content store에 저장(containerd image store 기준) |
+| 3 | 생애주기 | `exited → restarting` 화살표 | `running → restarting → running`, on-failure·수동 stop 조건 명시 |
+| 4 | 이름 기반 DNS | 내장 DNS → api로 답이 가는 화살표, 기본 bridge도 내장 DNS에 묻는 것처럼 | 답은 묻는 web으로, 통신은 bridge 경유. 기본 bridge는 호스트 resolv.conf의 DNS 서버에 묻고 실패 |
+| 5 | 포트 게시 | 127.0.0.1 접속도 iptables NAT로만 | loopback은 **docker-proxy** 중계, 외부만 nat DNAT. 0.0.0.0 게시는 ufw(INPUT)보다 먼저 처리 |
+| 6 | 레이어 | "Dockerfile 명령마다 레이어" | FROM은 베이스 레이어, RUN·COPY·ADD만 레이어, CMD·ENV는 config |
+| 7 | 빌드 캐시 | CMD를 다시 실행되는 레이어로 표시(빨강) | CMD는 설정만 기록·실행 단계 아님 |
+| 8 | Compose up | depends_on 없는 web을 "마지막에 시작", 화살표가 통신·의존 혼용 | web `depends_on: api`, 화살표 = depends_on, condition 없으면 "실행됨"까지만 대기 |
+| 9 | 레지스트리 | `localhost:5000` 이미지를 "다른 서버"에서 그대로 pull | 다른 서버는 실제 주소 + TLS 또는 insecure-registries 필요 |
+| 10 | 명령 흐름 run | 네트워크 준비가 create와 start 사이, start 요청이 마지막 | create(설정·쓰기 레이어·볼륨 → 201) → start → 네트워크 준비 → task/shim → runc → 204 |
+| 11 | 네트워크 상세(실데이터) | host·none 네트워크도 "내장 DNS 127.0.0.11" | host = 호스트 DNS 설정, none = 없음 |
+| 12 | Compose 선언 구성도(실데이터) | 익명 볼륨 `/var/cache/nginx`를 bind(▸)로, tmpfs를 `undefined`로 | ◆ (익명) / ○ tmpfs 구분 |
+| 13 | 템플릿 흐름 | reverse-proxy `proxy → a → b`(직렬), mysql `db → init → data`, registry `CLI → registry` | `/a/→a · /b/→b`, `init → db → data`, `CLI → dockerd → registry` |
+| 14 | Dockerfile 도움말 | FROM에 "메타데이터" 배지 | "베이스 이미지 레이어 · 새 스테이지" |
+| 15 | 표현·정밀도 | VM 장면 "지금 이 DAC도 VMware VM 안에서 실행 중"(측정 안 한 단정), 근거 없는 수치(수십 MB·1초·1.1 GB·50 MB·30초+), seccomp/AppArmor 역할 혼동, OOM이면 항상 137, "오래된 docker.io", 체인 첫 칸 "docker CLI"(값은 DAC 협상값), rm 후 "볼륨 데이터는 남음" | 기준 환경 표현, 수치 제거, 역할 분리, 메인 프로세스일 때 137, "비공식 패키지", "CLI · DAC", 익명 볼륨은 rm -v 시 삭제 |
+| 16 | 렌더링 | 반대 방향 화살표 라벨 겹침(pause/unpause, stop/start), 짧은 화살표 라벨이 박스에 가려짐(Compose·DNS), 팁 문장 잘림 | 렌더러 `off`(나란히 그리기)·라벨을 박스 위에, 문장 두 줄 |
+
+### 11.4 브라우저 재검증 (격리 인스턴스 8013, 실제 Engine 29.10.1, 이 브랜치 빌드)
+
+| 검사 | 결과 |
+|---|---|
+| 장면 단계별 자동 검사(15장면 × 모든 매개변수 × 모든 단계, 글자 상자 겹침·viewBox 밖) | 수정 전 94단계 중 36단계 검출(화살표 라벨 겹침 18, 팁 문장 viewBox 밖 9, 멀티 스테이지 라벨 겹침 2 등) → 수정 후 97단계, **화살표·캡션 관련 검출 0**, 콘솔 오류 0. 남은 검출은 수정 전에도 있던 영역 제목×부제 글자 상자 접촉 5종(21단계)이며, 캡처로 실제 글자가 겹치지 않음을 확인 |
+| 화면 감사 `tests/e2e/audit.ts` (아키텍처·흐름·이미지·컨테이너·네트워크·볼륨·레지스트리·빌드·Compose·템플릿·학습 3개, 1440 × 라이트·다크) | 26화면 문제 0 |
+| 템플릿 흐름 15종 | 모두 표시, 잘림 없음 |
+| 네트워크 상세 DNS 행 | host = "없음 (호스트의 DNS 설정 사용)", bridge = "없음 (기본 bridge · 호스트 resolv.conf 사본)" |
+| Compose 선언 구성도(익명 볼륨·tmpfs·bind·named가 섞인 YAML) | ▸ ./site · ◆ (익명) /var/cache/nginx · ○ /run · ◆ db-data |
+| 단위 테스트 | 35 → **53** 통과 (9 파일, 장면 테스트 18개 추가; 같은 테스트를 수정 전 장면에 돌리면 회귀 3개 실패 확인) · typecheck·build·레퍼런스 ID 검사 통과 |
+
+### 11.5 미검증
+- 장면은 개념도입니다. 실제 Engine 동작과의 일치는 문서·소스로 확인했고, 장면 단계마다 이 호스트에서 패킷 경로(docker-proxy vs DNAT)나 재시작 상태 전이를 재현하지는 않았습니다(iptables 조회·dockerd 설정 확인에 root 필요).
+- Engine 29의 nftables 방화벽 백엔드, rootless 모드, graphdriver(기존 overlay2) 저장소에서의 pull 경로는 장면에 반영하지 않았습니다(이 호스트는 iptables + containerd image store).
+- 영어 캡션은 함께 고쳤지만 영어 화면 감사는 하지 않았습니다. 1440 외 너비는 이번 검사 범위 밖입니다.

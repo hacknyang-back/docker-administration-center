@@ -146,6 +146,13 @@ function DownDialog({ target, onClose }: { target: Record<string, unknown>; onCl
   );
 }
 
+/** Mount type as Compose reads it: short syntax "src:dst" (path → bind, name → volume), a lone "dst" is an anonymous volume; long syntax has `type`. */
+const mountOf = (m: any): [string, string] => {
+  if (typeof m !== 'string') { const t = m.type ?? 'volume'; return [t, m.source ?? (t === 'volume' ? '(익명) ' : '') + (m.target ?? '')]; }
+  if (!m.includes(':')) return ['volume', `(익명) ${m}`];
+  const src = m.split(':')[0]; return [/^[./~$]/.test(src) ? 'bind' : 'volume', src];
+};
+
 /** Declared services/networks/volumes drawn from YAML, coloured by live state. */
 function ComposeGraph({ model, running }: { model: any; running: any[] }) {
   const svcs = Object.entries<any>(model.services ?? {});
@@ -173,11 +180,11 @@ function ComposeGraph({ model, running }: { model: any; running: any[] }) {
             <text x={x} y={sy - 2} textAnchor="middle" style={{ fontSize: 11.5, fill: 'var(--text-2)', fontFamily: 'var(--mono)' }}>{String(v?.image ?? (v?.build ? 'build: ' + (typeof v.build === 'string' ? v.build : v.build.context ?? '.') : '')).slice(0, 19)}</text>
             <text x={x} y={sy + 16} textAnchor="middle" style={{ fontSize: 11.5, fontWeight: 600, fill: up ? 'var(--dg-green-tx)' : c ? '#B91C1C' : 'var(--dg-slate)' }}>{c ? c.State + (/\((\w+)\)/.exec(c.Status)?.[0] ?? '') : '미실행'}</text>
             {ports.length > 0 && <text x={x} y={sy + 33} textAnchor="middle" style={{ fontSize: 11.5, fill: 'var(--accent-text)', fontFamily: 'var(--mono)' }}>:{ports.join(' ')}</text>}
-            {(v?.volumes ?? []).map((m: any, k: number) => { const src = typeof m === 'string' ? m.split(':')[0] : m.source; return <text key={k} x={x} y={sy + 100 + k * 18} textAnchor="middle" style={{ fontSize: 11.5, fill: vols.includes(src) ? '#7E22CE' : 'var(--text-2)', fontFamily: 'var(--mono)' }}>{vols.includes(src) ? '◆ ' : '▸ '}{String(src).slice(0, 20)}</text>; })}
+            {(v?.volumes ?? []).map((m: any, k: number) => { const [type, text] = mountOf(m); return <text key={k} x={x} y={sy + 100 + k * 18} textAnchor="middle" style={{ fontSize: 11.5, fill: type === 'volume' ? '#7E22CE' : 'var(--text-2)', fontFamily: 'var(--mono)' }}>{type === 'bind' ? '▸ ' : type === 'volume' ? '◆ ' : '○ '}{text.slice(0, 22)}</text>; })}
           </g>;
         })}
       </svg>
-      <p className="small muted">곡선 화살표 = depends_on · ◆ named volume · ▸ bind mount · 테두리 색 = 실제 상태 (초록 실행 · 빨강 중지 · 회색 미생성) · 🔒 internal</p>
+      <p className="small muted">곡선 화살표 = depends_on · ◆ volume (named/익명) · ▸ bind mount · ○ tmpfs 등 · 테두리 색 = 실제 상태 (초록 실행 · 빨강 중지 · 회색 미생성) · 🔒 internal</p>
     </Card>
   );
 }

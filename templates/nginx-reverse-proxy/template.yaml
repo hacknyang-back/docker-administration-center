@@ -22,6 +22,5 @@ refs:
 flow:
 - 브라우저
 - proxy(nginx)
-- a
-- b
+- /a/→a · /b/→b
 project: tpl-proxy

@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+### Fixed — 교육 그림·애니메이션 기술 정확성 (브랜치 `edu-accuracy`, 미릴리스)
+근거: OCI Image Spec(manifest·config), containerd content-flow, moby 소스(`daemon/monitor.go`, `daemon/containerd/image_pull.go`), Docker 문서(네트워크 DNS·포트 게시·ufw·저장소 드라이버·빌드 캐시·Compose 시작 순서·Ubuntu 설치), `dockerd --help`. 상세는 `docs/TEST_REPORT.md` §11.
+- **이미지 Pull**: config(JSON)를 세 번째 파일시스템 레이어로 그린 오류. 매니페스트 → config 1개 + layers[] → content store(blob 원본) → snapshotter(레이어만 풀기)로 다시 그림. 레지스트리에서 받는 주체는 containerd가 아니라 dockerd(containerd 클라이언트)로 바로잡음(아키텍처 장면·명령 흐름 탭도 같이).
+- **컨테이너 생애주기**: 재시작 정책은 `exited → restarting`이 아니라 `running → restarting → running`. 반대 방향 화살표 라벨이 겹쳐 읽히지 않던 문제(pause/unpause, stop/start).
+- **이름 기반 DNS**: 내장 DNS가 답을 api로 보내는 것처럼 그린 화살표를 묻는 쪽(web)으로, 실제 통신은 bridge를 거치도록. 기본 bridge는 내장 DNS가 아니라 호스트 resolv.conf의 DNS 서버에 묻는다는 점을 반영.
+- **포트 게시**: 같은 호스트의 127.0.0.1 연결은 docker-proxy(userland-proxy 기본값)가 중계하고, 외부 연결만 nat DNAT를 거치도록 분리.
+- **Compose up**: 화살표 의미를 depends_on으로 통일, web이 api를 기다리는 근거(depends_on: api)와 "condition이 없으면 실행됨까지만 대기"를 명시, 가려지던 라벨.
+- **레이어·빌드 캐시·멀티 스테이지**: 레이어는 RUN·COPY·ADD만 만든다(CMD·ENV는 config). CMD를 다시 실행되는 레이어로 표시하던 것 수정. 근거 없는 크기·시간 수치(1.1 GB, 50 MB, 30초+, 1초 내) 제거, 잘리던 팁 문장.
+- **레지스트리**: `localhost:5000`은 다른 서버에서 그 서버 자신을 뜻하므로 실제 주소·TLS/insecure-registries가 필요함을 명시, push 순서(레이어 → config·매니페스트).
+- 그 밖에: 명령 흐름(run)의 순서(네트워크 준비는 start 때), VM 장면의 "지금 VMware VM에서 실행 중" 단정·근거 없는 크기 문구, seccomp/AppArmor 역할, OOM 137 조건, Ubuntu docker.io를 "오래된"이 아닌 "비공식"으로.
+- 실데이터 그림: 네트워크 상세가 host·none 네트워크에도 "내장 DNS 127.0.0.11"을 표시하던 문제, Compose 선언 구성도가 익명 볼륨을 bind mount로·tmpfs를 `undefined`로 표시하던 문제, 실제 구성 체인의 첫 칸 이름(CLI · DAC).
+- 템플릿 요청 흐름: nginx-reverse-proxy(`a → b` 직렬이 아니라 경로별 a 또는 b), mysql(init 스크립트 → db → 데이터), local-registry(push는 dockerd가 수행). 카드 제목 "요청·데이터 흐름".
+- Dockerfile Studio 지시사항 도움말에서 FROM을 "메타데이터"로 표시하던 배지.
+- 장면 렌더러: 반대 방향 화살표를 나란히 그리는 `off`, 화살표 라벨을 박스 위에(배경 테두리) 표시. 장면 데이터 단위 테스트(`tests/unit/scenes.test.ts`, 참조 무결성 + 이번 오류 3건 회귀 방지).
+
 ## [0.2.0] - 2026-12-10
 
 **안정 기준선 릴리스 (STEP 06).** 실제 Docker Engine 연동, UI/UX 개편, 기능 실증 감사(결함 36건 수정), 보안 검증(문제 15건 수정)을 묶은 첫 독립형 기준선입니다. 0.1.0 이후 실제 Docker Engine 29.10.1에서 실측하며 추가·수정했습니다 (`docs/TEST_REPORT.md` §4).

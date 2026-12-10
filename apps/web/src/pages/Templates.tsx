@@ -42,7 +42,7 @@ function Detail({ t }: { t: any }) {
         actions={<><button className="btn primary" onClick={() => setCopy(true)}><Copy />작업 폴더로 복사</button><button className="btn" disabled={s?.engine !== 'ok'} onClick={async () => setVer(await post(`/templates/${t.dir}/verify`))}><ShieldCheck />동작 검증</button></>} />
       <div className="grid g-side">
         <div className="col" style={{ gap: 16, minWidth: 0 }}>
-          {t.flow && <Card title="요청 흐름" extra={<ConceptBadge />}><Flow nodes={t.flow} /></Card>}
+          {t.flow && <Card title="요청·데이터 흐름" extra={<ConceptBadge />}><Flow nodes={t.flow} /></Card>}
           <Card><Markdown text={readme} /></Card>
           <Card title="파일" icon={<FileText size={16} />}>
             <div className="row mb">{files?.filter((f) => f.path !== 'template.yaml').map((f) => <button key={f.path} className={'btn sm ' + (f.path === sel ? 'primary' : '')} onClick={() => setSel(f.path)}>{f.path}</button>)}</div>

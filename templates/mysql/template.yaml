@@ -17,7 +17,7 @@ verify:
 refs:
 - storage-volumes
 flow:
+- init/*.sql (최초 1회)
 - db(MySQL)
-- init/*.sql
 - db-data
 project: tpl-mysql
