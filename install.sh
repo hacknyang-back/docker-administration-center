@@ -39,9 +39,9 @@ npm ci --no-audit --no-fund --loglevel=error
 say "웹 UI 빌드"
 npm run build --silent
 
-mkdir -p "$HOME/dac-workspace"
+mkdir -p "${DAC_WORKSPACE:-$HOME/dac-workspace}"
 # Desktop launcher
-APPS="$HOME/.local/share/applications"; mkdir -p "$APPS"
+APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"; mkdir -p "$APPS"
 cat > "$APPS/dac.desktop" <<DESK
 [Desktop Entry]
 Type=Application

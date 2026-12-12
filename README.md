@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="docs/screenshots/banner.webp" alt="HackNyang DAC Dock 배너. 청록색 고양이 터미널 마스코트 Dock과 라이트·다크 테마 대시보드" width="100%">
+<img src="apps/web/public/dock-reference.png" alt="HackNyang DAC 독 · 브랜드 시트 참고본" width="112">
 
 # HackNyang DAC Dock
 
 **Docker Administration Center** · 실제 Docker Engine을 설치·관리·운영하고, 그 구조와 변화를 눈으로 확인하는 웹 콘솔<br>
 <sub>Install, operate and see a real Docker Engine on your Ubuntu VM: every click shows the CLI and Engine API behind it.</sub>
 
-![Version](https://img.shields.io/badge/version-0.2.1-0D9488)
+![Version](https://img.shields.io/badge/version-0.3.0-0D9488)
 ![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04_%7C_24.04-E95420?logo=ubuntu&logoColor=white)
 ![Docker Engine API](https://img.shields.io/badge/Docker-Engine_API-2496ED?logo=docker&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-22.18%2B-5FA04E?logo=nodedotjs&logoColor=white)
@@ -98,82 +98,20 @@ Action Registry ─ packages/actions/registry.ts      작업 ID → 제목 · CL
 
 ## 화면 둘러보기
 
-> [!NOTE]
-> 아래 화면은 **실제 Docker Engine 29.10.1**에 연결한 별도 DAC 인스턴스(데이터·작업 폴더 분리)에서 촬영했습니다. UI/UX 개편과 기능 감사(2026-12-09~10) 때 찍은 캡처를 그대로 썼고, 그때 없던 5개 화면(Dockerfile Studio, Build Center, 템플릿, 트러블슈팅, Security & Trust)만 v0.2.0에서 새로 찍었습니다. 화면의 `shop`, `demo-*`, `dacverify*` 자원은 검증용으로 만들었다가 정리한 것입니다. 토큰이 들어간 주소, 사용자 홈 경로, 호스트명은 나오지 않습니다. 이미지를 누르면 크게 볼 수 있습니다.
+v0.3.0을 실제 Docker Engine에 연결해 Chromium에서 촬영했습니다. 회색 가림은 주소·식별자·경로 등의 공개 제외 영역입니다. 두 Studio는 배포하지 않은 예제 파일을 열었습니다. 실습 개념도는 화면 안에 별도로 표시됩니다.
 
-### 운영
-
-<a href="docs/ui/after/dashboard-ko-light-1440.webp"><img src="docs/ui/after/dashboard-ko-light-1440.webp" alt="대시보드. 실행 중 컨테이너·이미지·볼륨·네트워크·Compose 프로젝트 수, Docker 디스크 사용량, 실시간 Docker 이벤트, 최근 작업" width="100%"></a>
-<sub><b>대시보드</b> · Engine 상태, 자원 수, <code>GET /system/df</code> 디스크 사용량, 실시간 <code>GET /events</code>, 최근 작업</sub>
-
-<table>
-<tr>
-<td width="50%" valign="top"><a href="docs/ui/after/containers-ko-light-1440.webp"><img src="docs/ui/after/containers-ko-light-1440.webp" alt="컨테이너 목록. 상태·이미지·포트, Compose 프로젝트와 DAC 실습 필터" width="100%"></a><br><b>컨테이너</b><br><sub>상태·이미지·포트, Compose·DAC 실습 필터, 일괄 작업</sub></td>
-<td width="50%" valign="top"><a href="docs/ui/after/images-ko-light-1440.webp"><img src="docs/ui/after/images-ko-light-1440.webp" alt="이미지 목록과 pull" width="100%"></a><br><b>이미지</b><br><sub>pull·태그·삭제, dangling 정리, 레이어</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/ui/after/networks-ko-light-1440.webp"><img src="docs/ui/after/networks-ko-light-1440.webp" alt="네트워크 목록과 구성도" width="100%"></a><br><b>네트워크</b><br><sub>subnet·internal, 호스트 → 브리지 → 컨테이너 구성도</sub></td>
-<td width="50%" valign="top"><a href="docs/ui/after/volumes-ko-light-1440.webp"><img src="docs/ui/after/volumes-ko-light-1440.webp" alt="볼륨 목록, 백업 파일, 데이터 유지 실습" width="100%"></a><br><b>볼륨 · 저장소</b><br><sub>사용 중 컨테이너, 백업·복원, Named Volume 실습</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/ui/after/monitoring-ko-light-1440.webp"><img src="docs/ui/after/monitoring-ko-light-1440.webp" alt="컨테이너별 CPU·메모리·PIDs 모니터링" width="100%"></a><br><b>모니터링</b><br><sub>컨테이너별 CPU·메모리·PIDs, Compose 프로젝트별 합계</sub></td>
-<td width="50%" valign="top"><a href="docs/ui/after/history-ko-light-1440.webp"><img src="docs/ui/after/history-ko-light-1440.webp" alt="작업 기록. 작업·상태·권한·실제 명령·소요 시간" width="100%"></a><br><b>작업 기록</b><br><sub>작업 실행기가 남긴 상태·권한·실제 명령·소요 시간</sub></td>
-</tr>
-</table>
-
-### 실제 토폴로지와 Compose
-
-<a href="docs/verification/evidence/real-engine-topology.webp"><img src="docs/verification/evidence/real-engine-topology.webp" alt="실제 구성 토폴로지. Compose 프로젝트 경계 안의 web·app·cache 서비스, front·back 네트워크, 설정 근거 점선과 TCP 확인으로 검증된 초록 선" width="100%"></a>
-<sub><b>실제 토폴로지</b> · 실선은 Docker 사실(inspect), 점선은 설정 근거(미검증), 초록 선은 TCP 연결 확인. 터미널의 <code>docker compose</code>로 띄운 프로젝트도 그대로 나타납니다.</sub>
-
-<table>
-<tr>
-<td width="50%" valign="top"><a href="docs/ui/after/compose_three-tier-ko-light-1440.webp"><img src="docs/ui/after/compose_three-tier-ko-light-1440.webp" alt="Compose Studio. 3-Tier 템플릿의 compose.yaml과 선언 구성도" width="100%"></a><br><b>Compose Studio</b><br><sub>YAML 편집·검증, 선언 구성도(YAML)와 실제 토폴로지 비교</sub></td>
-<td width="50%" valign="top"><a href="docs/ui/after/architecture_real-ko-light-1440.webp"><img src="docs/ui/after/architecture_real-ko-light-1440.webp" alt="아키텍처 실제 구성 탭. shop 프로젝트의 서비스와 네트워크" width="100%"></a><br><b>서비스 아키텍처</b><br><sub>서비스·네트워크·볼륨 관계와 통신 근거</sub></td>
-</tr>
-</table>
-
-### 개발
-
-<table>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/v0.2/dockerfile.webp"><img src="docs/screenshots/v0.2/dockerfile.webp" alt="Dockerfile Studio. python-app 템플릿의 Dockerfile과 지시사항 설명, Build Checks 결과" width="100%"></a><br><b>Dockerfile Studio</b><br><sub>편집기, 지시사항 설명, Build Checks, 레이어·컨텍스트</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/v0.2/build.webp"><img src="docs/screenshots/v0.2/build.webp" alt="Build Center. 빌드 명령 미리보기와 빌드 캐시 개념도" width="100%"></a><br><b>Build Center</b><br><sub>실행될 <code>docker buildx build</code>, 빌드 비교, 캐시</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/v0.2/templates.webp"><img src="docs/screenshots/v0.2/templates.webp" alt="프로젝트 템플릿 15종 목록" width="100%"></a><br><b>배포 템플릿 15종</b><br><sub>공식 이미지로 만든 실습 프로젝트, 작업 폴더로 복사해 배포</sub></td>
-<td width="50%" valign="top"><a href="docs/ui/after/install_check-ko-light-1440.webp"><img src="docs/ui/after/install_check-ko-light-1440.webp" alt="설치 센터 사전 환경 점검" width="100%"></a><br><b>설치 센터</b><br><sub>사전 점검과 Docker 공식 APT 저장소 설치 단계</sub></td>
-</tr>
-</table>
-
-### 학습 · 문제 해결 · 신뢰
-
-<table>
-<tr>
-<td width="50%" valign="top"><a href="docs/ui/after/easy_easy-03-pull-ko-light-1440.webp"><img src="docs/ui/after/easy_easy-03-pull-ko-light-1440.webp" alt="Easy Center 3단계 이미지 다운로드" width="100%"></a><br><b>Easy Center</b><br><sub>20단계 안내형 실습, 실제 상태로 완료 판정</sub></td>
-<td width="50%" valign="top"><a href="docs/ui/after/learn_build-cache-ko-light-1440.webp"><img src="docs/ui/after/learn_build-cache-ko-light-1440.webp" alt="Learning Center 빌드 캐시 모듈" width="100%"></a><br><b>Learning Center</b><br><sub>학습 모듈 39개, 단계별 개념도와 공식 레퍼런스</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/v0.2/troubleshooting.webp"><img src="docs/screenshots/v0.2/troubleshooting.webp" alt="트러블슈팅. 오류 메시지 분석" width="100%"></a><br><b>트러블슈팅</b><br><sub>오류 메시지 → 원인 → 확인 명령 → 해결 방법</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/v0.2/trust.webp"><img src="docs/screenshots/v0.2/trust.webp" alt="Security & Trust 화면. 실행 중 코드와 검증 기록의 SHA-256 일치, 검사 요약, 검증 대상과 범위" width="100%"></a><br><b>Security & Trust</b><br><sub>검증 기록, 실행 중 코드의 SHA-256 대조, 범위와 한계</sub></td>
-</tr>
-</table>
-
-### 다크 · English · 모바일
-
-<table>
-<tr>
-<td width="40%" valign="top"><a href="docs/ui/after/dashboard-ko-dark-1440.webp"><img src="docs/ui/after/dashboard-ko-dark-1440.webp" alt="다크 테마 대시보드" width="100%"></a><br><b>다크</b></td>
-<td width="40%" valign="top"><a href="docs/ui/after/containers-en-light-1440.webp"><img src="docs/ui/after/containers-en-light-1440.webp" alt="English containers screen" width="100%"></a><br><b>English</b></td>
-<td width="20%" valign="top"><a href="docs/ui/after/dashboard-ko-dark-420.webp"><img src="docs/ui/after/dashboard-ko-dark-420.webp" alt="420px 모바일 폭 대시보드" width="100%"></a><br><b>420px</b></td>
-</tr>
-</table>
-
-UI 개편 전후 비교 캡처는 [docs/ui](docs/ui/README.md)에 있습니다.
+| 화면 | 화면 |
+|---|---|
+| **대시보드**<br>[![대시보드](docs/screenshots/v0.3.0/dashboard.webp)](docs/screenshots/v0.3.0/dashboard.webp) | **영어 · 다크 테마**<br>[![영어 · 다크 테마](docs/screenshots/v0.3.0/dashboard-en-dark.webp)](docs/screenshots/v0.3.0/dashboard-en-dark.webp) |
+| **컨테이너**<br>[![컨테이너](docs/screenshots/v0.3.0/containers.webp)](docs/screenshots/v0.3.0/containers.webp) | **이미지**<br>[![이미지](docs/screenshots/v0.3.0/images.webp)](docs/screenshots/v0.3.0/images.webp) |
+| **네트워크**<br>[![네트워크](docs/screenshots/v0.3.0/networks.webp)](docs/screenshots/v0.3.0/networks.webp) | **볼륨**<br>[![볼륨](docs/screenshots/v0.3.0/volumes.webp)](docs/screenshots/v0.3.0/volumes.webp) |
+| **Dockerfile Studio**<br>[![Dockerfile Studio](docs/screenshots/v0.3.0/dockerfile.webp)](docs/screenshots/v0.3.0/dockerfile.webp) | **Compose Studio**<br>[![Compose Studio](docs/screenshots/v0.3.0/compose.webp)](docs/screenshots/v0.3.0/compose.webp) |
+| **모니터링**<br>[![모니터링](docs/screenshots/v0.3.0/monitoring.webp)](docs/screenshots/v0.3.0/monitoring.webp) | **Learning Center**<br>[![Learning Center](docs/screenshots/v0.3.0/learn.webp)](docs/screenshots/v0.3.0/learn.webp) |
+| **Easy Center**<br>[![Easy Center](docs/screenshots/v0.3.0/easy.webp)](docs/screenshots/v0.3.0/easy.webp) | **정보 · Dock**<br>[![정보 · Dock](docs/screenshots/v0.3.0/about.webp)](docs/screenshots/v0.3.0/about.webp) |
 
 ## 검증 성과
 
-검사마다 수행한 단계와 커밋이 다릅니다. 아래 결과를 모두 v0.2.1 빌드에서 다시 실행한 것은 아닙니다. 릴리스마다 다시 실행한 범위는 표의 마지막 줄들에 따로 적었습니다.
+검사마다 수행한 단계와 커밋이 다릅니다. 버전별 실행 범위를 함께 기록했습니다. 릴리스마다 다시 실행한 범위는 표의 마지막 줄들에 따로 적었습니다.
 
 | 단계 · 대상 | 검사 | 결과 |
 |---|---|---|
@@ -194,6 +132,7 @@ UI 개편 전후 비교 캡처는 [docs/ui](docs/ui/README.md)에 있습니다.
 | | 주요 화면 18개(실제 Engine) · Security & Trust 화면 · 인증·보안 헤더 · 실행 중 무결성 | 문제 0 · 콘솔 오류 0 · 401 거부와 헤더 5개 · 222개 파일 일치 |
 | **교육 그림 정확성** (STEP 07-A) | 개념 애니메이션 15개 · 명령 흐름 3개 · 템플릿 흐름 15개 · 실데이터 그림 7개를 공식 문서·명세·소스와 대조 | 오류 16종 수정, 장면 단계 자동 검사(97단계) 겹침·잘림 0 |
 | **v0.2.1 릴리스** | 단위 테스트 · 타입 검사 · 빌드 · `security-check` · npm audit · 실제 Engine `e2e:real`(core·vim 제외) | 53/53 · 통과 · 통과 · 73/73 · 취약점 0 · 30/30, 바뀐 화면 34개 문제 0 |
+| **v0.3.0 릴리스** | 타입 검사·빌드, 단위 테스트, 실제 Engine, 한·영/라이트·다크, 두 Studio 편집·저장 후 다시 열기 | 통과 · 53/53 · 자원 4종 조회 · Chromium 12개 캡처. [검증 범위](docs/verification/DOCK_DESIGN.md) |
 
 - **실측과 대체 검증을 구분합니다.** root helper를 실제 sudo로 실행하는 경로(Docker 설치·제거, `daemon.json` 적용, 서비스 제어)와 실제 dockerd 중지는 운영 환경을 바꾸므로 실행하지 않았습니다(BLOCKED). 대신 장애를 주입하는 가짜 Engine, 가짜 sudo, 네트워크 없는 컨테이너 안의 실제 root로 확인했고, 이를 실제 호스트 sudo 검증으로 보지 않습니다.
 - 재현 방법: `npm test`, `npm run typecheck`, `npm run e2e:real`, `npm run e2e:functional`, `node tests/e2e/security-check.ts`, `bash tests/e2e/helper-root-check.sh`, `scripts/security-scan.sh`
@@ -208,7 +147,8 @@ DAC 접속 토큰은 Docker 권한, 즉 그 호스트의 root와 같은 권한�
 |---|---|
 | 검사 일자 · 검증 대상 커밋 | 2026-12-10 · `b7f5d88` |
 | 릴리스 v0.2.0과의 관계 | 실행 코드 범위의 차이는 `package.json`·`package-lock.json`의 version 값뿐(`git diff b7f5d88 v0.2.0`로 확인 가능). 검증 기록의 SHA-256 목록(`SHA256SUMS`)은 v0.2.0 파일 기준 |
-| 릴리스 v0.2.1과의 관계 | 교육 그림·문구와 보안 검증 화면의 릴리스 무결성 표시가 바뀌었습니다. 서버 코드 중 바뀐 것은 이 표시용 `apps/server/lib/assurance.ts`뿐이고, root helper·설치 스크립트·Action·의존성은 같습니다. 위 10개 분야 결과는 다시 실행하지 않았고 `b7f5d88` 기준입니다. v0.2.1에서 실행한 변경 범위 검사와 v0.2.1 파일의 SHA-256 목록(`RELEASE-SHA256SUMS`)은 따로 기록했습니다 |
+| 릴리스 v0.3.0과의 관계 | v0.3.0 파일 목록과 이번 회귀 검사를 별도 기록했습니다. 공통 10개 분야 검사의 기준 커밋은 그대로입니다. |
+| 과거 v0.2.1 검증 | 교육 그림·문구와 보안 검증 화면의 릴리스 무결성 표시가 바뀌었습니다. 서버 코드 중 바뀐 것은 이 표시용 `apps/server/lib/assurance.ts`뿐이고, root helper·설치 스크립트·Action·의존성은 같습니다. 위 10개 분야 결과는 다시 실행하지 않았고 `b7f5d88` 기준입니다. v0.2.1에서 실행한 변경 범위 검사와 v0.2.1 파일의 SHA-256 목록(`RELEASE-SHA256SUMS`)은 따로 기록했습니다 |
 | 판정 | **조건부**: 로컬(127.0.0.1) 단일 사용자 도구로 사용 가능. 실제 sudo 경로가 BLOCKED라 정식 배포 판정은 하지 않음 |
 | 미해결 중대 위험 | 0건 (인증 우회·임의 명령 실행·비밀 유출·데이터 파괴) |
 
@@ -252,7 +192,7 @@ DAC 특화 검사 17개: PASS 12 · MITIGATED 1 · ACCEPTED RISK 2 · BLOCKED 2.
 | 09 | Final Educational & Functional Regression | Planned |
 | 10 | Educational Product Release | Planned |
 
-DAC Dock은 독립형 Docker 관리·교육 제품입니다. v0.2.1 이후 개발을 멈추고, 실제 Docker 강의에서 사용하며 개선 요구를 [수업 피드백](docs/CLASSROOM_FEEDBACK.md)에 모읍니다. STEP 08 이후는 그 요구를 바탕으로 정합니다.
+v0.3.0은 공통 디자인 시스템과 Dock을 적용한 정식 버전입니다. 실제 수업의 개선 요구는 [수업 피드백](docs/CLASSROOM_FEEDBACK.md)에 모읍니다.
 
 ## 빠른 시작
 
@@ -261,14 +201,14 @@ DAC Dock은 독립형 Docker 관리·교육 제품입니다. v0.2.1 이후 개�
 ```bash
 sudo apt update
 sudo apt install -y git curl ca-certificates
-git clone --branch v0.2.1 https://github.com/hacknyang-back/docker-administration-center.git
+git clone --branch v0.3.0 https://github.com/hacknyang-back/docker-administration-center.git
 cd docker-administration-center
 ./install.sh
 ./run.sh
 ```
 
-- `--branch v0.2.1`은 최신 수정 릴리스를 받습니다(안정 기준선은 `v0.2.0`). 빼면 최신 `master`를 받습니다.
-- [Release](https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.1)의 소스 압축 파일로도 설치할 수 있습니다. 받은 폴더에서 `sha256sum -c SHA256SUMS`로 파일이 손상·변경되지 않았는지 확인하세요. SHA-256은 무결성 확인용이며 배포자를 증명하는 서명이 아닙니다. 이 릴리스는 서명되지 않았습니다.
+- `--branch v0.3.0`은 디자인 통합 릴리스를 받습니다(안정 기준선은 `v0.2.0`). 빼면 최신 `master`를 받습니다.
+- [Release](https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.3.0)의 소스·웹 빌드 번들로도 설치할 수 있습니다. 번들과 SHA256SUMS를 함께 받은 폴더에서 `sha256sum -c SHA256SUMS`로 파일이 손상·변경되지 않았는지 확인하세요. SHA-256은 무결성 확인용이며 배포자를 증명하는 서명이 아닙니다. 이 릴리스는 서명되지 않았습니다.
 - `install.sh`는 Node.js 22.18 이상과 npm을 사용합니다. Node가 없거나 오래됐다면 사용자 홈에 nvm(설치 스크립트 SHA-256 확인)과 Node.js LTS를 설치하고, 의존성 설치와 웹 빌드를 진행합니다.
 - **Docker가 없어도** 웹과 학습 콘텐츠는 열립니다. Docker는 DAC의 **설치 센터**에서 공식 APT 저장소 방식으로 설치할 수 있습니다. 관리 기능에는 Docker Engine·CLI와 소켓 접근 권한이, Compose와 빌드 기능에는 해당 CLI 플러그인이 필요합니다.
 - 실행은 터미널의 전경 프로세스입니다. 종료는 실행 중인 터미널에서 `Ctrl+C`.
@@ -285,6 +225,10 @@ cd docker-administration-center
 | `~/dac-workspace` | 프로젝트·템플릿 작업 폴더 |
 | `~/.local/share/dac/token` | 접속 토큰 (권한 600) |
 | `~/.local/share/dac/dac.db` | 작업 기록·설정 (SQLite) |
+
+## 기존 설치 업데이트
+
+DAC 작업이 끝난 뒤 DAC를 종료하고 데이터와 프로젝트 폴더를 백업합니다. 새 태그는 별도 디렉터리에 설치하고 같은 사용자·데이터 경로·포트로 실행하세요. [업데이트와 복구 절차](docs/STUDENT_INSTALL_KO.md#기존-설치-업데이트와-복구)
 
 ## 접속과 인증
 
@@ -326,6 +270,7 @@ VM IP 확인부터 브라우저 접속까지의 과정은 [학생용 설치 가�
 | [학생용 설치 가이드](docs/STUDENT_INSTALL_KO.md) | 설치, SSH 포트 전달, 토큰 인증과 재설정 |
 | [아키텍처](docs/ARCHITECTURE.md) | 서버·웹·Action Registry·helper 구조 |
 | [테스트 보고서](docs/TEST_REPORT.md) · [알려진 제한](docs/KNOWN_ISSUES.md) | 실측·가짜 Engine·미검증 구분, 남은 과제 |
+| [v0.3.0 디자인과 검증](docs/verification/DOCK_DESIGN.md) | 공통 토큰·컴포넌트, 참고본 기반 임시 마스코트, 검증 범위 |
 | [UI/UX 개편](docs/ui/README.md) | 전후 캡처, 전 화면 감사, 상호작용 검사 |
 | [기능 감사](docs/verification/FUNCTIONAL_AUDIT.md) · [수정](docs/verification/REMEDIATION_REPORT.md) · [회귀](docs/verification/REGRESSION_REPORT.md) | 실제 Engine 기능 102개 감사, 결함 36건 수정 기록 |
 | [Security & Trust](docs/SECURITY_AND_TRUST.md) · [보안 검증 상세 보고서](docs/SECURITY_ASSURANCE_REPORT.md) | 10개 분야 보안 검사, 수정·재검사, 받아들인 위험과 미검증 항목 |
@@ -334,5 +279,5 @@ VM IP 확인부터 브라우저 접속까지의 과정은 [학생용 설치 가�
 | [프로젝트 상태](PROJECT_STATUS.md) · [변경 이력](CHANGELOG.md) | 구현 현황과 버전 기록 |
 
 <div align="center">
-  <sub>Product design by HackNyang · Docker 및 Docker 로고는 Docker, Inc.의 상표입니다. HackNyang DAC Dock은 Docker, Inc.와 제휴하지 않은 독립 프로젝트이며 DAC 로고(고양이 터미널)는 Docker 로고를 사용하지 않습니다.</sub>
+  <sub>Product design by HackNyang · Docker 및 Docker 로고는 Docker, Inc.의 상표입니다. HackNyang DAC Dock은 Docker, Inc.와 제휴하지 않은 독립 프로젝트이며 독(Dock)은 HackNyang DAC의 마스코트입니다.</sub>
 </div>

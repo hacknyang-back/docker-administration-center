@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-갱신: 2026-12-10 · 버전 0.2.1 · 브랜치 `master` · 태그 `v0.2.1` (안정 기준선 `v0.2.0`)
+갱신: 2026-12-12 · 버전 0.3.0 · 브랜치 `master` · 태그 `v0.3.0` (안정 기준선 `v0.2.0`)
 
 ## 개발 진행도
 
@@ -18,7 +18,7 @@
 | 09 | Final Educational & Functional Regression | Planned |
 | 10 | Educational Product Release | Planned |
 
-**개발 중단 (2026-12-10, v0.2.1 이후).** 약 2주 뒤 실제 Docker 강의 준비에서 다시 사용하고, 수업에서 나온 개선 요구를 `docs/CLASSROOM_FEEDBACK.md`에 모아 STEP 08에서 한꺼번에 판단합니다. 그 전에는 새 기능을 개발하지 않습니다.
+**v0.3.0 디자인 통합 정식 릴리스.** [검증 기록](docs/verification/DOCK_DESIGN.md) · [실제 화면](README.md#화면-둘러보기) · [설치 및 업데이트](docs/STUDENT_INSTALL_KO.md).
 
 **v0.2.1 (2026-12-10, [Release](https://github.com/hacknyang-back/docker-administration-center/releases/tag/v0.2.1))**: STEP 07-A 교육 그림·애니메이션 정확성 수정(오류 16종 + 표현 보완 4건)과 보안 검증 화면의 릴리스 무결성 표시. 공통 보안 검사 기록은 검증 커밋 `b7f5d88` 기준 그대로 두고, v0.2.1의 변경 범위 검사와 파일 SHA-256 목록을 따로 기록했습니다(`docs/SECURITY_ASSURANCE_REPORT.md` §8.3, `docs/TEST_REPORT.md` §12).
 

@@ -4,31 +4,15 @@ import { useT, t, tr, type I18nKey } from '../lib/i18n';
 import { go, useStatus, refreshStatus, learnPanel, type Status } from '../lib/state';
 import { post } from '../lib/api';
 
-export function Logo({ mono, className }: { mono?: boolean; className?: string }) {
-  const c = mono ? 'currentColor' : '#2496ED';
-  return (
-    <svg viewBox="0 0 284 268" className={className} aria-hidden="true">
-      <g fill={c} stroke={c} strokeWidth="6" strokeLinejoin="round">
-        <polygon points="4,4 100,58 12,112" /><polygon points="280,4 184,58 272,112" />
-        <ellipse cx="142" cy="162" rx="139" ry="102" stroke="none" />
-      </g>
-      <g fill={mono ? 'currentColor' : '#1B5E96'} opacity={mono ? 0.5 : 1}><polygon points="22,30 66,58 32,82" /><polygon points="262,30 218,58 252,82" /></g>
-      <rect x="36" y="102" width="212" height="94" rx="28" fill="#0A1626" />
-      <g fill="none" stroke="#DDFBF5" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round"><polyline points="66,128 96,150 66,172" /><line x1="122" y1="172" x2="166" y2="172" /></g>
-    </svg>
-  );
+export function DockMark({ className }: { className?: string }) {
+  return <img src="/dock-reference.png" width={168} height={135} alt="" className={className} />;
 }
-/** HackNyang cat with a mood shown on its terminal screen. */
+
 export function Cat({ mood = 'ok', className = 'cat' }: { mood?: 'ok' | 'happy' | 'sad' | 'think'; className?: string }) {
-  const face = { ok: <><polyline points="66,128 96,150 66,172" /><line x1="122" y1="172" x2="166" y2="172" /></>, happy: <><path d="M70 160 q20 -26 40 0" /><path d="M174 160 q20 -26 40 0" /></>, sad: <><line x1="72" y1="152" x2="108" y2="152" /><line x1="176" y1="152" x2="212" y2="152" /><path d="M120 182 q22 -14 44 0" /></>, think: <><circle cx="96" cy="150" r="5" fill="#DDFBF5" /><circle cx="142" cy="150" r="5" fill="#DDFBF5" /><circle cx="188" cy="150" r="5" fill="#DDFBF5" /></> }[mood];
-  return (
-    <svg viewBox="0 0 284 268" className={className} aria-hidden="true">
-      <g fill="#2496ED" stroke="#2496ED" strokeWidth="6" strokeLinejoin="round"><polygon points="4,4 100,58 12,112" /><polygon points="280,4 184,58 272,112" /><ellipse cx="142" cy="162" rx="139" ry="102" stroke="none" /></g>
-      <g fill="#1B5E96"><polygon points="22,30 66,58 32,82" /><polygon points="262,30 218,58 252,82" /></g>
-      <rect x="36" y="102" width="212" height="94" rx="28" fill="#0A1626" />
-      <g fill="none" stroke="#DDFBF5" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round">{face}</g>
-    </svg>
-  );
+  const Cue = { happy: CheckCircle2, sad: AlertTriangle, think: Search, ok: null }[mood];
+  return <span className={`dock-guide ${className}`} aria-hidden="true">
+    <DockMark />{Cue && <Cue className={`guide-cue ${mood}`} />}
+  </span>;
 }
 export function CatTip({ children, mood }: { children: ReactNode; mood?: 'ok' | 'happy' | 'sad' | 'think' }) {
   return <div className="cat-tip"><Cat mood={mood} className="" /><div className="bubble">{children}</div></div>;
@@ -43,7 +27,7 @@ export const RealBadge = () => <Badge kind="real"><span className="dot ok" style
 export function Card({ title, extra, children, className, icon, pad = true }: { title?: ReactNode; extra?: ReactNode; children?: ReactNode; className?: string; icon?: ReactNode; pad?: boolean }) {
   return (
     <section className={'card ' + (className ?? '')}>
-      {(title || extra) && <div className="card-h">{icon}{typeof title === 'string' ? <h3 title={title}>{title}</h3> : title}{extra}</div>}
+      {(title || extra) && <div className="card-h hn-panel-head">{icon}{typeof title === 'string' ? <h3 title={title}>{title}</h3> : title}{extra}</div>}
       <div className={pad ? 'card-b' : ''}>{children}</div>
     </section>
   );

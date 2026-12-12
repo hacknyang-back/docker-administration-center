@@ -7,7 +7,7 @@ import {
 import { useRoute, go, useStatus, refreshStatus, toastStore, themeStore, setTheme, applyTheme, paletteOpen, learnPanel, sidebarCollapsed, navOpen, type Status } from './lib/state';
 import { useT, setLang, L } from './lib/i18n';
 import { get, useApi } from './lib/api';
-import { Logo, Badge, Cmd, PageSkeleton } from './components/ui';
+import { DockMark, Badge, Cmd, PageSkeleton } from './components/ui';
 import { ActionHost, JobDrawer } from './components/actions';
 import { loadTrouble } from './components/trouble';
 
@@ -62,7 +62,7 @@ export default function App() {
     <div className={'shell' + (collapsed ? ' collapsed' : '') + (drawer ? ' nav-open' : '')}>
       <aside className="sidebar" id="sidebar">
         <a className="brand" href="#/dashboard" aria-label={t('c.home')} style={{ color: 'inherit', textDecoration: 'none' }}>
-          <Logo /><div><b>DAC</b><small>Docker Administration Center</small></div>
+          <DockMark /><div><b>HackNyang DAC</b><small>Docker Administration Center</small></div>
         </a>
         <nav className="nav" aria-label={lang === 'en' ? 'Main menu' : '주 메뉴'}>
           {GROUPS.map((g) => (
@@ -88,7 +88,7 @@ export default function App() {
         <button className="btn ghost icon menu-btn" onClick={() => navOpen.set(!drawer)} aria-label={t('c.menu')} aria-expanded={drawer} aria-controls="sidebar"><Menu /></button>
         <HostStrip s={status} />
         <span className="grow" />
-        <button className="btn sm search-btn" onClick={() => paletteOpen.set(true)} aria-label={t('c.search')}><Search /><span className="muted">{t('c.search')}</span><kbd>Ctrl K</kbd></button>
+        <button className="btn sm search-btn" onClick={() => paletteOpen.set(true)} aria-label={t('c.search')}><Search /><span className="muted">{t('c.search')}</span><kbd className="hn-kbd">Ctrl K</kbd></button>
         <button className="btn ghost icon" onClick={() => setLang(lang === 'ko' ? 'en' : 'ko')} aria-label={t('c.lang')} title={t('c.lang')}><Languages /></button>
         <ThemeBtn />
       </header>
@@ -181,7 +181,7 @@ function Palette() {
           onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(items.length - 1, s + 1)); } else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); } else if (e.key === 'Enter') pick(sel); else if (e.key === 'Escape') paletteOpen.set(false); }} /></div>
         <ul>{items.map((it, i) => <li key={i} className={i === sel ? 'on' : ''} onMouseEnter={() => setSel(i)} onClick={() => pick(i)}><span className="ellipsis">{it.label}</span><small className="ellipsis" style={{ maxWidth: 280 }}>{it.sub}</small></li>)}
           {!items.length && <li className="muted">{t('pal.none')}</li>}</ul>
-        <div className="pfoot"><span><ArrowUpDown size={12} /> {t('pal.move')}</span><span><CornerDownLeft size={12} /> {t('pal.open')}</span><span><kbd>Esc</kbd> {t('pal.close')}</span></div>
+        <div className="pfoot"><span><ArrowUpDown size={12} /> {t('pal.move')}</span><span><CornerDownLeft size={12} /> {t('pal.open')}</span><span><kbd className="hn-kbd">Esc</kbd> {t('pal.close')}</span></div>
       </div>
     </div>
   );

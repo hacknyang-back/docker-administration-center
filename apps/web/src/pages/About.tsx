@@ -1,30 +1,36 @@
 import { useApi } from '../lib/api';
 import { tr, useT } from '../lib/i18n';
 import { useStatus } from '../lib/state';
-import { Card, KV, Logo } from '../components/ui';
+import { Card, KV, DockMark } from '../components/ui';
 
 export default function About() {
   useT();
-  const { data: meta } = useApi<any>('/meta');
+  const { data: meta } = useApi<{ version: string; node: string }>('/meta');
   const s = useStatus();
   return (
     <div className="page">
-      <div className="card about-hero">
-        <Logo className="about-logo" />
-        <div><h1 style={{ margin: 0 }}>DAC <span className="muted" style={{ fontWeight: 500 }}>Docker Administration Center</span></h1>
-          <p className="lead">{tr('실제 Docker Engine을 설치·관리·운영하고, 그 구조와 변화를 그대로 보여 주는 관리 센터', 'Install, manage and operate a real Docker Engine, and see its structure and changes as they happen')}</p>
-          <p className="small muted">v{meta?.version} · HackNyang</p></div>
-        <img src="/hacknyang-brand.jpg" alt="HackNyang" className="about-brand" />
-      </div>
+      <header className="card about-hero">
+        <DockMark className="about-logo" />
+        <div>
+          <div className="about-byline">HackNyang DAC {meta && <span>· v{meta.version}</span>}</div>
+          <h1>Docker Administration Center</h1>
+          <p className="lead">{tr('실제 Docker Engine을 설치·관리·운영하고, 그 구조와 변화를 확인하는 관리 센터', 'Install, manage and operate a real Docker Engine, and see its structure and changes as they happen.')}</p>
+        </div>
+      </header>
       <div className="grid g2 mt">
-        <Card title="버전 정보"><KV rows={[['DAC', meta?.version], ['Docker Engine', s?.version?.Version ?? '미설치'], ['Engine API', s?.apiVersion ?? '—'], ['Compose', s?.compose ?? '—'], ['Buildx', s?.buildx ?? '—'], ['Node.js', meta?.node]]} /></Card>
-        <Card title="만든 방식"><ul className="small">
-          <li>모든 버튼은 실제 Docker CLI / Engine API 동작이며, 실행 명령을 함께 보여 줍니다.</li>
-          <li>기술 설명과 링크는 Docker 공식 문서(docs.docker.com)를 기준으로 작성하고 <code>content/references.yaml</code>에서 관리합니다.</li>
-          <li>로컬 전용(127.0.0.1) · 접속 토큰 · sudo 비밀번호 미저장. 검사 도구·결과·미검증 항목은 <a href="#/trust">보안 검증 현황</a>에 공개합니다.</li>
-          <li>오픈소스 구성 요소: React, Fastify, CodeMirror, xterm.js, Lucide, Pretendard, JetBrains Mono.</li></ul></Card>
-        <Card title="상표 안내"><p className="small">Docker 및 Docker 로고는 Docker, Inc.의 상표 또는 등록 상표입니다. DAC는 Docker, Inc.와 제휴하거나 보증받은 제품이 아닌 독립적인 교육용 도구입니다. DAC 로고(고양이 터미널)는 HackNyang 브랜드를 바탕으로 별도 제작되었으며 Docker 로고를 사용하지 않습니다.</p></Card>
-        <Card title="HackNyang"><p className="small">DAC의 고양이 캐릭터는 실습을 안내하고, 성공을 축하하고, 오류가 나면 함께 원인을 찾아 줍니다. 🐾</p></Card>
+        <Card title={tr('버전 정보', 'Versions')}><KV rows={[
+          ['DAC', meta?.version], ['Docker Engine', s?.version?.Version ?? '—'], ['Engine API', s?.apiVersion ?? '—'],
+          ['Compose', s?.compose ?? '—'], ['Buildx', s?.buildx ?? '—'], ['Node.js', meta?.node],
+        ]} /></Card>
+        <Card title={tr('만든 방식', 'How DAC works')}><ul className="small">
+          <li>{tr('운영 작업은 Docker CLI와 Engine API를 사용하며, 실행할 명령을 함께 표시합니다.', 'Operations use the Docker CLI and Engine API. DAC shows the corresponding commands.')}</li>
+          <li>{tr('기술 설명은 Docker 공식 문서를 기준으로 합니다. 참조 목록은 ', 'Technical guidance follows the official Docker documentation. Sources are listed in ')}<code>content/references.yaml</code>{tr('에서 관리합니다.', '.')}</li>
+          <li>{tr('기본 접속은 로컬 주소와 접속 토큰을 사용합니다. sudo 비밀번호는 저장하지 않습니다. ', 'DAC uses a loopback address and access token by default. It does not store sudo passwords. ')}<a href="#/trust">{tr('보안 검증 현황', 'Security verification')}</a></li>
+          <li>React · Fastify · CodeMirror · xterm.js · Lucide · Pretendard · JetBrains Mono</li>
+          <li><a href="/licenses/hacknyang-design-system/NOTICE.txt">HackNyang Admin Design System 1.0.0</a> · <a href="/licenses/hacknyang-design-system/LICENSE.txt">Apache-2.0</a></li>
+        </ul></Card>
+        <Card title={tr('상표 안내', 'Trademarks')}><p className="small">{tr('Docker 및 Docker 로고는 Docker, Inc.의 상표 또는 등록 상표입니다. DAC는 독립적인 교육용 도구이며 Docker, Inc.와 제휴하거나 보증받은 제품이 아닙니다.', 'Docker and the Docker logo are trademarks or registered trademarks of Docker, Inc. DAC is an independent educational tool and is not affiliated with or endorsed by Docker, Inc.')}</p></Card>
+        <Card title={tr('독 · DAC 마스코트', 'Dock · DAC mascot')}><p className="small">{tr('청록색 큐브를 든 독이 DAC 실습을 안내합니다. 현재 이미지는 HackNyang 브랜드 시트의 참고본을 사용한 임시 버전입니다.', 'Dock guides DAC labs with a cyan cube. The current image is a provisional rendering from the HackNyang brand sheet.')}</p></Card>
       </div>
     </div>
   );

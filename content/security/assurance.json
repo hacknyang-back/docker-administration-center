@@ -681,47 +681,23 @@
     "docs/TEST_REPORT.md"
   ],
   "release": {
-    "version": "0.2.1",
-    "tag": "v0.2.1",
-    "date": "2026-12-10",
+    "version": "0.3.0",
+    "tag": "v0.3.0",
+    "date": "2026-12-12",
     "basedOn": "b7f5d88",
-    "sourceFiles": 222,
-    "sourceDigest": "sha256:90f41c854f66d6df36c61b149c610c6275bbb902b67370cbba0b764429ca10a0",
-    "changes": "STEP 07-A 교육 콘텐츠 정확성 수정: 개념 애니메이션 15개 중 14개, 명령 흐름 3개, 템플릿 흐름 3개, 실데이터 그림 3개와 학습·Easy·트러블슈팅·Dockerfile 도움말 문구. 보안 검증 화면의 릴리스 무결성 표시(apps/server/lib/assurance.ts, Trust 화면, scripts/security-record.ts). 그 밖의 서버 코드·root helper·설치 스크립트·Action 정의와 의존성은 b7f5d88과 같습니다(package-lock.json은 version 값만 다름).",
+    "sourceFiles": 227,
+    "sourceDigest": "sha256:9ef33c1154556b9647662110a145e0c4067b76b4f084d72c2a45ef4ec878c3f4",
+    "changes": "v0.2.1의 교육 정확성 개선에 이어 공통 디자인 토큰·React UI·Dock을 적용했다. 설치 경로 분리와 버전 정보를 갱신했다. Docker 관리 API와 의존성 버전은 v0.2.1과 같다.",
     "checks": [
       {
-        "name": "변경 범위 확인 (git diff b7f5d88)",
-        "result": "서버·root helper·설치 스크립트·Action 중 바뀐 파일은 apps/server/lib/assurance.ts 1개. 의존성 목록 변화 없음"
+        "name": "릴리스 회귀",
+        "result": "타입 검사·프로덕션 빌드·단위 테스트 53/53, 참조 URL 126개 통과"
       },
       {
-        "name": "security-check (tests/e2e/security-check.ts, 격리 인스턴스)",
-        "result": "73/73 — 접근 통제 32/32, 보안 헤더 5/5, 입력 검증 36/36 (STEP 05와 같은 검사)"
-      },
-      {
-        "name": "npm audit · npm audit signatures (npm 11.21.3)",
-        "result": "운영·전체 의존성 취약점 0건. 레지스트리 서명 31개·attestation 12개 확인, 무효·누락 없음"
-      },
-      {
-        "name": "변경분 패턴 검사 (b7f5d88 이후 추가된 줄)",
-        "result": "토큰·키·비밀번호 형태 0건, 개인 경로·이메일·호스트명 0건(문서의 예시 경로 /home/me 1건), dangerouslySetInnerHTML·innerHTML·eval·new Function·child_process 추가 0건. Gitleaks가 설치되어 있지 않아 정규식으로 대신했습니다"
-      },
-      {
-        "name": "단위 테스트 · 타입 검사 · 빌드",
-        "result": "53/53 (보안 단위 테스트 포함) · 통과 · 통과"
-      },
-      {
-        "name": "실제 Engine e2e:real (core·vim 설치 제외)",
-        "result": "30/30 — 토폴로지·TCP 확인 배지·파일 충돌 409·경로 제한·PTY. 테스트 전후 Docker 자원 차이 없음"
-      },
-      {
-        "name": "브라우저 재검증 (이 릴리스 빌드, 실제 Engine 29.10.1)",
-        "result": "개념 애니메이션 15개 전 단계(97단계) 글자 겹침·잘림 0(기존 영역 제목 접촉 제외), 화면 감사 34화면(바뀐 화면과 보안 검증, 1440 × 라이트·다크) 문제 0, 콘솔 오류·CSP 위반 0. 이 화면에서 실행 중 코드 = v0.2.1 파일 222개 일치"
-      },
-      {
-        "name": "공개 전 민감정보 점검 (트리 전체와 이력)",
-        "result": "실행 중 DAC 토큰 0건, 개인 홈 경로·이메일 0건. 이 VM의 호스트 이름이 가짜 Engine 픽스처에 있던 것(2026-12-05부터 공개 이력)을 v0.2.1 트리에서 중립 이름으로 바꿨습니다. 이력은 다시 쓰지 않았습니다. 새 이미지 파일 없음"
+        "name": "실제 Engine과 브라우저",
+        "result": "인증 전 401, 인증 후 Engine과 Docker 자원 4종 조회. 두 Studio 파일 읽기·편집·저장·다시 열기 확인. Chromium 12개 캡처 중 브라우저 오류 0건."
       }
     ],
-    "notRerun": "공통 10개 분야의 외부 도구(Semgrep·ShellCheck·Bandit·Trivy·Gitleaks·OWASP ZAP·ClamAV·TShark·strace)와 helper 실제 root 검사는 다시 실행하지 않았습니다. 위 판정과 10개 분야 결과는 b7f5d88 기준입니다."
+    "notRerun": "공통 10개 분야 외부 스캐너, 실제 sudo helper, Docker 서비스 중지, 자원 삭제, 새 VM 설치 및 Chromium 이외 브라우저는 이번 릴리스에서 검사하지 않았다."
   }
 }
